@@ -1002,7 +1002,19 @@ void SoFCUnifiedSelection::handleEvent(SoHandleEventAction* action)
         // NOTE: If preselection is off then we do not check for a picked point because otherwise
         // this search may slow down extremely the system on really big data sets. In this case we
         // just check for a picked point if the data set has been selected.
-        if (preselectionMode == AUTO || preselectionMode == ON) {
+        //
+        // Lite: defer preselection while the document is being restored or imported. The event
+        // loop can be pumped during restore, and every mouse-move would otherwise ray-pick the
+        // whole scene and highlight the object under the cursor, which is extremely slow on large
+        // assemblies. Preselection resumes on the next mouse move once restore has finished.
+        bool restoring = false;
+        if (pcDocument) {
+            if (auto* doc = pcDocument->getDocument()) {
+                restoring = doc->testStatus(App::Document::Restoring)
+                    || doc->testStatus(App::Document::Importing);
+            }
+        }
+        if (!restoring && (preselectionMode == AUTO || preselectionMode == ON)) {
             // check to see if the mouse is over our geometry...
             auto infos = this->getPickedList(action, true);
             if (!infos.empty()) {
