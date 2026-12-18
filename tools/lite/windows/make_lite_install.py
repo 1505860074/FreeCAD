@@ -14,7 +14,11 @@ adapted to the Windows LibPack build layout (bin/, Mod/, data/, Ext/, doc/):
 
 Usage:
   python tools/lite/windows/make_lite_install.py
-  python tools/lite/windows/make_lite_install.py --src build/lite --dst D:\\FreeCAD\\FreeCAD-Lite --shortcut
+  python tools/lite/windows/make_lite_install.py --src build/lite --dst D:\\FreeCAD\\FreeCAD-Lite --profile --shortcut
+
+With --profile the LiteTools module (tools/lite/Mod/LiteTools) is installed into
+<dst>/Mod/LiteTools and the FreeCAD Lite profile is written to the Windows
+user.cfg (%APPDATA%\\FreeCAD\\v27-1\\user.cfg) via apply_profile.py.
 """
 import argparse
 import os
@@ -328,6 +332,10 @@ def main():
                     help='build tree produced by build_lite.ps1 (default: <repo>/build/lite)')
     ap.add_argument('--dst', default=os.path.join(repo, 'dist', 'windows', 'FreeCAD-Lite'),
                     help='install/runtime output directory (default: <repo>/dist/windows/FreeCAD-Lite)')
+    ap.add_argument('--profile', action='store_true',
+                    help='install LiteTools into <dst>/Mod and apply the Lite profile to user.cfg')
+    ap.add_argument('--profile-cfg', default=None,
+                    help='user.cfg to modify with --profile (default: %%APPDATA%%\\FreeCAD\\v27-1\\user.cfg)')
     ap.add_argument('--shortcut', nargs='?', const='FreeCAD Lite', default=None, metavar='NAME',
                     help='also create a Start Menu shortcut (default name: FreeCAD Lite)')
     args = ap.parse_args()
@@ -340,6 +348,12 @@ def main():
     SITE = os.path.join(SRC_BIN, 'Lib', 'site-packages')
     DST_SITE = os.path.join(DST_BIN, 'Lib', 'site-packages')
     assemble()
+    if args.profile:
+        sys.path.insert(0, here)
+        import apply_profile
+        apply_profile.install_ltools(os.path.join(DST, 'Mod'))
+        cfg = args.profile_cfg or apply_profile.default_cfg_path()
+        apply_profile.apply_config(cfg)
     if args.shortcut:
         make_shortcut(DST, args.shortcut)
 

@@ -170,8 +170,12 @@ msbuild build\lite\ALL_BUILD.vcxproj /m:8 /p:Configuration=Release /p:TrackFileA
 # 配置 + 编译（构建目录 build/lite；CMakeLists / 参数变化时加 -Reconfigure）
 powershell -ExecutionPolicy Bypass -File tools\lite\windows\build_lite.ps1 -LibPack D:\FreeCAD\libpack
 
-# 从 build/lite 组装裁剪后的 Lite 运行时（去掉 LibPack 工具链与无用 Python 包）并可选创建开始菜单快捷方式
-python tools/lite/windows/make_lite_install.py --src build/lite --dst D:\FreeCAD\FreeCAD-Lite --shortcut
+# 从 build/lite 组装裁剪后的 Lite 运行时（去掉 LibPack 工具链与无用 Python 包）；
+# --profile 安装 LiteTools 并应用 Lite profile，--shortcut 创建开始菜单快捷方式
+python tools/lite/windows/make_lite_install.py --src build/lite --dst D:\FreeCAD\FreeCAD-Lite --profile --shortcut
+
+# 只重新应用 Lite profile（写 %APPDATA%\FreeCAD\v27-1\user.cfg，自动备份）
+python tools/lite/windows/apply_profile.py
 ```
 
 **5. 节省编译时间的精简开关（可选，默认未启用）**
@@ -200,6 +204,14 @@ python tools/lite/windows/make_lite_install.py --src build/lite --dst D:\FreeCAD
 ```
 
 说明：以上开关只在本节记录，`tools/lite/windows/build_lite.ps1` 默认没有启用；数据来自当前 `build/lite` 中已生成 `.obj` 的统计，尚未实际用这些开关重新配置和编译验证。
+
+**6. 大文档打开优化**
+
+以 `3d_printer_design` 的 `朱雀V1.0_严格装配体.FCStd`（6049 对象、106,703 面）为例：无界面 `openDocument` 约 2.5 s，而 GUI 打开在默认参数下需 36–38 s，瓶颈在加载期间的反复鼠标预选拾取/高亮（`View.EnablePreselection`）与默认显示三角化精度（`Mod/Part.MeshDeviation=0.2`）。Lite 的对应优化：
+
+- **profile（`tools/lite/windows/apply_profile.py`）**：写入 Windows `%APPDATA%\FreeCAD\v27-1\user.cfg`（写前备份）——`Mod/Part` 的 `MeshDeviation=0.5`、`MeshAngularDeflection=30`（只放宽屏幕显示，不影响导出）；`View.EnablePreselection=False`；`TreeView` 关闭 `SyncSelection/SyncView/PreSelection/RecomputeOnDrop/TreeActiveAutoExpand`；`Mod/Sketcher` 关闭 `AutoRecompute`；`General` 默认工作台 `PartDesignWorkbench`；`LiteTools` 的 `AutoCollapseLargeDocs=True`、`LargeDocThreshold=1000`、`FreezeLargeDocRecompute=True`。实测仅关预选 36–38 s → 约 9.5 s，仅放宽网格 → 约 19.6 s。
+- **LiteTools 模块**（`make_lite_install.py --profile` 会复制到 `<dst>\Mod\LiteTools`）：GUI 启动后轮询，文档 ≥1000 对象且稳定时自动冻结重算并折叠模型树，改善打开后交互卡顿。
+- **延迟预选（源码 `src/Gui/Selection/SoFCUnifiedSelection.cpp`）**：文档处于 `Restoring`/`Importing` 状态时跳过鼠标移动的预选拾取与高亮，恢复完成后下一次鼠标移动自动恢复悬停预选，因此即使保留 `EnablePreselection` 也不会在加载大文档时被反复拾取拖慢。
 
 ## 现有构建/打包脚本
 
