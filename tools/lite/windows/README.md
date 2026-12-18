@@ -32,6 +32,20 @@ python tools\lite\windows\make_lite_install.py --src build/lite --dst D:\FreeCAD
 
 `--shortcut` 会在开始菜单「程序」目录创建 `FreeCAD Lite.lnk`，指向 `<dst>\bin\FreeCAD.exe`。
 
+## 精简编译（可选，默认未启用）
+
+为节省编译时间，可在 CMake 配置命令末尾追加以下 `-D` 开关（都需要重新配置后生效；详见根 `README.md` 的「节省编译时间的精简开关」一节）：
+
+| 开关 | 作用 |
+| --- | --- |
+| `-DENABLE_DEVELOPER_TESTS=OFF` | 跳过 `tests/` 下 13 个测试程序（约 218 个 `.obj`） |
+| `-DBUILD_TECHDRAW=OFF` | 跳过 TechDraw 后端（约 98 个 `.obj`；GUI 本就不编译） |
+| `-DBUILD_MATERIAL=OFF` | 跳过 `Materials`/`MatGui`（约 62 个 `.obj`） |
+| `-DBUILD_MEASURE=OFF` | 配合关闭 TechDraw 使用（约 20 个 `.obj`；`MeasureSelection` 宏只依赖 `Part`） |
+| `-DFREECAD_VERSION_INCLUDE_GIT=OFF` | 避免每次 git 提交后因版本号变化触发增量重编 |
+
+前四项合计约少编 400 个 `.obj`（约 13%），全量编译时间估计省 10–15%。`Mesh`、`Import`、`Spreadsheet`、`Assembly`、`Part`、`PartDesign`、`Sketcher`、`Show` 必须保留。`build_lite.ps1` 默认不传这些开关；以上尚未实际重新配置和编译验证。
+
 ## 说明
 
 - 本机（Windows 11 + VS 2022 14.44 + LibPack 3.5.7）实测：裁剪后运行时约 456 MB（未裁剪时 `build/lite/bin` 约 2.38 GB）。

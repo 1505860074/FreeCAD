@@ -174,6 +174,33 @@ powershell -ExecutionPolicy Bypass -File tools\lite\windows\build_lite.ps1 -LibP
 python tools/lite/windows/make_lite_install.py --src build/lite --dst D:\FreeCAD\FreeCAD-Lite --shortcut
 ```
 
+**5. 节省编译时间的精简开关（可选，默认未启用）**
+
+配置阶段（第 1 步）追加下面的 `-D` 参数，可以跳过 Lite 用不到的目标。开关都需要重新配置（`-Reconfigure` 或重新执行第 1 步）后生效；已经编过的旧 `.obj` 不会自动删除，要彻底瘦身需删除 `build/lite` 后重新配置并编译：
+
+| 开关 | 省下的 `.obj` | 说明 |
+| --- | ---: | --- |
+| `-DENABLE_DEVELOPER_TESTS=OFF` | 218（约 197 MB） | 不编译 `tests\` 下的 13 个 `*_tests_run.exe`，构建目录约省 213 MB |
+| `-DBUILD_TECHDRAW=OFF` | 98（约 114 MB） | TechDraw 当前只编后端 App（GUI 在 Lite 源码中已移除），没有其他模块链接它 |
+| `-DBUILD_MATERIAL=OFF` | 62（约 64 MB） | `Materials`/`MatGui`，无其他模块依赖；Lite 中前端本身是隐藏的 |
+| `-DBUILD_MEASURE=OFF` | 20（约 16 MB） | 关闭 TechDraw 后才没有其他依赖者（`MeasureSelection` 宏只用 `Part`） |
+| `-DBUILD_DRAFT=OFF`（可选，有风险） | 3（约 1 MB，安装目录约省 5 MB） | 编译耗时几乎为 0，但 `Part`/`PartDesign` 的 Python 代码有 `import Draft`，关闭后需实测是否走懒加载 |
+| `-DFREECAD_VERSION_INCLUDE_GIT=OFF` | — | 不把 git 版本写进构建，减少每次提交后的增量重编 |
+
+前四项同时启用约少编 400 个 `.obj`（约 13%），全量编译时间估计省 10–15%，裁剪后运行时约省 10 MB。**不要**关闭 `Part`、`PartDesign`、`Sketcher`、`Assembly`、`Spreadsheet`、`Mesh`、`Import`、`Show`：`3d_printer_design` 的 `scripts/common.py` 用 `Mesh.export` 导 STL、用 `Import` 导 STEP，`Assembly` 依赖 `Part`/`PartDesign`/`Spreadsheet`，`PartDesignGui` 依赖 `SketcherGui`/`PartGui`。
+
+配置命令末尾追加的写法示例（其余参数同第 1 步）：
+
+```powershell
+  -DENABLE_DEVELOPER_TESTS=OFF `
+  -DBUILD_TECHDRAW=OFF `
+  -DBUILD_MATERIAL=OFF `
+  -DBUILD_MEASURE=OFF `
+  -DFREECAD_VERSION_INCLUDE_GIT=OFF
+```
+
+说明：以上开关只在本节记录，`tools/lite/windows/build_lite.ps1` 默认没有启用；数据来自当前 `build/lite` 中已生成 `.obj` 的统计，尚未实际用这些开关重新配置和编译验证。
+
 ## 现有构建/打包脚本
 
 | 脚本 | 作用 | 产物位置 |
