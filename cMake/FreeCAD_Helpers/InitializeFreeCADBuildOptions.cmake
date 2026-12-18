@@ -142,6 +142,7 @@ macro(InitializeFreeCADBuildOptions)
     option(BUILD_SPREADSHEET "Build the FreeCAD spreadsheet module" ON)
     option(BUILD_MEASURE "Build the FreeCAD Measure module" ON)
     option(BUILD_TECHDRAW "Build the FreeCAD Technical Drawing module" ON)
+    option(BUILD_TUX "Build the FreeCAD Tux module (navigation indicator and persistent toolbars)" ON)
     option(ENABLE_DEVELOPER_TESTS "Build the FreeCAD unit tests suit" ON)
 
     if(MSVC OR APPLE)

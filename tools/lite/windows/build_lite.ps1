@@ -60,6 +60,7 @@ if ($Reconfigure -or -not (Test-Path (Join-Path $Build 'ALL_BUILD.vcxproj'))) {
             -DCMAKE_BUILD_TYPE=Release `
             -DFREECAD_USE_PCH=OFF `
             -DFREECAD_RELEASE_PDB=OFF `
+            -DBUILD_TUX=ON `
             -DFREECAD_LIBPACK_DIR="$LibPack" `
             -DFREECAD_COPY_DEPEND_DIRS_TO_BUILD=ON `
             -DFREECAD_COPY_LIBPACK_BIN_TO_BUILD=ON `
