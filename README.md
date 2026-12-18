@@ -103,6 +103,65 @@ bash package/package_ubuntu.sh
 
 Windows 安装包的手动编译说明见 `package/WindowsInstaller/README.md`。
 
+## Windows 手动编译（LibPack + VS 2022）
+
+除上面的 pixi 一键打包外，也可以在本机用 Visual Studio 2022 Build Tools（MSVC）搭配官方 LibPack 直接编译；适合网络受限或需要自定义 CMake 参数的场景。
+
+**LibPack 是什么**
+
+LibPack 是 FreeCAD 官方为 Windows 预编译好的第三方依赖包（Qt6、OpenCASCADE、Python、Boost、Coin3D、SWIG、Xerces-C、yaml-cpp、zlib 等），不含 FreeCAD 自身源码。CMake 在 LibPack 目录中查找头文件、导入库和运行时 DLL，不需要自行编译这些依赖。LibPack 版本需与源码匹配，当前源码对应的版本为 `3.5.7`（`LibPack-26.3.0-v3.5.7-x64-Release.7z`）：
+
+- 下载地址：https://github.com/FreeCAD/FreeCAD-LibPack/releases/download/3.5.7/LibPack-26.3.0-v3.5.7-x64-Release.7z
+- 解压后把 `LibPack-26.3.0-v3.5.7-x64-Release` 目录里的内容直接作为 LibPack 根目录（根目录下应有 `FREECAD_LIBPACK_VERSION` 文件，例如 `D:\FreeCAD\libpack`）
+
+**所需工具**
+
+- Visual Studio 2022 Build Tools，工作负载 `Microsoft.VisualStudio.Workload.VCTools`（MSVC v143、Windows SDK、MSBuild）
+- CMake 4.x（`cmake --preset` 需要 CMake >= 3.22）
+- Git，且已初始化子模块：`git submodule update --init --recursive`
+
+**1. 配置（首次，或 CMakeLists / 编译参数变化后）**
+
+在仓库根目录的 PowerShell 执行（LibPack 路径按实际位置替换；`cmake` 不在 PATH 时用完整路径）：
+
+```powershell
+cmake -B build/lite --preset release `
+  -DCMAKE_VS_NO_COMPILE_BATCHING=ON `
+  -DCMAKE_BUILD_TYPE=Release `
+  -DFREECAD_USE_PCH=OFF `
+  -DFREECAD_RELEASE_PDB=OFF `
+  -DFREECAD_LIBPACK_DIR="D:/FreeCAD/libpack" `
+  -DFREECAD_COPY_DEPEND_DIRS_TO_BUILD=ON `
+  -DFREECAD_COPY_LIBPACK_BIN_TO_BUILD=ON `
+  -DFREECAD_COPY_PLUGINS_BIN_TO_BUILD=ON `
+  -DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /GR /EHsc /utf-8" `
+  -DCMAKE_C_FLAGS="/DWIN32 /D_WINDOWS /utf-8"
+```
+
+- 构建目录固定为 `build/lite`（已被 `.gitignore` 忽略），保留即可增量编译，不要每次删除。
+- `-DCMAKE_CXX_FLAGS` / `-DCMAKE_C_FLAGS` 需要带上 MSVC 默认值并在末尾追加 `/utf-8`：源码是无 BOM 的 UTF-8（如 `src/Base/UnitsSchemasData.h` 中的 `° ′ ″`），中文 Windows（GBK 代码页）下不加 `/utf-8` 会报 `C2001 常量中有换行符`；若只写 `-DCMAKE_CXX_FLAGS="/utf-8"` 会覆盖默认 flags、丢掉 `/EHsc /GR`，使 `Clipper2Z` 等启用 `/WX` 的目标报 `C4530`。
+- `FREECAD_COPY_*_TO_BUILD=ON` 会把 LibPack 的运行时 DLL 和 Qt 插件复制到构建目录，`build/lite/bin/FreeCAD.exe` 可直接运行。
+
+**2. 编译（日常只需这一步）**
+
+```powershell
+msbuild build\lite\ALL_BUILD.vcxproj /m:8 /p:Configuration=Release /p:TrackFileAccess=false /nologo /v:m
+```
+
+- 增量编译只重编改动的源文件及受影响的链接目标；`/m:8` 为并行度（16 GB 内存建议不超过 8）。
+- `git pull` 修改了 `CMakeLists.txt` 时，MSBuild 的 `ZERO_CHECK` 会自动重新运行 CMake。
+- `msbuild` 不在 PATH 时使用完整路径，如 `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\amd64\MSBuild.exe`。
+- 彻底重建：删除 `build/lite` 后重新执行第 1、2 步。
+
+**3. 运行**
+
+```powershell
+.\build\lite\bin\FreeCAD.exe      # 图形界面
+.\build\lite\bin\FreeCADCmd.exe   # 命令行
+```
+
+说明：LibPack 方式只产出可运行的构建目录，不生成便携包或安装包；需要产物打包时使用上面的 pixi 脚本（`package/bundle/windows/create_bundle.sh`），或参考 CI 的 `package/libpack-windows/create_bundle.sh`。
+
 ## 现有构建/打包脚本
 
 | 脚本 | 作用 | 产物位置 |
