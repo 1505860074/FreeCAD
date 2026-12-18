@@ -1,0 +1,79 @@
+# -*- coding: utf-8 -*-
+# ExportSTEP.FCMacro
+# 导出选中对象（未选中时导出当前可见对象）为 STEP（单位 mm）。
+
+import os
+import FreeCAD as App
+import FreeCADGui as Gui
+import Import
+
+try:
+    from PySide6 import QtWidgets
+except ImportError:
+    from PySide2 import QtWidgets
+
+
+def collect_objects(doc):
+    sel = Gui.Selection.getSelection()
+    if sel:
+        objs = sel
+    else:
+        objs = []
+        for obj in doc.Objects:
+            vo = getattr(obj, "ViewObject", None)
+            shape = getattr(obj, "Shape", None)
+            if vo is None or shape is None or shape.isNull():
+                continue
+            try:
+                if vo.Visibility:
+                    objs.append(obj)
+            except Exception:
+                pass
+    result = []
+    seen = set()
+    for obj in objs:
+        if obj.Name in seen:
+            continue
+        shape = getattr(obj, "Shape", None)
+        if shape is None or shape.isNull() or not getattr(obj, "ViewObject", None):
+            continue
+        seen.add(obj.Name)
+        result.append(obj)
+    return result
+
+
+def run():
+    doc = App.ActiveDocument
+    mw = Gui.getMainWindow()
+    if doc is None:
+        return
+    objs = collect_objects(doc)
+    if not objs:
+        QtWidgets.QMessageBox.warning(mw, "导出 STEP", "没有可导出的可见几何对象，请先选择对象。")
+        return
+    gen = App.ParamGet("User parameter:BaseApp/Preferences/General")
+    start_dir = gen.GetString("FileOpenSavePath", os.path.expanduser("~/Documents"))
+    path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        mw,
+        "导出 STEP",
+        os.path.join(start_dir, (doc.Label or "model") + ".step"),
+        "STEP (*.step *.stp)",
+    )
+    if not path:
+        return
+    if not path.lower().endswith((".step", ".stp")):
+        path += ".step"
+    try:
+        Import.export(objs, path)
+        if not os.path.exists(path) or os.path.getsize(path) == 0:
+            if len(objs) == 1:
+                objs[0].Shape.exportStep(path)
+        size = os.path.getsize(path)
+        App.Console.PrintMessage(f"LiteTools: STEP 已导出 {path} ({size} bytes)\n")
+        QtWidgets.QMessageBox.information(mw, "导出 STEP", f"已导出：\n{path}\n大小：{size} bytes")
+    except Exception as exc:
+        QtWidgets.QMessageBox.critical(mw, "导出 STEP", f"导出失败：\n{exc}")
+
+
+if App.GuiUp:
+    run()

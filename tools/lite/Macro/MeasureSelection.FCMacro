@@ -1,0 +1,63 @@
+# -*- coding: utf-8 -*-
+# MeasureSelection.FCMacro
+# 测量选中对象的尺寸、体积、面积；选中两个点时可测量距离。
+
+import FreeCAD as App
+import FreeCADGui as Gui
+import Part
+
+try:
+    from PySide6 import QtWidgets
+except ImportError:
+    from PySide2 import QtWidgets
+
+
+def run():
+    doc = App.ActiveDocument
+    mw = Gui.getMainWindow()
+    if doc is None:
+        return
+    sel = Gui.Selection.getSelection()
+    if not sel:
+        QtWidgets.QMessageBox.information(
+            mw, "测量", "请先选择需要测量的对象、点或边。"
+        )
+        return
+    lines = []
+    points = []
+    for obj in sel:
+        shape = getattr(obj, "Shape", None)
+        if shape is not None and not shape.isNull():
+            bb = shape.BoundBox
+            lines.append(
+                f"{obj.Label}\n"
+                f"  包围盒: {bb.XLength:.3f} × {bb.YLength:.3f} × {bb.ZLength:.3f} mm\n"
+                f"  体积: {shape.Volume:.3f} mm³\n"
+                f"  面积: {shape.Area:.3f} mm²"
+            )
+    try:
+        for sel_ex in Gui.Selection.getSelectionEx():
+            for sub in sel_ex.SubObjects:
+                if isinstance(sub, Part.Vertex):
+                    points.append(sub.Point)
+                elif isinstance(sub, Part.Edge):
+                    lines.append(f"边长度: {sub.Length:.3f} mm")
+    except Exception:
+        pass
+    if len(points) >= 2:
+        lines.append(f"两点距离: {(points[0] - points[1]).Length:.3f} mm")
+    elif len(sel) == 2:
+        s1 = getattr(sel[0], "Shape", None)
+        s2 = getattr(sel[1], "Shape", None)
+        if s1 is not None and s2 is not None and not s1.isNull() and not s2.isNull():
+            d = s1.BoundBox.Center - s2.BoundBox.Center
+            lines.append(f"两对象包围盒中心距离: {d.Length:.3f} mm")
+    if not lines:
+        lines.append("所选对象没有可测量的几何形状。")
+    text = "\n\n".join(lines)
+    App.Console.PrintMessage("=== 测量结果 ===\n" + text + "\n")
+    QtWidgets.QMessageBox.information(mw, "测量结果", text)
+
+
+if App.GuiUp:
+    run()

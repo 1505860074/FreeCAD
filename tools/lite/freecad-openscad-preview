@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Render an STL preview PNG with the locally installed OpenSCAD.
+
+Usage:
+  freecad-openscad-preview model.stl [preview.png] [--size=1400,1000]
+"""
+
+import os
+import subprocess
+import sys
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        print(__doc__)
+        return 2
+    size = "1400,1000"
+    rest = []
+    for a in args:
+        if a.startswith("--size="):
+            size = a.split("=", 1)[1]
+        else:
+            rest.append(a)
+    if not rest:
+        print(__doc__)
+        return 2
+    stl = os.path.abspath(rest[0])
+    if not os.path.isfile(stl):
+        print(f"STL not found: {stl}", file=sys.stderr)
+        return 1
+    out = os.path.abspath(rest[1]) if len(rest) > 1 else os.path.splitext(stl)[0] + "_preview.png"
+    openscad = "/usr/local/bin/openscad"
+    if not os.path.isfile(openscad):
+        print(f"OpenSCAD not found: {openscad}", file=sys.stderr)
+        return 1
+    import tempfile
+
+    wrapper = tempfile.NamedTemporaryFile("w", suffix=".scad", delete=False, encoding="utf-8")
+    try:
+        escaped = stl.replace("\\", "\\\\").replace('"', '\\"')
+        wrapper.write(f'import("{escaped}");\n')
+        wrapper.close()
+        cmd = [
+            openscad,
+            "-o",
+            out,
+            f"--imgsize={size}",
+            "--viewall",
+            "--autocenter",
+            "--colorscheme=Tomorrow",
+            wrapper.name,
+        ]
+        env = dict(os.environ)
+        if not env.get("DISPLAY") and os.path.exists("/usr/bin/xvfb-run"):
+            cmd = ["xvfb-run", "-a"] + cmd
+        print("Running:", " ".join(cmd))
+        res = subprocess.run(cmd, env=env)
+        if res.returncode == 0 and os.path.exists(out):
+            print(out)
+        return res.returncode
+    finally:
+        try:
+            os.unlink(wrapper.name)
+        except OSError:
+            pass
+
+
+if __name__ == "__main__":
+    sys.exit(main())

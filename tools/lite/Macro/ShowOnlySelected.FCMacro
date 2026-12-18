@@ -1,0 +1,61 @@
+# -*- coding: utf-8 -*-
+# ShowOnlySelected.FCMacro
+# 只显示当前选中的对象（容器会连同其子对象一起显示，父容器保持可见）。
+
+import FreeCAD as App
+import FreeCADGui as Gui
+
+try:
+    from PySide6 import QtWidgets
+except ImportError:
+    from PySide2 import QtWidgets
+
+
+def _descendants(obj, visible):
+    visible.add(obj.Name)
+    if obj.TypeId in ("App::Part", "Assembly::AssemblyObject", "App::DocumentObjectGroup"):
+        for child in getattr(obj, "Group", []) or []:
+            _descendants(child, visible)
+
+
+def _ancestors(doc, obj, visible):
+    for other in doc.Objects:
+        group = getattr(other, "Group", None)
+        if group:
+            try:
+                if obj in group:
+                    visible.add(other.Name)
+                    _ancestors(doc, other, visible)
+            except Exception:
+                pass
+
+
+def run():
+    doc = App.ActiveDocument
+    if doc is None:
+        return
+    sel = Gui.Selection.getSelection()
+    if not sel:
+        QtWidgets.QMessageBox.information(
+            Gui.getMainWindow(), "只显示选中对象", "请先在模型树或 3D 视图中选择要显示的对象。"
+        )
+        return
+    visible = set()
+    for obj in sel:
+        _descendants(obj, visible)
+        _ancestors(doc, obj, visible)
+    for obj in doc.Objects:
+        vo = getattr(obj, "ViewObject", None)
+        if vo is None or not hasattr(vo, "Visibility"):
+            continue
+        try:
+            target = obj.Name in visible
+            if vo.Visibility != target:
+                vo.Visibility = target
+        except Exception:
+            pass
+    Gui.updateGui()
+
+
+if App.GuiUp:
+    run()

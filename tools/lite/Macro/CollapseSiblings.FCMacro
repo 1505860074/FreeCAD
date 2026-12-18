@@ -1,0 +1,55 @@
+# -*- coding: utf-8 -*-
+# CollapseSiblings.FCMacro
+# 折叠当前所选项目的所有同级节点（选中的项目本身保持不变）。
+
+import FreeCAD
+import FreeCADGui
+
+try:
+    from PySide6 import QtWidgets
+except ImportError:
+    from PySide2 import QtWidgets
+
+
+def get_model_trees():
+    mw = FreeCADGui.getMainWindow()
+    if mw is None:
+        return []
+    return [
+        w
+        for w in mw.findChildren(QtWidgets.QTreeWidget)
+        if w.metaObject().className() == "Gui::TreeWidget"
+        or w.metaObject().className().endswith("::TreeWidget")
+    ]
+
+
+def collapse_item(item):
+    for i in range(item.childCount()):
+        collapse_item(item.child(i))
+    if item.isExpanded():
+        item.setExpanded(False)
+
+
+def run():
+    did = False
+    for tree in get_model_trees():
+        for item in tree.selectedItems():
+            parent = item.parent()
+            if parent is None:
+                root = tree.invisibleRootItem()
+                siblings = [root.child(i) for i in range(root.childCount())]
+            else:
+                siblings = [parent.child(i) for i in range(parent.childCount())]
+            for sib in siblings:
+                if sib is item:
+                    continue
+                collapse_item(sib)
+                did = True
+    if did:
+        FreeCADGui.updateGui()
+    else:
+        FreeCAD.Console.PrintMessage("CollapseSiblings: 请先在模型树中选择一个项目。\n")
+
+
+if FreeCAD.GuiUp:
+    run()

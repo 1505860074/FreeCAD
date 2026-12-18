@@ -1,0 +1,24 @@
+# -*- coding: utf-8 -*-
+# HideSelected.FCMacro
+# 隐藏当前选中的对象。
+
+import FreeCAD as App
+import FreeCADGui as Gui
+
+
+def run():
+    sel = Gui.Selection.getSelection()
+    if not sel:
+        return
+    for obj in sel:
+        vo = getattr(obj, "ViewObject", None)
+        if vo is not None and hasattr(vo, "Visibility"):
+            try:
+                vo.Visibility = False
+            except Exception:
+                pass
+    Gui.updateGui()
+
+
+if App.GuiUp:
+    run()

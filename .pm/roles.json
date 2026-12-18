@@ -1,0 +1,1745 @@
+{
+  "schema": 1,
+  "dirs": {
+    ".": {
+      "hash": "50fe4792570e"
+    },
+    ".claude": {
+      "hash": "4c2f5a99b674"
+    },
+    ".github": {
+      "hash": "215b8c7e3486"
+    },
+    ".github/images": {
+      "hash": "890819c1cfa8"
+    },
+    ".github/problemMatcher": {
+      "hash": "53ae318fe6ca"
+    },
+    ".github/scripts": {
+      "hash": "caedba4f9bfc"
+    },
+    ".github/workflows": {
+      "hash": "61ba9f7ecabd"
+    },
+    ".github/workflows/actions": {
+      "hash": "da39a3ee5e6b"
+    },
+    ".github/workflows/actions/linux": {
+      "hash": "da39a3ee5e6b"
+    },
+    ".github/workflows/actions/linux/configure": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/linux/generateCacheKey": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/linux/install": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/macos": {
+      "hash": "da39a3ee5e6b"
+    },
+    ".github/workflows/actions/macos/configure": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/macos/generateCacheKey": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/macos/install": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/runCPPTests": {
+      "hash": "da39a3ee5e6b"
+    },
+    ".github/workflows/actions/runCPPTests/runAllTests": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/runCPPTests/runQtTests": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/runCPPTests/runSingleQtTest": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/runCPPTests/runSingleTest": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/runPythonTests": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/windows": {
+      "hash": "da39a3ee5e6b"
+    },
+    ".github/workflows/actions/windows/getCcache": {
+      "hash": "ce3710e84582"
+    },
+    ".github/workflows/actions/windows/getLibpack": {
+      "hash": "ce3710e84582"
+    },
+    "cMake": {
+      "hash": "1b089a102a17"
+    },
+    "cMake/FreeCAD_Helpers": {
+      "hash": "9d9f7bd89efe"
+    },
+    "contrib": {
+      "hash": "da39a3ee5e6b"
+    },
+    "contrib/clion": {
+      "hash": "e6f2b5e79af2"
+    },
+    "contrib/clion/pixi": {
+      "hash": "19bb043c6b50"
+    },
+    "contrib/debugger": {
+      "hash": "356bab0125cd"
+    },
+    "data": {
+      "hash": "9f290bfc7d19"
+    },
+    "data/examples": {
+      "hash": "bb392e7e1a11"
+    },
+    "data/tests": {
+      "hash": "18ee0d19f8b3"
+    },
+    "data/tests/Jt": {
+      "hash": "da39a3ee5e6b"
+    },
+    "data/tests/Jt/Engine": {
+      "hash": "fd0a652f644b"
+    },
+    "data/tests/Jt/Engine/2_Cylinder_Engine": {
+      "hash": "ddbafac3a5eb"
+    },
+    "data/tests/ModelRefineTests": {
+      "hash": "2853ea3e38fa"
+    },
+    "data/tests/Step": {
+      "hash": "4a995a94beff"
+    },
+    "package": {
+      "hash": "82fb513ab1d9"
+    },
+    "package/WindowsInstaller": {
+      "hash": "d399f52728b8"
+    },
+    "package/WindowsInstaller/graphics": {
+      "hash": "79f1384a987f"
+    },
+    "package/WindowsInstaller/icons": {
+      "hash": "13532041dc06"
+    },
+    "package/WindowsInstaller/include": {
+      "hash": "6faeaf9230b3"
+    },
+    "package/WindowsInstaller/information": {
+      "hash": "8ba7f4732109"
+    },
+    "package/WindowsInstaller/lang": {
+      "hash": "015793d5c594"
+    },
+    "package/WindowsInstaller/setup": {
+      "hash": "00ff6aa4c9de"
+    },
+    "package/WindowsInstaller/thumbnail": {
+      "hash": "d588aa11a45e"
+    },
+    "package/bundle": {
+      "hash": "be8165c48dac"
+    },
+    "package/bundle/linux": {
+      "hash": "8e11865c274e"
+    },
+    "package/bundle/linux/AppDir": {
+      "hash": "8488e2cfd8d0"
+    },
+    "package/bundle/linux/AppDir/locale": {
+      "hash": "da39a3ee5e6b"
+    },
+    "package/bundle/linux/AppDir/locale/de": {
+      "hash": "d187a8c295c7"
+    },
+    "package/bundle/linux/AppDir/locale/es": {
+      "hash": "d187a8c295c7"
+    },
+    "package/bundle/linux/AppDir/locale/fr": {
+      "hash": "d187a8c295c7"
+    },
+    "package/bundle/osx": {
+      "hash": "96594880d963"
+    },
+    "package/bundle/osx/launcher": {
+      "hash": "e1f7be34ae36"
+    },
+    "package/bundle/osx/resources": {
+      "hash": "34a41f667e24"
+    },
+    "package/bundle/windows": {
+      "hash": "8e11865c274e"
+    },
+    "package/fedora": {
+      "hash": "9990a6016a66"
+    },
+    "package/fedora/tests": {
+      "hash": "d9d05ee52561"
+    },
+    "package/fedora/tests/.fmf": {
+      "hash": "c69aee35db84"
+    },
+    "package/libpack-windows": {
+      "hash": "8e11865c274e"
+    },
+    "package/scripts": {
+      "hash": "e90a1700b65e"
+    },
+    "package/ubuntu": {
+      "hash": "2e95d4ca2de4"
+    },
+    "src": {
+      "hash": "4ca2db4739c9"
+    },
+    "src/3rdParty": {
+      "hash": "c4270e8d4c14"
+    },
+    "src/3rdParty/3Dconnexion": {
+      "hash": "e6210400d8a8"
+    },
+    "src/3rdParty/3Dconnexion/inc": {
+      "hash": "46b4d89b50a3"
+    },
+    "src/3rdParty/3Dconnexion/inc/SpaceMouse": {
+      "hash": "2b0b89a7a720"
+    },
+    "src/3rdParty/3Dconnexion/inc/navlib": {
+      "hash": "be5f7020f16f"
+    },
+    "src/3rdParty/3Dconnexion/src": {
+      "hash": "4f888727a692"
+    },
+    "src/3rdParty/Clipper2": {
+      "hash": "2977de082cb5"
+    },
+    "src/3rdParty/Clipper2/Clipper2Lib": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/3rdParty/Clipper2/Clipper2Lib/include": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/3rdParty/Clipper2/Clipper2Lib/include/clipper2": {
+      "hash": "443d7b4e69c5"
+    },
+    "src/3rdParty/Clipper2/Clipper2Lib/src": {
+      "hash": "58430997a7f3"
+    },
+    "src/3rdParty/FastSignals": {
+      "hash": "d0c2bfb56ffb"
+    },
+    "src/3rdParty/FastSignals/cmake": {
+      "hash": "0e075958292e"
+    },
+    "src/3rdParty/FastSignals/docs": {
+      "hash": "be38de076075"
+    },
+    "src/3rdParty/FastSignals/libfastsignals": {
+      "hash": "9f290bfc7d19"
+    },
+    "src/3rdParty/FastSignals/libfastsignals/include": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/3rdParty/FastSignals/libfastsignals/include/fastsignals": {
+      "hash": "3766ad7923c6"
+    },
+    "src/3rdParty/FastSignals/libfastsignals/src": {
+      "hash": "41de31b8d07f"
+    },
+    "src/3rdParty/FastSignals/tests": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/3rdParty/FastSignals/tests/catch2": {
+      "hash": "f16925928655"
+    },
+    "src/3rdParty/FastSignals/tests/libfastsignals_stress_tests": {
+      "hash": "559a444e3173"
+    },
+    "src/3rdParty/FastSignals/tests/libfastsignals_unit_tests": {
+      "hash": "cb6d302f405d"
+    },
+    "src/3rdParty/OpenGL": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/3rdParty/OpenGL/api": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/3rdParty/OpenGL/api/GL": {
+      "hash": "5571a8968802"
+    },
+    "src/3rdParty/PyCXX": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/3rdParty/PyCXX/CXX": {
+      "hash": "56b1ffd41401"
+    },
+    "src/3rdParty/PyCXX/CXX/Python2": {
+      "hash": "1762a6f3cfc2"
+    },
+    "src/3rdParty/PyCXX/CXX/Python3": {
+      "hash": "4b6d8c249738"
+    },
+    "src/3rdParty/WildMagic4": {
+      "hash": "a4dd59f7c8b3"
+    },
+    "src/3rdParty/json": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/3rdParty/json/single_include": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/3rdParty/json/single_include/nlohmann": {
+      "hash": "022e245e65d3"
+    },
+    "src/3rdParty/lazy_loader": {
+      "hash": "83bf20180931"
+    },
+    "src/3rdParty/libkdtree": {
+      "hash": "7f9e6b40c87e"
+    },
+    "src/3rdParty/libkdtree/kdtree++": {
+      "hash": "f575540dd0d2"
+    },
+    "src/3rdParty/libkdtree/python-bindings": {
+      "hash": "b7239a95a75e"
+    },
+    "src/3rdParty/lru-cache": {
+      "hash": "9f0e4e556f04"
+    },
+    "src/3rdParty/lru-cache/docs": {
+      "hash": "f1296cbe309c"
+    },
+    "src/3rdParty/lru-cache/examples": {
+      "hash": "50cc313fe2d3"
+    },
+    "src/3rdParty/lru-cache/include": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/3rdParty/lru-cache/include/lru": {
+      "hash": "27cfccf5f261"
+    },
+    "src/3rdParty/lru-cache/include/lru/internal": {
+      "hash": "3ed846581e0c"
+    },
+    "src/3rdParty/lru-cache/tests": {
+      "hash": "dc0b3b6e1d16"
+    },
+    "src/3rdParty/zipios++": {
+      "hash": "0a830f091995"
+    },
+    "src/App": {
+      "hash": "0708ae91de49"
+    },
+    "src/App/Resources": {
+      "hash": "cd756b70012a"
+    },
+    "src/App/Resources/translations": {
+      "hash": "6fda2627faae"
+    },
+    "src/App/private": {
+      "hash": "e9f1dc3d697d"
+    },
+    "src/Base": {
+      "hash": "ab86f8a54971"
+    },
+    "src/Base/CrashReporter": {
+      "hash": "a339c5f05a9d"
+    },
+    "src/Base/Resources": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Base/Resources/schemas": {
+      "hash": "55f8b2d2a111"
+    },
+    "src/Base/Resources/translations": {
+      "hash": "9266243eede0"
+    },
+    "src/Build": {
+      "hash": "7132f5ef8ac0"
+    },
+    "src/Doc": {
+      "hash": "12c7ca52add4"
+    },
+    "src/Doc/sphinx": {
+      "hash": "b7e44e38796e"
+    },
+    "src/Doc/sphinx/_static": {
+      "hash": "84d64acebcf3"
+    },
+    "src/Doc/sphinx/_templates": {
+      "hash": "be7ee430a607"
+    },
+    "src/Doc/templates": {
+      "hash": "68a31c2cc35a"
+    },
+    "src/Ext": {
+      "hash": "9f290bfc7d19"
+    },
+    "src/Ext/freecad": {
+      "hash": "d04c138da4be"
+    },
+    "src/Gui": {
+      "hash": "09fe7c389ffe"
+    },
+    "src/Gui/3Dconnexion": {
+      "hash": "d6ccb44fe1af"
+    },
+    "src/Gui/3Dconnexion/navlib": {
+      "hash": "438454a0f4d9"
+    },
+    "src/Gui/DAGView": {
+      "hash": "46c99dc9c8fa"
+    },
+    "src/Gui/Dialogs": {
+      "hash": "f6c29bb1ef65"
+    },
+    "src/Gui/Fonts": {
+      "hash": "b28c94179e92"
+    },
+    "src/Gui/Icons": {
+      "hash": "4b0f56bfbd05"
+    },
+    "src/Gui/Icons/ClassBrowser": {
+      "hash": "853e667f8a80"
+    },
+    "src/Gui/Icons/style": {
+      "hash": "24d043e15f2a"
+    },
+    "src/Gui/Icons/user-input": {
+      "hash": "015ef24091a7"
+    },
+    "src/Gui/Inventor": {
+      "hash": "185ed3a81512"
+    },
+    "src/Gui/Inventor/Draggers": {
+      "hash": "d8e9f699a9be"
+    },
+    "src/Gui/Language": {
+      "hash": "f1c398c75c79"
+    },
+    "src/Gui/Navigation": {
+      "hash": "249dddf63925"
+    },
+    "src/Gui/PreferencePackTemplates": {
+      "hash": "44ba9b4aa358"
+    },
+    "src/Gui/PreferencePacks": {
+      "hash": "fefab96bd8f1"
+    },
+    "src/Gui/PreferencePacks/Dark behave": {
+      "hash": "084740fd1418"
+    },
+    "src/Gui/PreferencePacks/FreeCAD Classic": {
+      "hash": "a244fe720bc6"
+    },
+    "src/Gui/PreferencePacks/FreeCAD Dark": {
+      "hash": "f72d41f47a94"
+    },
+    "src/Gui/PreferencePacks/FreeCAD Light": {
+      "hash": "57178ca0488b"
+    },
+    "src/Gui/PreferencePages": {
+      "hash": "dd83dc039500"
+    },
+    "src/Gui/QSint": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Gui/QSint/actionpanel": {
+      "hash": "c38f40100c37"
+    },
+    "src/Gui/QSint/include": {
+      "hash": "7825db859b1b"
+    },
+    "src/Gui/Quarter": {
+      "hash": "d9a12f65fe6d"
+    },
+    "src/Gui/Quarter/devices": {
+      "hash": "b94fa81c1985"
+    },
+    "src/Gui/Quarter/eventhandlers": {
+      "hash": "31898480a9cc"
+    },
+    "src/Gui/Selection": {
+      "hash": "4e713ae29b95"
+    },
+    "src/Gui/StyleParameters": {
+      "hash": "d8380592379a"
+    },
+    "src/Gui/Stylesheets": {
+      "hash": "bf32a21121b3"
+    },
+    "src/Gui/Stylesheets/images_classic": {
+      "hash": "60357b362346"
+    },
+    "src/Gui/Stylesheets/images_dark-light": {
+      "hash": "f08a938d8ebb"
+    },
+    "src/Gui/Stylesheets/overlay": {
+      "hash": "ab0b56c1b9a5"
+    },
+    "src/Gui/Stylesheets/overlay/icons": {
+      "hash": "f86a5ddf702a"
+    },
+    "src/Gui/Stylesheets/parameters": {
+      "hash": "0c373123a048"
+    },
+    "src/Gui/TaskView": {
+      "hash": "74cf43fdbdfa"
+    },
+    "src/Gui/propertyeditor": {
+      "hash": "7855b5b0f83b"
+    },
+    "src/MacAppBundle": {
+      "hash": "9f290bfc7d19"
+    },
+    "src/MacAppBundle/QuickLook": {
+      "hash": "702209d35ddb"
+    },
+    "src/MacAppBundle/QuickLook/legacy": {
+      "hash": "dc60ef7a0b2b"
+    },
+    "src/MacAppBundle/QuickLook/legacy/QuicklookFCStd.qlgenerator": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/MacAppBundle/QuickLook/legacy/QuicklookFCStd.qlgenerator/Contents": {
+      "hash": "729c44f4d2f2"
+    },
+    "src/MacAppBundle/QuickLook/modern": {
+      "hash": "b888fd75d5bf"
+    },
+    "src/Main": {
+      "hash": "2881fe0cdeec"
+    },
+    "src/Mod": {
+      "hash": "c9941225e160"
+    },
+    "src/Mod/Assembly": {
+      "hash": "beb3134c2e07"
+    },
+    "src/Mod/Assembly/App": {
+      "hash": "f49102c40dcc"
+    },
+    "src/Mod/Assembly/Assembly": {
+      "hash": "1ebc95395252"
+    },
+    "src/Mod/Assembly/AssemblyTests": {
+      "hash": "f08cf9be3499"
+    },
+    "src/Mod/Assembly/AssemblyTests/mocks": {
+      "hash": "7d34cbe73848"
+    },
+    "src/Mod/Assembly/Gui": {
+      "hash": "79de53d4b10d"
+    },
+    "src/Mod/Assembly/Gui/Resources": {
+      "hash": "3258a7dbcba9"
+    },
+    "src/Mod/Assembly/Gui/Resources/icons": {
+      "hash": "e9610d3daa21"
+    },
+    "src/Mod/Assembly/Gui/Resources/panels": {
+      "hash": "766cd8a8b137"
+    },
+    "src/Mod/Assembly/Gui/Resources/preferences": {
+      "hash": "1495bc9ab770"
+    },
+    "src/Mod/Assembly/Gui/Resources/translations": {
+      "hash": "873e6dd510fa"
+    },
+    "src/Mod/Draft": {
+      "hash": "2ad9bd88df23"
+    },
+    "src/Mod/Draft/App": {
+      "hash": "4aeb3a7a1d98"
+    },
+    "src/Mod/Draft/Resources": {
+      "hash": "ba6637ee119b"
+    },
+    "src/Mod/Draft/Resources/icons": {
+      "hash": "8e502fe3aa35"
+    },
+    "src/Mod/Draft/Resources/patterns": {
+      "hash": "d93b436d660f"
+    },
+    "src/Mod/Draft/Resources/translations": {
+      "hash": "f281aa5515de"
+    },
+    "src/Mod/Draft/Resources/ui": {
+      "hash": "aeca0438f165"
+    },
+    "src/Mod/Draft/draftfunctions": {
+      "hash": "25685180571c"
+    },
+    "src/Mod/Draft/draftgeoutils": {
+      "hash": "d794b7ffdead"
+    },
+    "src/Mod/Draft/draftguitools": {
+      "hash": "44c0828cac39"
+    },
+    "src/Mod/Draft/draftmake": {
+      "hash": "353b3335c0c9"
+    },
+    "src/Mod/Draft/draftobjects": {
+      "hash": "bc0c6e54c8a5"
+    },
+    "src/Mod/Draft/drafttaskpanels": {
+      "hash": "5df5133532ca"
+    },
+    "src/Mod/Draft/drafttests": {
+      "hash": "7197c46f5399"
+    },
+    "src/Mod/Draft/draftutils": {
+      "hash": "13c090e0df8f"
+    },
+    "src/Mod/Draft/draftviewproviders": {
+      "hash": "61c58f8614ea"
+    },
+    "src/Mod/Import": {
+      "hash": "a722b2f3ae94"
+    },
+    "src/Mod/Import/App": {
+      "hash": "faae58f33a60"
+    },
+    "src/Mod/Import/App/dxf": {
+      "hash": "47ecda90bf36"
+    },
+    "src/Mod/Import/DxfPlate": {
+      "hash": "c86ab573f4f7"
+    },
+    "src/Mod/Import/Gui": {
+      "hash": "766921862b68"
+    },
+    "src/Mod/Import/Gui/dxf": {
+      "hash": "e3ed1d5fcaa6"
+    },
+    "src/Mod/Import/Resources": {
+      "hash": "9bad06a2c4cc"
+    },
+    "src/Mod/Import/Resources/ui": {
+      "hash": "6861b87b3da2"
+    },
+    "src/Mod/Import/importtests": {
+      "hash": "b86d500b3fea"
+    },
+    "src/Mod/Import/importtests/fixtures": {
+      "hash": "dfb4bb15e864"
+    },
+    "src/Mod/Material": {
+      "hash": "7ae513523090"
+    },
+    "src/Mod/Material/App": {
+      "hash": "9c9a4f1fda97"
+    },
+    "src/Mod/Material/App/MaterialAPI": {
+      "hash": "f74792785a7e"
+    },
+    "src/Mod/Material/Gui": {
+      "hash": "aa05dbbe69d8"
+    },
+    "src/Mod/Material/Gui/Resources": {
+      "hash": "48ae551aeea5"
+    },
+    "src/Mod/Material/Gui/Resources/icons": {
+      "hash": "93a8a4b22dba"
+    },
+    "src/Mod/Material/Gui/Resources/images": {
+      "hash": "7c0305cf511a"
+    },
+    "src/Mod/Material/Gui/Resources/translations": {
+      "hash": "788fb40f45e4"
+    },
+    "src/Mod/Material/Gui/Resources/ui": {
+      "hash": "15c45ec2c2ef"
+    },
+    "src/Mod/Material/Resources": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/Material/Resources/Materials": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/Material/Resources/Materials/Appearance": {
+      "hash": "fdc2e46f2bc5"
+    },
+    "src/Mod/Material/Resources/Materials/Fluid": {
+      "hash": "34ec60669f33"
+    },
+    "src/Mod/Material/Resources/Materials/Machining": {
+      "hash": "862e495a37ed"
+    },
+    "src/Mod/Material/Resources/Materials/Patterns": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/Material/Resources/Materials/Patterns/PAT": {
+      "hash": "25a162ac51fe"
+    },
+    "src/Mod/Material/Resources/Materials/Patterns/Pattern Files": {
+      "hash": "0294586369b2"
+    },
+    "src/Mod/Material/Resources/Materials/Standard": {
+      "hash": "c97af2c93148"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Aggregate": {
+      "hash": "dd638810e5e9"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Carbon": {
+      "hash": "1ca2137935b1"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Glass": {
+      "hash": "ccbacb45502d"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Metal": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Metal/Alloys": {
+      "hash": "1f40ff2cf28f"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Metal/Aluminum": {
+      "hash": "72dddce07553"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Metal/Copper": {
+      "hash": "3b3d887e2bb6"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Metal/Iron": {
+      "hash": "f71941a318be"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Metal/Steel": {
+      "hash": "d8b38e704731"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Metal/Titanium": {
+      "hash": "975875aa7c93"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Thermoplast": {
+      "hash": "1e92e4315b44"
+    },
+    "src/Mod/Material/Resources/Materials/Standard/Wood": {
+      "hash": "07046d6ede05"
+    },
+    "src/Mod/Material/Resources/Materials/Test": {
+      "hash": "4c679a7b4d54"
+    },
+    "src/Mod/Material/Resources/Models": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/Material/Resources/Models/Architectural": {
+      "hash": "e7e98e7f9e78"
+    },
+    "src/Mod/Material/Resources/Models/Costs": {
+      "hash": "94f7a914c244"
+    },
+    "src/Mod/Material/Resources/Models/Electromagnetic": {
+      "hash": "4384a70c1fd0"
+    },
+    "src/Mod/Material/Resources/Models/Fluid": {
+      "hash": "c9f2da27498b"
+    },
+    "src/Mod/Material/Resources/Models/Legacy": {
+      "hash": "8e68954323df"
+    },
+    "src/Mod/Material/Resources/Models/Machining": {
+      "hash": "155afa840687"
+    },
+    "src/Mod/Material/Resources/Models/Mechanical": {
+      "hash": "5745480fd7b9"
+    },
+    "src/Mod/Material/Resources/Models/Patterns": {
+      "hash": "89b29dda901c"
+    },
+    "src/Mod/Material/Resources/Models/Render Workbench": {
+      "hash": "8c6db759c5e9"
+    },
+    "src/Mod/Material/Resources/Models/Rendering": {
+      "hash": "7b92dd85fa79"
+    },
+    "src/Mod/Material/Resources/Models/Test": {
+      "hash": "c17826a8c6f6"
+    },
+    "src/Mod/Material/Resources/Models/Thermal": {
+      "hash": "5e0ccb7f23dc"
+    },
+    "src/Mod/Material/materialtests": {
+      "hash": "68a2b887ea5d"
+    },
+    "src/Mod/Material/materialtests/Materials": {
+      "hash": "2e0d81c241ca"
+    },
+    "src/Mod/Material/materialtools": {
+      "hash": "5859b7ee231d"
+    },
+    "src/Mod/Material/materialtools/Tools": {
+      "hash": "cfaf8d0b2e5a"
+    },
+    "src/Mod/Measure": {
+      "hash": "32d666951d7c"
+    },
+    "src/Mod/Measure/App": {
+      "hash": "bc5fbcf4cd24"
+    },
+    "src/Mod/Measure/Gui": {
+      "hash": "eb5798d90fad"
+    },
+    "src/Mod/Measure/Gui/Resources": {
+      "hash": "4445830b7ba2"
+    },
+    "src/Mod/Measure/Gui/Resources/icons": {
+      "hash": "c8b3dcb9569f"
+    },
+    "src/Mod/Measure/Gui/Resources/translations": {
+      "hash": "07807a3c6a99"
+    },
+    "src/Mod/Mesh": {
+      "hash": "97126e04a75a"
+    },
+    "src/Mod/Mesh/App": {
+      "hash": "bc351a52f342"
+    },
+    "src/Mod/Mesh/App/Core": {
+      "hash": "1f74fc081f0d"
+    },
+    "src/Mod/Mesh/App/Core/IO": {
+      "hash": "01d730a93cac"
+    },
+    "src/Mod/Mesh/App/TestData": {
+      "hash": "ad16641c8319"
+    },
+    "src/Mod/Mesh/Gui": {
+      "hash": "3a2c1cbe1d69"
+    },
+    "src/Mod/Mesh/Gui/Resources": {
+      "hash": "7a2ea83ed77a"
+    },
+    "src/Mod/Mesh/Gui/Resources/icons": {
+      "hash": "9a63579c3b21"
+    },
+    "src/Mod/Mesh/Gui/Resources/icons/RegularSolids": {
+      "hash": "c978a927afef"
+    },
+    "src/Mod/Mesh/Gui/Resources/translations": {
+      "hash": "56ef1cc4fee8"
+    },
+    "src/Mod/Part": {
+      "hash": "92c9aac317b2"
+    },
+    "src/Mod/Part/App": {
+      "hash": "02352fa9524c"
+    },
+    "src/Mod/Part/App/BRepFeat": {
+      "hash": "efd9ea0831c9"
+    },
+    "src/Mod/Part/App/ChFi2d": {
+      "hash": "3977d1cd326f"
+    },
+    "src/Mod/Part/App/Geom2d": {
+      "hash": "1bf900e4e3d0"
+    },
+    "src/Mod/Part/App/GeomPlate": {
+      "hash": "d898fe324ece"
+    },
+    "src/Mod/Part/App/HLRBRep": {
+      "hash": "0e23955c36c8"
+    },
+    "src/Mod/Part/App/IGES": {
+      "hash": "77aaedde90b1"
+    },
+    "src/Mod/Part/App/OCAF": {
+      "hash": "77aaedde90b1"
+    },
+    "src/Mod/Part/App/STEP": {
+      "hash": "77aaedde90b1"
+    },
+    "src/Mod/Part/App/ShapeFix": {
+      "hash": "9ae9082696b7"
+    },
+    "src/Mod/Part/App/ShapeUpgrade": {
+      "hash": "54c4a99abd88"
+    },
+    "src/Mod/Part/AttachmentEditor": {
+      "hash": "fd371c8d10f7"
+    },
+    "src/Mod/Part/BOPTools": {
+      "hash": "2a22f56334ae"
+    },
+    "src/Mod/Part/BasicShapes": {
+      "hash": "b294fff957cb"
+    },
+    "src/Mod/Part/CompoundTools": {
+      "hash": "a2e8adba64f8"
+    },
+    "src/Mod/Part/Gui": {
+      "hash": "d29a83bdb2f6"
+    },
+    "src/Mod/Part/Gui/Resources": {
+      "hash": "58896d2192b6"
+    },
+    "src/Mod/Part/Gui/Resources/icons": {
+      "hash": "959bf2b10165"
+    },
+    "src/Mod/Part/Gui/Resources/icons/booleans": {
+      "hash": "dcdb51891d4e"
+    },
+    "src/Mod/Part/Gui/Resources/icons/create": {
+      "hash": "e627fb14e2b9"
+    },
+    "src/Mod/Part/Gui/Resources/icons/parametric": {
+      "hash": "43f7e25759ff"
+    },
+    "src/Mod/Part/Gui/Resources/icons/tools": {
+      "hash": "5b60226270f4"
+    },
+    "src/Mod/Part/Gui/Resources/translations": {
+      "hash": "31251e68f282"
+    },
+    "src/Mod/Part/parttests": {
+      "hash": "b61192318003"
+    },
+    "src/Mod/PartDesign": {
+      "hash": "4a7245cd36fd"
+    },
+    "src/Mod/PartDesign/App": {
+      "hash": "f576b6e28578"
+    },
+    "src/Mod/PartDesign/Gui": {
+      "hash": "36ffc562e51c"
+    },
+    "src/Mod/PartDesign/Gui/Resources": {
+      "hash": "bd55227d36db"
+    },
+    "src/Mod/PartDesign/Gui/Resources/icons": {
+      "hash": "8708bf0bcf6a"
+    },
+    "src/Mod/PartDesign/Gui/Resources/images": {
+      "hash": "70012a3bbcaf"
+    },
+    "src/Mod/PartDesign/Gui/Resources/translations": {
+      "hash": "9de8b70b7cec"
+    },
+    "src/Mod/PartDesign/PartDesignTests": {
+      "hash": "775a72c8058c"
+    },
+    "src/Mod/PartDesign/PartDesignTests/Fixtures": {
+      "hash": "fb6ff945097d"
+    },
+    "src/Mod/PartDesign/Resources": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/PartDesign/Resources/Hole": {
+      "hash": "df20f13c44e8"
+    },
+    "src/Mod/PartDesign/Scripts": {
+      "hash": "fbfd255cb8a9"
+    },
+    "src/Mod/PartDesign/WizardShaft": {
+      "hash": "6aa52d4c6632"
+    },
+    "src/Mod/PartDesign/fcgear": {
+      "hash": "f343242a8145"
+    },
+    "src/Mod/PartDesign/fcsprocket": {
+      "hash": "4f892513336f"
+    },
+    "src/Mod/Show": {
+      "hash": "bb0ab4455836"
+    },
+    "src/Mod/Show/SceneDetails": {
+      "hash": "50eb3fe98ee2"
+    },
+    "src/Mod/Sketcher": {
+      "hash": "6f3a397a79fd"
+    },
+    "src/Mod/Sketcher/App": {
+      "hash": "60f9d73a6ee0"
+    },
+    "src/Mod/Sketcher/App/planegcs": {
+      "hash": "65d0c9b6ab43"
+    },
+    "src/Mod/Sketcher/Gui": {
+      "hash": "8d033dfa3677"
+    },
+    "src/Mod/Sketcher/Gui/Resources": {
+      "hash": "0ae68eeb2ff3"
+    },
+    "src/Mod/Sketcher/Gui/Resources/icons": {
+      "hash": "7fb83ab08149"
+    },
+    "src/Mod/Sketcher/Gui/Resources/icons/constraints": {
+      "hash": "dae3ff440102"
+    },
+    "src/Mod/Sketcher/Gui/Resources/icons/dialogs": {
+      "hash": "e6732fb7fb18"
+    },
+    "src/Mod/Sketcher/Gui/Resources/icons/elements": {
+      "hash": "4809c59ce2d6"
+    },
+    "src/Mod/Sketcher/Gui/Resources/icons/general": {
+      "hash": "e58ac9e115b0"
+    },
+    "src/Mod/Sketcher/Gui/Resources/icons/geometry": {
+      "hash": "0cb2ed44f765"
+    },
+    "src/Mod/Sketcher/Gui/Resources/icons/overlay": {
+      "hash": "aa736ca77f59"
+    },
+    "src/Mod/Sketcher/Gui/Resources/icons/pointers": {
+      "hash": "86fb3b262c61"
+    },
+    "src/Mod/Sketcher/Gui/Resources/icons/splines": {
+      "hash": "3b174488e006"
+    },
+    "src/Mod/Sketcher/Gui/Resources/icons/tools": {
+      "hash": "0f3286165916"
+    },
+    "src/Mod/Sketcher/Gui/Resources/translations": {
+      "hash": "dcbef557ec55"
+    },
+    "src/Mod/Sketcher/ProfileLib": {
+      "hash": "0db65458f7b4"
+    },
+    "src/Mod/Sketcher/SketcherTests": {
+      "hash": "57298ea0e09f"
+    },
+    "src/Mod/Sketcher/Templates": {
+      "hash": "749d23cfae99"
+    },
+    "src/Mod/Spreadsheet": {
+      "hash": "f40c2a3268fa"
+    },
+    "src/Mod/Spreadsheet/App": {
+      "hash": "cd989a067599"
+    },
+    "src/Mod/Spreadsheet/Gui": {
+      "hash": "707a1e81f56d"
+    },
+    "src/Mod/Spreadsheet/Gui/Resources": {
+      "hash": "b5841797f34a"
+    },
+    "src/Mod/Spreadsheet/Gui/Resources/icons": {
+      "hash": "e49068d41b63"
+    },
+    "src/Mod/Spreadsheet/Gui/Resources/translations": {
+      "hash": "c63ad9bf4d16"
+    },
+    "src/Mod/Spreadsheet/SpreadsheetTests": {
+      "hash": "62c5a5249fdf"
+    },
+    "src/Mod/TechDraw": {
+      "hash": "e638e1aab530"
+    },
+    "src/Mod/TechDraw/App": {
+      "hash": "5424b2e5ef46"
+    },
+    "src/Mod/TechDraw/CSVdata": {
+      "hash": "b20ef7cea2d6"
+    },
+    "src/Mod/TechDraw/ConversionUtilities": {
+      "hash": "10659ba59424"
+    },
+    "src/Mod/TechDraw/Gui": {
+      "hash": "ca0e2362d45c"
+    },
+    "src/Mod/TechDraw/Gui/Resources": {
+      "hash": "af54f9dd56d8"
+    },
+    "src/Mod/TechDraw/Gui/Resources/fonts": {
+      "hash": "841da3a81181"
+    },
+    "src/Mod/TechDraw/Gui/Resources/icons": {
+      "hash": "52aa188477b6"
+    },
+    "src/Mod/TechDraw/Gui/Resources/icons/MRTE": {
+      "hash": "051ca6344ed9"
+    },
+    "src/Mod/TechDraw/Gui/Resources/icons/actions": {
+      "hash": "2fbd53dafe40"
+    },
+    "src/Mod/TechDraw/Gui/Resources/translations": {
+      "hash": "d7ff53d6f528"
+    },
+    "src/Mod/TechDraw/Gui/Widgets": {
+      "hash": "8aafe5312f64"
+    },
+    "src/Mod/TechDraw/LineGroup": {
+      "hash": "ab3c14883912"
+    },
+    "src/Mod/TechDraw/PAT": {
+      "hash": "02cf6e8c37e8"
+    },
+    "src/Mod/TechDraw/Patterns": {
+      "hash": "acbd36cf8b8f"
+    },
+    "src/Mod/TechDraw/Symbols": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Symbols/Welding": {
+      "hash": "b70779b4c17b"
+    },
+    "src/Mod/TechDraw/Symbols/Welding/AWS": {
+      "hash": "fd956baee3af"
+    },
+    "src/Mod/TechDraw/Symbols/Welding/GOST": {
+      "hash": "c18ddf20f2e8"
+    },
+    "src/Mod/TechDraw/Symbols/Welding/GOST/gost-2_312": {
+      "hash": "c874e30697ae"
+    },
+    "src/Mod/TechDraw/Symbols/gd-and-t": {
+      "hash": "88b3b6dc57d8"
+    },
+    "src/Mod/TechDraw/Symbols/misc": {
+      "hash": "848ece8f2335"
+    },
+    "src/Mod/TechDraw/Symbols/other": {
+      "hash": "7b3668dd25e5"
+    },
+    "src/Mod/TechDraw/Symbols/surface-roughness-symbols": {
+      "hash": "173691d33b9e"
+    },
+    "src/Mod/TechDraw/TDTest": {
+      "hash": "0f59e29bb2ee"
+    },
+    "src/Mod/TechDraw/TechDrawTools": {
+      "hash": "411fc1e77a63"
+    },
+    "src/Mod/TechDraw/Templates": {
+      "hash": "7adb1d994415"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/A": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/A/landscape": {
+      "hash": "81c15ff2174a"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/A/portrait": {
+      "hash": "bbf530dcd469"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/B": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/B/landscape": {
+      "hash": "f3f7129a1b5f"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/B/portrait": {
+      "hash": "51ca3e126484"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/C": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/C/landscape": {
+      "hash": "57ddafa21504"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/C/portrait": {
+      "hash": "e439e4f9737c"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/D": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/D/landscape": {
+      "hash": "69d9d45d38ad"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/D/portrait": {
+      "hash": "cf7f1b040366"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/E": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/E/landscape": {
+      "hash": "d5d81d19bdaa"
+    },
+    "src/Mod/TechDraw/Templates/ASME Y14.1/E/portrait": {
+      "hash": "f333ab348472"
+    },
+    "src/Mod/TechDraw/Templates/Arch": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Arch/A": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Arch/A/landscape": {
+      "hash": "2f1acb4a3978"
+    },
+    "src/Mod/TechDraw/Templates/Arch/A/portrait": {
+      "hash": "8325714f2f53"
+    },
+    "src/Mod/TechDraw/Templates/Arch/B": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Arch/B/landscape": {
+      "hash": "27c0ce772e0e"
+    },
+    "src/Mod/TechDraw/Templates/Arch/B/portrait": {
+      "hash": "978c2bd10064"
+    },
+    "src/Mod/TechDraw/Templates/Arch/C": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Arch/C/landscape": {
+      "hash": "5afd9cd0aa32"
+    },
+    "src/Mod/TechDraw/Templates/Arch/C/portrait": {
+      "hash": "2914d6dabe58"
+    },
+    "src/Mod/TechDraw/Templates/Arch/D": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Arch/D/landscape": {
+      "hash": "5cfd3b004699"
+    },
+    "src/Mod/TechDraw/Templates/Arch/D/portrait": {
+      "hash": "be708e4cba28"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E/landscape": {
+      "hash": "d1260723b5a3"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E/portrait": {
+      "hash": "9a003ceacfdd"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E1": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E1/landscape": {
+      "hash": "0b3be52afe41"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E1/portrait": {
+      "hash": "8147d9261190"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E2": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E2/landscape": {
+      "hash": "686e6b805020"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E2/portrait": {
+      "hash": "9d462d3fbc30"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E3": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E3/landscape": {
+      "hash": "7b30872b985c"
+    },
+    "src/Mod/TechDraw/Templates/Arch/E3/portrait": {
+      "hash": "ed15ac0ba14a"
+    },
+    "src/Mod/TechDraw/Templates/Blank": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A0": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A0/landscape": {
+      "hash": "096967f5be6e"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A0/portrait": {
+      "hash": "434d4dffe695"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A1": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A1/landscape": {
+      "hash": "6585e575afc6"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A1/portrait": {
+      "hash": "2caeec72942c"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A2": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A2/landscape": {
+      "hash": "3e444879c30f"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A2/portrait": {
+      "hash": "1bb5c7ebe1e9"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A3": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A3/landscape": {
+      "hash": "ee97b16ece96"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A3/portrait": {
+      "hash": "e9598994712b"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A4": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A4/landscape": {
+      "hash": "b2b4aae802ee"
+    },
+    "src/Mod/TechDraw/Templates/Blank/A4/portrait": {
+      "hash": "9a5dab8dcc1c"
+    },
+    "src/Mod/TechDraw/Templates/Blank/AINSIA": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Blank/AINSIA/landscape": {
+      "hash": "d3a5a15ccaa9"
+    },
+    "src/Mod/TechDraw/Templates/Blank/AINSIA/portrait": {
+      "hash": "2dcf30bc2bda"
+    },
+    "src/Mod/TechDraw/Templates/Blank/AINSIB": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Blank/AINSIB/landscape": {
+      "hash": "5845811d0a01"
+    },
+    "src/Mod/TechDraw/Templates/Blank/AINSIB/portrait": {
+      "hash": "48cca1e69ff8"
+    },
+    "src/Mod/TechDraw/Templates/Chinese": {
+      "hash": "aabc5996b4a0"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A0": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A0/landscape": {
+      "hash": "69c90ce70cb9"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A1": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A1/landscape": {
+      "hash": "ba9b7baeba28"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A2": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A2/landscape": {
+      "hash": "4ffb026ab122"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A3": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A3/landscape": {
+      "hash": "96cafca0a2bf"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A3/portrait": {
+      "hash": "6e9ffe2a2fbf"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A4": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A4/landscape": {
+      "hash": "1c7a01b48866"
+    },
+    "src/Mod/TechDraw/Templates/Chinese/A4/portrait": {
+      "hash": "5403053e9525"
+    },
+    "src/Mod/TechDraw/Templates/ISO": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO/localized": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO/localized/fi": {
+      "hash": "34643834cc00"
+    },
+    "src/Mod/TechDraw/Templates/ISO/localized/pl": {
+      "hash": "c50c2ac65a70"
+    },
+    "src/Mod/TechDraw/Templates/ISO/localized/pl/titleblock": {
+      "hash": "6ec1e4387d03"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A0": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A0/landscape": {
+      "hash": "64c7a6ae39f5"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A0/portrait": {
+      "hash": "58acd16f4e83"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A1": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A1/landscape": {
+      "hash": "ec1845469dca"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A1/portrait": {
+      "hash": "c3bf995254b7"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A2": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A2/landscape": {
+      "hash": "ff7486331f28"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A2/portrait": {
+      "hash": "e3edbc696a35"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A3": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A3/landscape": {
+      "hash": "25872e9ebd91"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A3/portrait": {
+      "hash": "a71df536aba9"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A4": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A4/landscape": {
+      "hash": "b342551c8159"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-NoTitleBlock/A4/portrait": {
+      "hash": "2c499611a827"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A0": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A0/landscape": {
+      "hash": "0770d10db166"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A0/portrait": {
+      "hash": "2c5ab4dcb4da"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A1": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A1/landscape": {
+      "hash": "e3d23487feee"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A1/portrait": {
+      "hash": "c988ad9576c9"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A2": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A2/landscape": {
+      "hash": "24d20fced36e"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A2/portrait": {
+      "hash": "4dc74858c1a4"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A3": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A3/landscape": {
+      "hash": "24ac594011c9"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A3/portrait": {
+      "hash": "6ed736e6631e"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A4": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A4/landscape": {
+      "hash": "e54628c3b71c"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457-minimal/A4/portrait": {
+      "hash": "836b765266fa"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A0": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A0/landscape": {
+      "hash": "d90db19fccf9"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A0/portrait": {
+      "hash": "6a8c50fa7a40"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A1": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A1/landscape": {
+      "hash": "e150bd55d87b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A1/portrait": {
+      "hash": "c5cd48354475"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A2": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A2/landscape": {
+      "hash": "b315dcea5b60"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A2/portrait": {
+      "hash": "25549b4edb3c"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A3": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A3/landscape": {
+      "hash": "1ec72f69969b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A3/portrait": {
+      "hash": "97061a3bb2ea"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A4": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A4/landscape": {
+      "hash": "9195590fd323"
+    },
+    "src/Mod/TechDraw/Templates/ISO5457/A4/portrait": {
+      "hash": "f335047f9a4a"
+    },
+    "src/Mod/TemplatePyMod": {
+      "hash": "c7c61b25d9b8"
+    },
+    "src/Tools": {
+      "hash": "8b8072e88b3d"
+    },
+    "src/Tools/ThumbnailProvider": {
+      "hash": "75ab9c52528b"
+    },
+    "src/Tools/_TEMPLATEPY_": {
+      "hash": "6abeaea264b2"
+    },
+    "src/Tools/_TEMPLATEPY_/Resources": {
+      "hash": "7d79e3c8a931"
+    },
+    "src/Tools/_TEMPLATEPY_/Resources/icons": {
+      "hash": "b012ba8a92b8"
+    },
+    "src/Tools/_TEMPLATE_": {
+      "hash": "746f30ce3378"
+    },
+    "src/Tools/_TEMPLATE_/App": {
+      "hash": "ee5154376a35"
+    },
+    "src/Tools/_TEMPLATE_/Gui": {
+      "hash": "2a59476823dd"
+    },
+    "src/Tools/_TEMPLATE_/Gui/Resources": {
+      "hash": "e99b8393102a"
+    },
+    "src/Tools/_TEMPLATE_/Gui/Resources/icons": {
+      "hash": "3fd39adeae68"
+    },
+    "src/Tools/bindings": {
+      "hash": "8fd812a01b09"
+    },
+    "src/Tools/bindings/model": {
+      "hash": "31c9cccbc12f"
+    },
+    "src/Tools/bindings/templates": {
+      "hash": "413699f86839"
+    },
+    "src/Tools/bindings/tests": {
+      "hash": "cf108d9fe718"
+    },
+    "src/Tools/embedded": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Tools/embedded/PySide": {
+      "hash": "9c6db4304244"
+    },
+    "src/Tools/embedded/Win32": {
+      "hash": "5547f5a14b8f"
+    },
+    "src/Tools/embedded/Win32/FreeCAD_widget": {
+      "hash": "e647591c6671"
+    },
+    "src/Tools/embedded/glib": {
+      "hash": "e3ed965ce849"
+    },
+    "src/Tools/fcbt": {
+      "hash": "06a8064086cb"
+    },
+    "src/Tools/plugins": {
+      "hash": "e3228d954fbb"
+    },
+    "src/Tools/plugins/widget": {
+      "hash": "7ceafd01a434"
+    },
+    "src/Tools/python_api": {
+      "hash": "5f9f3382f8c1"
+    },
+    "src/Tools/tests": {
+      "hash": "0f9eacd8afc5"
+    },
+    "src/Tools/typing": {
+      "hash": "2abd1f92a3ac"
+    },
+    "src/Tools/typing/generated": {
+      "hash": "f2afd908493f"
+    },
+    "src/Tools/typing/inputs": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Tools/typing/inputs/overlays": {
+      "hash": "da39a3ee5e6b"
+    },
+    "src/Tools/typing/inputs/overlays/PySide": {
+      "hash": "cf8e8da4f847"
+    },
+    "src/Tools/typing/smoke": {
+      "hash": "c038a2801b71"
+    },
+    "src/Tools/typing/stubgen": {
+      "hash": "d895d9dfb81f"
+    },
+    "src/Tools/xmlformat": {
+      "hash": "9ffb8a13bbf0"
+    },
+    "src/XDGData": {
+      "hash": "61002dca7ea6"
+    },
+    "tests": {
+      "hash": "11688eff0f3f"
+    },
+    "tests/src": {
+      "hash": "de0ef0014261"
+    },
+    "tests/src/App": {
+      "hash": "3c0c498f73d2"
+    },
+    "tests/src/Base": {
+      "hash": "9b0b77abc3f5"
+    },
+    "tests/src/Gui": {
+      "hash": "3cec1849e4d3"
+    },
+    "tests/src/Gui/Dialogs": {
+      "hash": "fcf21ebd2fcd"
+    },
+    "tests/src/Gui/StyleParameters": {
+      "hash": "547f8f87a012"
+    },
+    "tests/src/Gui/propertyeditor": {
+      "hash": "5a850d155810"
+    },
+    "tests/src/Mod": {
+      "hash": "9f290bfc7d19"
+    },
+    "tests/src/Mod/Assembly": {
+      "hash": "9f290bfc7d19"
+    },
+    "tests/src/Mod/Assembly/App": {
+      "hash": "fe7902ca1526"
+    },
+    "tests/src/Mod/Material": {
+      "hash": "9f290bfc7d19"
+    },
+    "tests/src/Mod/Material/App": {
+      "hash": "badcdf4b666a"
+    },
+    "tests/src/Mod/Material/App/Materials": {
+      "hash": "2e0d81c241ca"
+    },
+    "tests/src/Mod/Measure": {
+      "hash": "9f290bfc7d19"
+    },
+    "tests/src/Mod/Measure/App": {
+      "hash": "b7b1a855bb51"
+    },
+    "tests/src/Mod/Mesh": {
+      "hash": "9f290bfc7d19"
+    },
+    "tests/src/Mod/Mesh/App": {
+      "hash": "8dbe318604a6"
+    },
+    "tests/src/Mod/Mesh/App/Core": {
+      "hash": "29da9f9eee18"
+    },
+    "tests/src/Mod/Part": {
+      "hash": "9f290bfc7d19"
+    },
+    "tests/src/Mod/Part/App": {
+      "hash": "50a62776d398"
+    },
+    "tests/src/Mod/Part/App/brepfiles": {
+      "hash": "44ac159284b2"
+    },
+    "tests/src/Mod/Part/Gui": {
+      "hash": "ddccd22d841f"
+    },
+    "tests/src/Mod/PartDesign": {
+      "hash": "9f290bfc7d19"
+    },
+    "tests/src/Mod/PartDesign/App": {
+      "hash": "704fa2b0992e"
+    },
+    "tests/src/Mod/PartDesign/App/TestModels": {
+      "hash": "9af483aff4ad"
+    },
+    "tests/src/Mod/Sketcher": {
+      "hash": "9f290bfc7d19"
+    },
+    "tests/src/Mod/Sketcher/App": {
+      "hash": "4489dbcd945d"
+    },
+    "tests/src/Mod/Sketcher/App/planegcs": {
+      "hash": "be5645f2636b"
+    },
+    "tests/src/Mod/Spreadsheet": {
+      "hash": "9f290bfc7d19"
+    },
+    "tests/src/Mod/Spreadsheet/App": {
+      "hash": "8b33e715a819"
+    },
+    "tests/src/Mod/TechDraw": {
+      "hash": "9f290bfc7d19"
+    },
+    "tests/src/Mod/TechDraw/App": {
+      "hash": "fdacee6dc9c8"
+    },
+    "tests/src/zipios++": {
+      "hash": "a60d8348d748"
+    },
+    "tests/visual": {
+      "hash": "da39a3ee5e6b"
+    },
+    "tests/visual/baselines": {
+      "hash": "da39a3ee5e6b"
+    },
+    "tests/visual/baselines/coin-nodes": {
+      "hash": "28d3263d7d26"
+    },
+    "tests/visual/fonts": {
+      "hash": "fb58e3a0b4f6"
+    },
+    "tools": {
+      "hash": "da39a3ee5e6b"
+    },
+    "tools/lint": {
+      "hash": "32be527bf7c0"
+    },
+    "tools/profile": {
+      "hash": "172b5d1c8074"
+    },
+    "tools/rendering": {
+      "hash": "b85c4f79ba8b"
+    },
+    "tools/lite": {
+      "hash": "d955b4f47767"
+    },
+    "tools/lite/Macro": {
+      "hash": "356be8eb9320"
+    },
+    "tools/lite/Mod": {
+      "hash": "da39a3ee5e6b"
+    },
+    "tools/lite/Mod/LiteTools": {
+      "hash": "fc7898731e0e"
+    },
+    "tools/lite/templates": {
+      "hash": "276ec0ab3640"
+    },
+    "tools/lite/tests": {
+      "hash": "d56832abd6d5"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Build FreeCAD Lite with face projection feature",
+  "status": "done",
+  "priority": "P1",
+  "branch": "build/freecad-lite-face-projection",
+  "base": "main",
+  "opened": "2026-12-18T18:41:39+08:00",
+  "updated": "2026-12-18T19:15:03+08:00",
+  "desc": "Build FreeCAD Lite with face projection feature",
+  "desc_chars": 47,
+  "summary": "",
+  "subtasks": [],
+  "files": [],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

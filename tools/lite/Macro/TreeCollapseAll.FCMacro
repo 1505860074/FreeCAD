@@ -1,0 +1,57 @@
+# -*- coding: utf-8 -*-
+# TreeCollapseAll.FCMacro
+# 作用：递归折叠模型树中的所有项目（包括已展开的多层子项）。
+#
+# 下面的开关控制是否连“文档根节点”也一起折叠：
+#   False（默认）：保留文档节点展开，只折叠其下所有对象，这样最上层对象仍可见；
+#   True         ：连文档节点也折叠，模型树只剩文档名。
+COLLAPSE_DOCUMENT_ITEMS = False
+
+import FreeCAD
+import FreeCADGui
+
+try:
+    from PySide6 import QtWidgets
+except ImportError:
+    from PySide2 import QtWidgets
+
+DOCUMENT_TYPE = 1000  # Gui::TreeWidget::DocumentType
+
+
+def get_model_trees():
+    """只返回 FreeCAD 模型树控件，排除属性编辑器/菜单里的普通 QTreeWidget。"""
+    mw = FreeCADGui.getMainWindow()
+    if mw is None:
+        return []
+    trees = []
+    for w in mw.findChildren(QtWidgets.QTreeWidget):
+        cls = w.metaObject().className()
+        if cls == "Gui::TreeWidget" or cls.endswith("::TreeWidget"):
+            trees.append(w)
+    return trees
+
+
+def collapse_item(item):
+    # 先递归处理已加载的子项，确保已展开的下层状态也被清掉
+    for i in range(item.childCount()):
+        collapse_item(item.child(i))
+    if item.isExpanded():
+        item.setExpanded(False)
+
+
+def collapse_all():
+    for tree in get_model_trees():
+        root = tree.invisibleRootItem()
+        for i in range(root.childCount()):
+            top = root.child(i)
+            if top.type() == DOCUMENT_TYPE and not COLLAPSE_DOCUMENT_ITEMS:
+                # 保留文档节点展开，折叠其下所有对象
+                for j in range(top.childCount()):
+                    collapse_item(top.child(j))
+            else:
+                collapse_item(top)
+    FreeCADGui.updateGui()
+
+
+if FreeCAD.GuiUp:
+    collapse_all()

@@ -1,0 +1,26 @@
+{
+  "title": "Sketcher: project solid face as editable construction geometry",
+  "status": "done",
+  "priority": "P1",
+  "branch": "feat/sketcher-project-face-construction",
+  "base": "main",
+  "opened": "2026-12-18T17:44:23+08:00",
+  "updated": "2026-12-18T18:18:00+08:00",
+  "desc": "Sketcher: project solid face as editable construction geometry",
+  "desc_chars": 62,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "src/Mod/Sketcher/App/SketchObject.h",
+    "src/Mod/Sketcher/App/SketchObjectExternal.cpp",
+    "src/Mod/Sketcher/Gui/CommandCreateGeo.cpp",
+    "src/Mod/Sketcher/Gui/DrawSketchHandlerExternal.h",
+    "src/Mod/Sketcher/Gui/ViewProviderSketch.cpp",
+    "src/Mod/Sketcher/Gui/Workbench.cpp",
+    "tests/src/Mod/Sketcher/App/CMakeLists.txt",
+    "tests/src/Mod/Sketcher/App/SketchObjectFaceProjection.cpp"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

@@ -1,0 +1,44 @@
+# -*- coding: utf-8 -*-
+# TreeCollapseParent.FCMacro
+# 作用：折叠模型树中“当前所选项目”的父层级。
+# 例如选中 Group2/Box2，则折叠 Group2（所选项目被折叠到上一级）。
+# 如果选中的是顶层项目（父项是文档根节点），则折叠该文档根节点。
+
+import FreeCAD
+import FreeCADGui
+
+try:
+    from PySide6 import QtWidgets
+except ImportError:
+    from PySide2 import QtWidgets
+
+
+def get_model_trees():
+    """只返回 FreeCAD 模型树控件，排除属性编辑器/菜单里的普通 QTreeWidget。"""
+    mw = FreeCADGui.getMainWindow()
+    if mw is None:
+        return []
+    trees = []
+    for w in mw.findChildren(QtWidgets.QTreeWidget):
+        cls = w.metaObject().className()
+        if cls == "Gui::TreeWidget" or cls.endswith("::TreeWidget"):
+            trees.append(w)
+    return trees
+
+
+def collapse_selected_parents():
+    had_selection = False
+    for tree in get_model_trees():
+        for item in tree.selectedItems():
+            had_selection = True
+            parent = item.parent()
+            if parent is not None and parent.isExpanded():
+                parent.setExpanded(False)
+    if had_selection:
+        FreeCADGui.updateGui()
+    else:
+        FreeCAD.Console.PrintMessage("TreeCollapseParent: 请先在模型树中选择一个项目。\n")
+
+
+if FreeCAD.GuiUp:
+    collapse_selected_parents()

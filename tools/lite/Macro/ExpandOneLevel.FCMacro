@@ -1,0 +1,50 @@
+# -*- coding: utf-8 -*-
+# ExpandOneLevel.FCMacro
+# 将所选项目（或当前文档）只向下展开一层。
+# 选中的项目会展开，其直接子项会被折叠，从而只显示下一层内容。
+
+import FreeCAD
+import FreeCADGui
+
+try:
+    from PySide6 import QtWidgets
+except ImportError:
+    from PySide2 import QtWidgets
+
+
+def get_model_trees():
+    mw = FreeCADGui.getMainWindow()
+    if mw is None:
+        return []
+    return [
+        w
+        for w in mw.findChildren(QtWidgets.QTreeWidget)
+        if w.metaObject().className() == "Gui::TreeWidget"
+        or w.metaObject().className().endswith("::TreeWidget")
+    ]
+
+
+def expand_one_level(item):
+    item.setExpanded(True)
+    for i in range(item.childCount()):
+        child = item.child(i)
+        if child.isExpanded():
+            child.setExpanded(False)
+
+
+def run():
+    did = False
+    for tree in get_model_trees():
+        items = tree.selectedItems()
+        if not items:
+            root = tree.invisibleRootItem()
+            items = [root.child(i) for i in range(root.childCount())]
+        for item in items:
+            expand_one_level(item)
+            did = True
+    if did:
+        FreeCADGui.updateGui()
+
+
+if FreeCAD.GuiUp:
+    run()

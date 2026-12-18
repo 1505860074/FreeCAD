@@ -1,0 +1,24 @@
+# -*- coding: utf-8 -*-
+# ToggleAutoRecompute.FCMacro
+# 切换当前文档的自动重算开关（冻结/解冻重算）。
+
+import FreeCAD as App
+import FreeCADGui as Gui
+
+
+def run():
+    doc = App.ActiveDocument
+    if doc is None:
+        return
+    frozen = not doc.RecomputesFrozen
+    doc.RecomputesFrozen = frozen
+    msg = "自动重算已关闭（需按 Ctrl+R 手动重算）" if frozen else "自动重算已开启"
+    App.Console.PrintMessage("LiteTools: " + msg + "\n")
+    mw = Gui.getMainWindow()
+    if mw is not None and mw.statusBar() is not None:
+        mw.statusBar().showMessage(msg, 4000)
+    Gui.updateGui()
+
+
+if App.GuiUp:
+    run()

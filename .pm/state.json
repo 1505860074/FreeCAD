@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "_generated": true,
+  "phase": "",
+  "progress": {
+    "milestones_done": 0,
+    "milestones_total": 0,
+    "percent": 0
+  },
+  "current": null,
+  "next": [],
+  "counts": {
+    "features_live": 0,
+    "features_wip": 0,
+    "tasks_open": 0,
+    "tasks_done": 7
+  },
+  "health": {
+    "sync_lag_commits": 0,
+    "last_sync_commit": "0f844ba",
+    "last_sync_at": "2026-12-18T20:11:43+08:00"
+  },
+  "updated_at": "2026-12-18T20:11:43+08:00"
+}

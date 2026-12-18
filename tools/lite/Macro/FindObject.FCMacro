@@ -1,0 +1,90 @@
+# -*- coding: utf-8 -*-
+# FindObject.FCMacro
+# 按名称或标签查找并选中模型对象（Ctrl+Alt+F）。
+
+import FreeCAD as App
+import FreeCADGui as Gui
+
+try:
+    from PySide6 import QtCore, QtWidgets
+except ImportError:
+    from PySide2 import QtCore, QtWidgets
+
+
+def get_model_trees():
+    mw = Gui.getMainWindow()
+    if mw is None:
+        return []
+    return [
+        w
+        for w in mw.findChildren(QtWidgets.QTreeWidget)
+        if w.metaObject().className() == "Gui::TreeWidget"
+        or w.metaObject().className().endswith("::TreeWidget")
+    ]
+
+
+def find_tree_item(item, label):
+    if item.text(0) == label:
+        return item
+    for i in range(item.childCount()):
+        r = find_tree_item(item.child(i), label)
+        if r is not None:
+            return r
+    return None
+
+
+def select_in_tree(obj):
+    for tree in get_model_trees():
+        root = tree.invisibleRootItem()
+        item = find_tree_item(root, obj.Label)
+        if item is None:
+            item = find_tree_item(root, obj.Name)
+        if item is None:
+            continue
+        parent = item.parent()
+        while parent is not None:
+            parent.setExpanded(True)
+            parent = parent.parent()
+        tree.setCurrentItem(item)
+        tree.clearSelection()
+        item.setSelected(True)
+        tree.scrollToItem(item)
+        return True
+    return False
+
+
+def run():
+    doc = App.ActiveDocument
+    mw = Gui.getMainWindow()
+    if doc is None:
+        return
+    text, ok = QtWidgets.QInputDialog.getText(mw, "查找对象", "输入名称或标签关键字：")
+    if not ok:
+        return
+    text = text.strip().lower()
+    if not text:
+        return
+    matches = [
+        o for o in doc.Objects
+        if text in o.Label.lower() or text in o.Name.lower()
+    ]
+    if not matches:
+        QtWidgets.QMessageBox.information(mw, "查找对象", "没有找到匹配的对象。")
+        return
+    obj = matches[0]
+    if len(matches) > 1:
+        labels = [f"{o.Name}  ({o.Label})" for o in matches[:80]]
+        choice, ok = QtWidgets.QInputDialog.getItem(
+            mw, "查找对象", "找到多个对象，请选择：", labels, 0, False
+        )
+        if not ok:
+            return
+        obj = matches[labels.index(choice)]
+    Gui.Selection.clearSelection()
+    Gui.Selection.addSelection(obj)
+    select_in_tree(obj)
+    Gui.updateGui()
+
+
+if App.GuiUp:
+    run()

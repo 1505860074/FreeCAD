@@ -1,0 +1,20 @@
+{
+  "title": "修改项目规则：修改完成后不自动构建，改为询问用户",
+  "status": "done",
+  "priority": "P1",
+  "branch": "chore/no-auto-build-rule",
+  "base": "main",
+  "opened": "2026-12-18T20:11:26+08:00",
+  "updated": "2026-12-18T20:11:43+08:00",
+  "desc": "修改项目规则：修改完成后不自动构建，改为询问用户",
+  "desc_chars": 24,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    ".claude/CLAUDE.md",
+    "AGENTS.md"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

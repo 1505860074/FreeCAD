@@ -1,0 +1,61 @@
+# -*- coding: utf-8 -*-
+# NewFromTemplate.FCMacro
+# 从项目模板创建一个新的 FreeCAD 文档。
+
+import os
+import shutil
+import FreeCAD as App
+import FreeCADGui as Gui
+
+try:
+    from PySide6 import QtWidgets
+except ImportError:
+    from PySide2 import QtWidgets
+
+
+def default_templates_dir():
+    prefs = App.ParamGet("User parameter:BaseApp/Preferences/LiteTools")
+    path = prefs.GetString("TemplatesDir", "")
+    if not path:
+        path = "/home/pc/github_repos_private/3d_printer_design/templates"
+    return path
+
+
+def run():
+    mw = Gui.getMainWindow()
+    tdir = default_templates_dir()
+    if not os.path.isdir(tdir):
+        QtWidgets.QMessageBox.warning(mw, "从模板新建", f"模板目录不存在：\n{tdir}")
+        return
+    templates = sorted(f for f in os.listdir(tdir) if f.lower().endswith(".fcstd"))
+    if not templates:
+        QtWidgets.QMessageBox.warning(mw, "从模板新建", f"模板目录里没有模板文件：\n{tdir}")
+        return
+    labels = [os.path.splitext(f)[0] for f in templates]
+    choice, ok = QtWidgets.QInputDialog.getItem(
+        mw, "从模板新建", "选择模板：", labels, 0, False
+    )
+    if not ok:
+        return
+    template_file = os.path.join(tdir, templates[labels.index(choice)])
+    gen = App.ParamGet("User parameter:BaseApp/Preferences/General")
+    start_dir = gen.GetString("FileOpenSavePath", os.path.expanduser("~/Documents"))
+    default_name = os.path.splitext(os.path.basename(template_file))[0] + "_新建.FCStd"
+    path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        mw,
+        "保存新文档",
+        os.path.join(start_dir, default_name),
+        "FreeCAD Document (*.FCStd)",
+    )
+    if not path:
+        return
+    if not path.lower().endswith(".fcstd"):
+        path += ".FCStd"
+    shutil.copy2(template_file, path)
+    doc = App.openDocument(path)
+    Gui.updateGui()
+    App.Console.PrintMessage(f"LiteTools: 已从模板创建 {doc.Label}\n")
+
+
+if App.GuiUp:
+    run()

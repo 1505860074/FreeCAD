@@ -1,0 +1,23 @@
+{
+  "title": "Main-only fixed build directory and higher parallelism",
+  "status": "done",
+  "priority": "P1",
+  "branch": "chore/main-only-fixed-build",
+  "base": "main",
+  "opened": "2026-12-18T19:34:31+08:00",
+  "updated": "2026-12-18T19:35:02+08:00",
+  "desc": "Main-only fixed build directory and higher parallelism",
+  "desc_chars": 54,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    ".claude/CLAUDE.md",
+    "AGENTS.md",
+    "README.md",
+    "tools/lite/README.md",
+    "tools/lite/build_lite.sh"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

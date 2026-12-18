@@ -1,0 +1,16 @@
+# -*- coding: utf-8 -*-
+# ShowAllObjects.FCMacro
+# 显示当前文档的全部对象。
+
+import FreeCAD as App
+import FreeCADGui as Gui
+
+
+def run():
+    if App.ActiveDocument is not None:
+        Gui.runCommand("Std_ShowObjects", 0)
+        Gui.updateGui()
+
+
+if App.GuiUp:
+    run()

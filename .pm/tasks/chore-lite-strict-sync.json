@@ -1,0 +1,32 @@
+{
+  "title": "同步 FreeCAD Lite 严格模型模板与测试",
+  "status": "done",
+  "priority": "P1",
+  "branch": "chore/lite-strict-sync",
+  "base": "main",
+  "opened": "2026-12-18T19:49:42+08:00",
+  "updated": "2026-12-18T19:51:10+08:00",
+  "desc": "同步 FreeCAD Lite 严格模型模板与测试",
+  "desc_chars": 25,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "\"tools/lite/templates/\\346\\234\\261\\351\\233\\200_\\345\\217\\202\\346\\225\\260\\345\\214\\226\\346\\250\\241\\346\\235\\277.FCStd\"",
+    "\"tools/lite/templates/\\346\\234\\261\\351\\233\\200_\\350\\243\\205\\351\\205\\215\\344\\275\\223\\346\\250\\241\\346\\235\\277.FCStd\"",
+    "\"tools/lite/templates/\\346\\234\\261\\351\\233\\200_\\351\\233\\266\\344\\273\\266\\346\\250\\241\\346\\235\\277.FCStd\"",
+    "tools/lite/Macro/NewFromTemplate.FCMacro",
+    "tools/lite/README.md",
+    "tools/lite/apply_profile.py",
+    "tools/lite/make_templates.py",
+    "tools/lite/smoke_test.sh",
+    "tools/lite/tests/check_install.py",
+    "tools/lite/tests/validate_gui.py",
+    "tools/lite/tests/validate_headless.py",
+    "tools/lite/tests/validate_macros.py",
+    "tools/lite/tests/validate_strict.py",
+    "tools/lite/tests/validate_templates.py"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

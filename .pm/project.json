@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "FreeCAD",
+  "intro": "本地维护的 FreeCAD 27.1 源码树：构建、运行与 Ubuntu/Windows 打包",
+  "audience": "本地使用者与维护者",
+  "phase": "",
+  "stack": [],
+  "entrypoints": [],
+  "how_to": {
+    "dev": "pixi run configure && pixi run build && pixi run install && pixi run freecad",
+    "test": "",
+    "deploy": ""
+  },
+  "updated_at": "2026-12-18T15:59:30+08:00",
+  "updated_by": {
+    "commit": "",
+    "model": ""
+  },
+  "lang": "zh"
+}
