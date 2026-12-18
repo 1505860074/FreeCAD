@@ -72,7 +72,10 @@ if ($Reconfigure -or -not (Test-Path (Join-Path $Build 'ALL_BUILD.vcxproj'))) {
 }
 
 Write-Host ">>> MSBuild ($Jobs parallel)"
-& $MSBuild (Join-Path $Build 'ALL_BUILD.vcxproj') "/m:$Jobs" /p:Configuration=Release /p:TrackFileAccess=false /nologo /v:m
+# Do not pass /p:TrackFileAccess=false here: it disables the MSBuild .tlog
+# tracking used for incremental builds (the upstream CI only uses it together
+# with ccache) and forces a full rebuild on every invocation.
+& $MSBuild (Join-Path $Build 'ALL_BUILD.vcxproj') "/m:$Jobs" /p:Configuration=Release /nologo /v:m
 if ($LASTEXITCODE -ne 0) { throw "msbuild failed ($LASTEXITCODE)" }
 
 Write-Host ">>> Done: $Build\bin\FreeCAD.exe"

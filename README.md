@@ -145,10 +145,11 @@ cmake -B build/lite --preset release `
 **2. 编译（日常只需这一步）**
 
 ```powershell
-msbuild build\lite\ALL_BUILD.vcxproj /m:8 /p:Configuration=Release /p:TrackFileAccess=false /nologo /v:m
+msbuild build\lite\ALL_BUILD.vcxproj /m:8 /p:Configuration=Release /nologo /v:m
 ```
 
 - 增量编译只重编改动的源文件及受影响的链接目标；`/m:8` 为并行度（16 GB 内存建议不超过 8）。
+- **不要**加 `/p:TrackFileAccess=false`：那是上游 CI 配合 ccache 时用的，会在本地关闭 MSBuild 的 `.tlog` 编译跟踪，导致每次调用都退化为全量重编。
 - `git pull` 修改了 `CMakeLists.txt` 时，MSBuild 的 `ZERO_CHECK` 会自动重新运行 CMake。
 - `msbuild` 不在 PATH 时使用完整路径，如 `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\amd64\MSBuild.exe`。
 - 彻底重建：删除 `build/lite` 后重新执行第 1、2 步。

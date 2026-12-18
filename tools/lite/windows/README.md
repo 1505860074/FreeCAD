@@ -38,6 +38,8 @@ python tools\lite\windows\apply_profile.py
 
 `--shortcut` 会在开始菜单「程序」目录创建 `FreeCAD Lite.lnk`，指向 `<dst>\bin\FreeCAD.exe`。`--profile-cfg` 可指定要修改的 `user.cfg` 路径（默认 `%APPDATA%\FreeCAD\v27-1\user.cfg`）。
 
+`build_lite.ps1` 的 MSBuild 调用**不传** `/p:TrackFileAccess=false`（该参数会关闭 `.tlog` 编译跟踪，每次调用都全量重编）。首次构建或缺少 `.tlog` 的一次构建会全量编译并生成跟踪日志，之后只重编改动的源文件与受影响的链接目标。
+
 ## 精简编译（可选，默认未启用）
 
 为节省编译时间，可在 CMake 配置命令末尾追加以下 `-D` 开关（都需要重新配置后生效；详见根 `README.md` 的「节省编译时间的精简开关」一节）：
