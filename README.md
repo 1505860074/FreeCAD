@@ -162,6 +162,18 @@ msbuild build\lite\ALL_BUILD.vcxproj /m:8 /p:Configuration=Release /p:TrackFileA
 
 说明：LibPack 方式只产出可运行的构建目录，不生成便携包或安装包；需要产物打包时使用上面的 pixi 脚本（`package/bundle/windows/create_bundle.sh`），或参考 CI 的 `package/libpack-windows/create_bundle.sh`。
 
+**4. 脚本（推荐）**
+
+上面的步骤已固化为 `tools/lite/windows/` 下的脚本，细节见 `tools/lite/windows/README.md`：
+
+```powershell
+# 配置 + 编译（构建目录 build/lite；CMakeLists / 参数变化时加 -Reconfigure）
+powershell -ExecutionPolicy Bypass -File tools\lite\windows\build_lite.ps1 -LibPack D:\FreeCAD\libpack
+
+# 从 build/lite 组装裁剪后的 Lite 运行时（去掉 LibPack 工具链与无用 Python 包）并可选创建开始菜单快捷方式
+python tools/lite/windows/make_lite_install.py --src build/lite --dst D:\FreeCAD\FreeCAD-Lite --shortcut
+```
+
 ## 现有构建/打包脚本
 
 | 脚本 | 作用 | 产物位置 |
