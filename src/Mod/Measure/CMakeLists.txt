@@ -8,13 +8,14 @@ add_subdirectory(App)
 set(Measure_Scripts
     Init.py
     MassProperties.py
+    MassPropertiesGui.py
     UtilsMeasure.py
 )
 
 if(BUILD_GUI)
     list(APPEND Measure_Scripts InitGui.py)
+    add_subdirectory(Gui)
 endif(BUILD_GUI)
-# Lite build: Measure is kept as a backend dependency only; do not build its GUI.
 
 add_custom_target(MeasureScripts ALL
     SOURCES ${Measure_Scripts}

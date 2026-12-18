@@ -796,7 +796,9 @@ MenuItem* StdWorkbench::setupMenuBar() const
               << "Separator";
     }
 #endif
-    *tool << "Std_UnitsCalculator"
+    *tool << "Std_Measure"
+          << "Std_MassProperties"
+          << "Std_UnitsCalculator"
           << "Std_ClarifySelection"
           << "Separator"
           << "Std_ViewLoadImage"
@@ -881,7 +883,8 @@ ToolBarItem* StdWorkbench::setupToolBars() const
     auto view = new ToolBarItem(root);
     view->setCommand("View");
     *view << "Std_ViewFitAll" << "Std_ViewFitSelection" << "Std_ViewGroup" << "Std_AlignToSelection"
-          << "Separator" << "Std_DrawStyle";
+          << "Separator" << "Std_DrawStyle" << "Separator"
+          << "Std_Measure" << "Std_MassProperties";
 
     // Individual views
     auto individualViews = new ToolBarItem(root, ToolBarItem::DefaultVisibility::Hidden);
