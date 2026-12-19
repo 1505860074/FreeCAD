@@ -28,6 +28,7 @@ add_executable(Gui_tests_run
         NativeGesturePinchTest.cpp
         NavigationStylePinchTest.cpp
         NavigationStyleWheelTest.cpp
+        RotationCenterResolverTest.cpp
         SelectionTest.cpp
         SoMouseWheelEventTest.cpp
 )

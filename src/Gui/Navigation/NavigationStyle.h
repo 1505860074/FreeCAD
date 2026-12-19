@@ -62,6 +62,7 @@ class NavigationAnimator;
 class AbstractMouseSelection;
 class NavigationAnimation;
 class ViewProviderDocumentObject;
+class RotationCenterResolver;
 
 class NavigationStyleContextMenuReceiver: public QObject
 {
@@ -355,6 +356,8 @@ protected:
     void spin_simplified(SbVec2f curpos, SbVec2f prevpos);
     void moveCursorPosition();
     void saveCursorPosition(const SoEvent* const ev);
+    /** Applies the center of the current selection as rotation center when available. */
+    bool applySelectionRotationCenter(bool forceRefresh = true);
 
     SbVec2f normalizePixelPos(SbVec2s pixpos);
     SbVec2f normalizePixelPos(SbVec2f pixpos);
@@ -476,10 +479,13 @@ private:
     SbVec3f rotationCenter;
     SbBool rotationCenterFound;
     SbBool rotationCenterIsScenePointAtCursor;
+    bool rotationCenterFromSelection {false};
     NavigationStyle::RotationCenterModes rotationCenterMode;
     std::optional<OrbitDragState> orbitDrag;
     float sensitivity;
     SbBool resetcursorpos;
+    std::unique_ptr<RotationCenterResolver> selectionRotationCenterResolver;
+    std::optional<SbTime> lastMotionEventTime;
 
 #if (COIN_MAJOR_VERSION * 100 + COIN_MINOR_VERSION * 10 + COIN_MICRO_VERSION < 403)
     SbSphere boundingSphere;

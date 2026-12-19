@@ -887,6 +887,7 @@ SET(Navigation_CPP_SRCS
     Navigation/NavigationStateChart.cpp
     Navigation/NavigationStyle.cpp
     Navigation/NavigationStylePyImp.cpp
+    Navigation/RotationCenterResolver.cpp
     Navigation/InventorNavigationStyle.cpp
     Navigation/CADNavigationStyle.cpp
     Navigation/RevitNavigationStyle.cpp
@@ -906,6 +907,7 @@ SET(Navigation_SRCS
     ${Navigation_CPP_SRCS}
     Navigation/NavigationStateChart.h
     Navigation/NavigationStyle.h
+    Navigation/RotationCenterResolver.h
     Navigation/NavigationStyle.pyi
     Navigation/GestureNavigationStyle.h
     Navigation/NavigationAnimator.h
