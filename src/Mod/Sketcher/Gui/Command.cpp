@@ -19,6 +19,8 @@
  *                                                                            *
  ******************************************************************************/
 
+#include <cstring>
+
 #include <QApplication>
 #include <QCheckBox>
 #include <QGridLayout>
@@ -55,6 +57,7 @@
 
 #include "SketchMirrorDialog.h"
 #include "SketchOrientationDialog.h"
+#include "SnapManager.h"
 #include "TaskSketcherValidation.h"
 #include "Utils.h"
 #include "ViewProviderSketch.h"
@@ -1490,7 +1493,7 @@ void GridSpaceAction::Widget::updateState()
 
     updateCheckBox(gridShow, sketchView->ShowGrid.getValue());
     updateCheckBox(gridAutoSpacing, sketchView->GridAuto.getValue());
-    updateCheckBox(snapToGrid, getParameterPath()->GetBool("SnapToGrid", false));
+    updateCheckBox(snapToGrid, getParameterPath()->GetBool("SnapToGrid", DefaultSnapToGrid));
 
     const QSignalBlocker blocker(&gridSizeBox);
     gridSizeBox.setValue(sketchView->GridSize.getValue());
@@ -1630,6 +1633,7 @@ CmdSketcherGrid::CmdSketcherGrid()
         QT_TR_NOOP("Toggles the grid display in the active sketch");
     sWhatsThis = "Sketcher_Grid";
     sStatusTip = sToolTipText;
+    sPixmap = "Sketcher_Grid";
     eType = 0;
 }
 
@@ -1652,6 +1656,7 @@ Gui::Action* CmdSketcherGrid::createAction()
     pcAction->setDropDownMenu(true);
     pcAction->setExclusive(false);
     applyCommandData(this->className(), pcAction);
+    pcAction->setIcon(Gui::BitmapFactory().iconFromTheme("Sketcher_Grid"));
 
     GridSpaceAction* gsa = new GridSpaceAction(pcAction);
     pcAction->addAction(gsa);
@@ -1842,6 +1847,7 @@ CmdSketcherSnap::CmdSketcherSnap()
         QT_TR_NOOP("Toggles snapping");
     sWhatsThis = "Sketcher_Snap";
     sStatusTip = sToolTipText;
+    sPixmap = "Sketcher_Snap";
     eType = 0;
 
     ParameterGrp::handle hGrp = this->getParameterPath();
@@ -1887,6 +1893,7 @@ Gui::Action* CmdSketcherSnap::createAction()
     pcAction->setDropDownMenu(true);
     pcAction->setExclusive(false);
     applyCommandData(this->className(), pcAction);
+    pcAction->setIcon(Gui::BitmapFactory().iconFromTheme("Sketcher_Snap"));
 
     SnapSpaceAction* ssa = new SnapSpaceAction(pcAction);
     pcAction->addAction(ssa);
@@ -1924,6 +1931,103 @@ bool CmdSketcherSnap::isActive()
     }
 
     return false;
+}
+
+
+/* Snap to grid toggle */
+class CmdSketcherToggleSnapToGrid: public Gui::Command, public ParameterGrp::ObserverType
+{
+public:
+    CmdSketcherToggleSnapToGrid();
+    ~CmdSketcherToggleSnapToGrid() override;
+    CmdSketcherToggleSnapToGrid(const CmdSketcherToggleSnapToGrid&) = delete;
+    CmdSketcherToggleSnapToGrid(CmdSketcherToggleSnapToGrid&&) = delete;
+    CmdSketcherToggleSnapToGrid& operator=(const CmdSketcherToggleSnapToGrid&) = delete;
+    CmdSketcherToggleSnapToGrid& operator=(CmdSketcherToggleSnapToGrid&&) = delete;
+
+    const char* className() const override
+    {
+        return "CmdSketcherToggleSnapToGrid";
+    }
+
+    void OnChange(Base::Subject<const char*>& rCaller, const char* sReason) override;
+
+protected:
+    void activated(int iMsg) override;
+    bool isActive() override;
+    Gui::Action* createAction() override;
+
+private:
+    static ParameterGrp::handle getParameterPath()
+    {
+        return App::GetApplication().GetParameterGroupByPath(
+            "User parameter:BaseApp/Preferences/Mod/Sketcher/Snap");
+    }
+
+    static bool isSnapToGridEnabled()
+    {
+        return getParameterPath()->GetBool("SnapToGrid", DefaultSnapToGrid);
+    }
+
+    void updateActionState();
+};
+
+CmdSketcherToggleSnapToGrid::CmdSketcherToggleSnapToGrid()
+    : Command("Sketcher_ToggleSnapToGrid")
+{
+    sAppModule = "Sketcher";
+    sGroup = "Sketcher";
+    sMenuText = QT_TR_NOOP("Toggle Snap to Grid");
+    sToolTipText = QT_TR_NOOP("Toggles snapping of new points to the grid");
+    sWhatsThis = "Sketcher_ToggleSnapToGrid";
+    sStatusTip = sToolTipText;
+    sPixmap = "Sketcher_ToggleSnapToGrid";
+    eType = 0;
+
+    ParameterGrp::handle hGrp = getParameterPath();
+    hGrp->Attach(this);
+}
+
+CmdSketcherToggleSnapToGrid::~CmdSketcherToggleSnapToGrid()
+{
+    ParameterGrp::handle hGrp = getParameterPath();
+    hGrp->Detach(this);
+}
+
+void CmdSketcherToggleSnapToGrid::OnChange(Base::Subject<const char*>& rCaller, const char* sReason)
+{
+    Q_UNUSED(rCaller)
+
+    if (std::strcmp(sReason, "SnapToGrid") == 0) {
+        updateActionState();
+    }
+}
+
+void CmdSketcherToggleSnapToGrid::activated(int iMsg)
+{
+    Q_UNUSED(iMsg);
+
+    getParameterPath()->SetBool("SnapToGrid", !isSnapToGridEnabled());
+}
+
+bool CmdSketcherToggleSnapToGrid::isActive()
+{
+    return getInactiveHandlerEditModeSketchViewProvider() != nullptr;
+}
+
+Gui::Action* CmdSketcherToggleSnapToGrid::createAction()
+{
+    Gui::Action* pcAction = Gui::Command::createAction();
+    pcAction->setCheckable(true);
+    pcAction->setBlockedChecked(isSnapToGridEnabled());
+    return pcAction;
+}
+
+void CmdSketcherToggleSnapToGrid::updateActionState()
+{
+    if (Gui::Action* action = getAction()) {
+        action->setBlockedChecked(isSnapToGridEnabled());
+    }
 }
 
 
@@ -2162,6 +2266,7 @@ void CreateSketcherCommands()
     rcCmdMgr.addCommand(new CmdSketcherViewSection());
     rcCmdMgr.addCommand(new CmdSketcherGrid());
     rcCmdMgr.addCommand(new CmdSketcherSnap());
+    rcCmdMgr.addCommand(new CmdSketcherToggleSnapToGrid());
     rcCmdMgr.addCommand(new CmdRenderingOrder());
 }
 // clang-format on

@@ -48,6 +48,18 @@ inline int ViewProviderSketchSnapAttorney::getPreselectCurve(const ViewProviderS
     return vp.getPreselectCurve();
 }
 
+void SketcherGui::applySnapToGridDefaultMigration()
+{
+    ParameterGrp::handle hGrp = App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/Mod/Sketcher/Snap"
+    );
+    constexpr const char* migrationEntry = "SnapToGridDefaultMigrated";
+    if (!hGrp->GetBool(migrationEntry, false)) {
+        hGrp->SetBool("SnapToGrid", DefaultSnapToGrid);
+        hGrp->SetBool(migrationEntry, true);
+    }
+}
+
 /**************************** ParameterObserver nested class *****************************/
 SnapManager::ParameterObserver::ParameterObserver(SnapManager& client)
     : client(client)
@@ -100,7 +112,7 @@ void SnapManager::ParameterObserver::updateSnapToGridParameter(const std::string
 {
     ParameterGrp::handle hGrp = getParameterGrpHandle();
 
-    client.snapToGridRequested = hGrp->GetBool(parametername.c_str(), false);
+    client.snapToGridRequested = hGrp->GetBool(parametername.c_str(), DefaultSnapToGrid);
 }
 
 void SnapManager::ParameterObserver::updateSnapAngleParameter(const std::string& parametername)

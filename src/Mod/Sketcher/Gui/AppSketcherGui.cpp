@@ -34,6 +34,7 @@
 
 #include "PropertyConstraintListItem.h"
 #include "SketcherSettings.h"
+#include "SnapManager.h"
 #include "SoZoomTranslation.h"
 #include "ViewProviderPython.h"
 #include "ViewProviderSketch.h"
@@ -201,6 +202,8 @@ PyMOD_INIT_FUNC(SketcherGui)
     Gui::BitmapFactory().addPath(QStringLiteral(":/icons/splines"));
     Gui::BitmapFactory().addPath(QStringLiteral(":/icons/tools"));
     Gui::BitmapFactory().addPath(QStringLiteral(":/icons/overlay"));
+
+    SketcherGui::applySnapToGridDefaultMigration();
 
     // instantiating the commands
     CreateSketcherCommands();
