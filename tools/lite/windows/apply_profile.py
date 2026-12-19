@@ -14,8 +14,8 @@ Settings written (idempotent; a timestamped backup is created first):
     (faster saves for large assemblies; binary BRep is still a standard FCStd entry)
   * Mod/Sketcher: AutoRecompute=False
   * TreeView: SyncSelection/SyncView/PreSelection/RecomputeOnDrop/TreeActiveAutoExpand=False,
-    AutoRevealSelectedSubElement=True (reveal object row + set active entity on 3D sub-element
-    selection, restore tree state on deselect)
+    AutoRevealSelectedSubElement=True (reveal object row + set owning Part/Body active on 3D
+    sub-element or whole-object selection, restore tree state without deactivating on deselect)
   * View: EnablePreselection=False (hover preselection disabled; large load-time win),
     SelectWholeObjectOnSubElement=True (3D click on face/edge/vertex selects whole Body/Part;
     Alt+click keeps atomic sub-element selection, commands with a selection gate fall back)

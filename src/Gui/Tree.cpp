@@ -4226,7 +4226,8 @@ bool TreeWidget::findRevealTarget(
     const std::vector<SelectionSingleton::SelObj>& sels,
     Gui::Document*& doc,
     App::DocumentObject*& obj,
-    std::string& subname
+    std::string& subname,
+    bool allowWholeObjectSelection
 ) const
 {
     doc = nullptr;
@@ -4252,7 +4253,10 @@ bool TreeWidget::findRevealTarget(
         if (!pDoc) {
             return false;
         }
-        if (!hasSubElementName(sel.SubName)) {
+        // With SelectWholeObjectOnSubElement enabled, a 3D click on a face/edge/vertex
+        // produces a whole-object selection (empty subname, or a sub-object path ending with
+        // '.'). Accept it for viewport picks so the selected Part/Body is still set active.
+        if (!hasSubElementName(sel.SubName) && !allowWholeObjectSelection) {
             return false;
         }
         if (!target) {
@@ -4577,7 +4581,13 @@ void TreeWidget::onSelectTimer()
     bool revealCandidate = false;
     if (autoReveal) {
         sels = Selection().getSelection("*", ResolveMode::NoResolve);
-        revealCandidate = findRevealTarget(sels, revealDoc, revealObj, revealSub);
+        revealCandidate = findRevealTarget(
+            sels,
+            revealDoc,
+            revealObj,
+            revealSub,
+            pendingViewportPick
+        );
     }
 
     bool syncSelect = TreeParams::getSyncSelection();
