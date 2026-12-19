@@ -1295,7 +1295,8 @@ bool SelectionSingleton::addSelection(
     float z,
     const std::vector<SelObj>* pickedList,
     bool clearPreselect,
-    SelectionChanges::PickedPoint pickedPoint
+    SelectionChanges::PickedPoint pickedPoint,
+    const App::DocumentObject* revealObject
 )
 {
     if (pickedList) {
@@ -1368,6 +1369,9 @@ bool SelectionSingleton::addSelection(
         SelectionChanges::MsgSource::Any,
         pickedPoint
     );
+    if (revealObject && revealObject->isAttachedToDocument()) {
+        Chng.revealObject = revealObject;
+    }
 
     FC_LOG(
         "Add Selection " << Chng.pDocName << '#' << Chng.pObjectName << '.' << Chng.pSubName << " ("

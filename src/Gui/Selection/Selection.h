@@ -173,6 +173,7 @@ public:
         hasPickedPoint = other.hasPickedPoint;
         Object = other.Object;
         TypeName = other.TypeName;
+        revealObject = other.revealObject;
         pDocName = Object.getDocumentName().c_str();
         pObjectName = Object.getObjectName().c_str();
         pSubName = Object.getSubName().c_str();
@@ -196,6 +197,7 @@ public:
         hasPickedPoint = other.hasPickedPoint;
         Object = std::move(other.Object);
         TypeName = std::move(other.TypeName);
+        revealObject = std::move(other.revealObject);
         pDocName = Object.getDocumentName().c_str();
         pObjectName = Object.getObjectName().c_str();
         pSubName = Object.getSubName().c_str();
@@ -221,6 +223,9 @@ public:
 
     App::SubObjectT Object;
     std::string TypeName;
+    /// Optional TreeWidget reveal hint for a viewport pick that was converted into a whole-object
+    /// selection. It stores the actual picked leaf object (not part of the selection state).
+    App::SubObjectT revealObject;
 
     // Original selection message in case resolve!=0
     const SelectionChanges* pOriginalMsg = nullptr;
@@ -366,7 +371,8 @@ public:
         float z = 0,
         const std::vector<SelObj>* pickedList = nullptr,
         bool clearPreSelect = true,
-        SelectionChanges::PickedPoint pickedPoint = SelectionChanges::PickedPoint::Invalid
+        SelectionChanges::PickedPoint pickedPoint = SelectionChanges::PickedPoint::Invalid,
+        const App::DocumentObject* revealObject = nullptr
     );
     bool addSelection2(
         const char* pDocName,
