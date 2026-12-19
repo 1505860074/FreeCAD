@@ -4208,8 +4208,15 @@ bool TreeWidget::findRevealTarget(
     App::Document* targetAppDoc = nullptr;
     std::string targetSub;
     for (const auto& sel : sels) {
-        auto* pObj = sel.pObject;
-        if (!pObj || !sel.pDoc || !pObj->isAttachedToDocument()) {
+        // NoResolve selection entries are normalized to their top-level parent object with the
+        // full sub-element path. Use the resolved leaf object so the tree expands all the way
+        // down to the picked object instead of stopping at its top-level container.
+        auto* pObj = sel.pResolvedObject ? sel.pResolvedObject : sel.pObject;
+        if (!pObj || !pObj->isAttachedToDocument()) {
+            return false;
+        }
+        auto* pDoc = pObj->getDocument();
+        if (!pDoc) {
             return false;
         }
         if (!hasSubElementName(sel.SubName)) {
@@ -4217,10 +4224,10 @@ bool TreeWidget::findRevealTarget(
         }
         if (!target) {
             target = pObj;
-            targetAppDoc = sel.pDoc;
+            targetAppDoc = pDoc;
             targetSub = sel.SubName ? sel.SubName : "";
         }
-        else if (pObj != target || sel.pDoc != targetAppDoc) {
+        else if (pObj != target || pDoc != targetAppDoc) {
             // Only reveal a selection that belongs to a single object.
             return false;
         }
