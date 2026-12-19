@@ -2,8 +2,12 @@
 
 #include "Navigation/RotationCenterResolver.h"
 
+#include <App/ComplexGeoData.h>
+#include <App/ComplexGeoDataPy.h>
 #include <App/Document.h>
 #include <App/DocumentObject.h>
+#include <App/ElementNamingUtils.h>
+#include <Base/Interpreter.h>
 
 #include "Application.h"
 #include "Document.h"
@@ -16,6 +20,43 @@ namespace Gui
 
 namespace
 {
+
+/**
+ * Resolve the selected object path and return its world-space geometry bounding box.
+ *
+ * Part::Feature applies the accumulated placement chain (including parent containers and
+ * Link rules) to the returned ComplexGeoData, so the resulting bounding box is already in
+ * world coordinates and can represent an individual face, edge or vertex.
+ */
+Base::BoundBox3d getTransformedGeometryBox(
+    App::DocumentObject* object,
+    const char* subName,
+    App::DocumentObject*& resolvedObject,
+    Base::Matrix4D& transform
+)
+{
+    resolvedObject = nullptr;
+    transform = Base::Matrix4D();
+
+    if (!object) {
+        return {};
+    }
+
+    Base::PyGILStateLocker lock;
+    PyObject* pyObject = nullptr;
+    resolvedObject = object->getSubObject(subName, &pyObject, &transform, true, 0);
+    if (!pyObject) {
+        return {};
+    }
+
+    Py::Object owned(pyObject, true);
+    if (!PyObject_TypeCheck(pyObject, &Data::ComplexGeoDataPy::Type)) {
+        return {};
+    }
+
+    auto* data = static_cast<Data::ComplexGeoDataPy*>(pyObject)->getComplexGeoDataPtr();
+    return data ? data->getBoundBox() : Base::BoundBox3d();
+}
 
 std::vector<Base::BoundBox3d> collectSelectionBoxes(View3DInventorViewer* viewer)
 {
@@ -30,8 +71,12 @@ std::vector<Base::BoundBox3d> collectSelectionBoxes(View3DInventorViewer* viewer
         return boxes;
     }
 
+    // Keep the top-level object together with the complete subname path. The old-style
+    // resolution collapses this to a leaf object plus a bare element name, which loses
+    // all parent placements and makes view-provider bounding boxes fall back to local
+    // coordinates.
     const auto selection
-        = Gui::Selection().getSelection(document->getName(), ResolveMode::OldStyleElement);
+        = Gui::Selection().getSelection(document->getName(), ResolveMode::NoResolve);
     boxes.reserve(selection.size());
 
     for (const auto& selected : selection) {
@@ -39,13 +84,28 @@ std::vector<Base::BoundBox3d> collectSelectionBoxes(View3DInventorViewer* viewer
             continue;
         }
 
-        auto* viewProvider = Gui::Application::Instance->getViewProvider(selected.pObject);
-        if (!viewProvider) {
-            continue;
+        const char* subName = selected.SubName ? selected.SubName : "";
+
+        App::DocumentObject* resolvedObject = nullptr;
+        Base::Matrix4D transform;
+        auto box = getTransformedGeometryBox(selected.pObject, subName, resolvedObject, transform);
+        if (!box.IsValid()) {
+            // Containers (for example App::Part) and view providers without geometry data
+            // have no ComplexGeoDataPy result. Fall back to the view provider bounding box,
+            // applying the accumulated transform we resolved above.
+            auto* resolvedViewProvider
+                = resolvedObject ? Gui::Application::Instance->getViewProvider(resolvedObject)
+                                 : nullptr;
+            if (resolvedViewProvider) {
+                const char* element = Data::findElementName(subName);
+                box = resolvedViewProvider->getBoundingBox(element, &transform, false, viewer);
+            }
+            else if (auto* viewProvider
+                     = Gui::Application::Instance->getViewProvider(selected.pObject)) {
+                box = viewProvider->getBoundingBox(subName, nullptr, true, viewer);
+            }
         }
 
-        const char* subName = selected.SubName ? selected.SubName : "";
-        auto box = viewProvider->getBoundingBox(subName, nullptr, true, viewer);
         if (box.IsValid()) {
             boxes.push_back(box);
         }
