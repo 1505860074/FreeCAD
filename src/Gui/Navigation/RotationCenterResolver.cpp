@@ -39,19 +39,19 @@ Base::BoundBox3d getTransformedGeometryBox(
     transform = Base::Matrix4D();
 
     if (!object) {
-        return {};
+        return Base::BoundBox3d();
     }
 
     Base::PyGILStateLocker lock;
     PyObject* pyObject = nullptr;
     resolvedObject = object->getSubObject(subName, &pyObject, &transform, true, 0);
     if (!pyObject) {
-        return {};
+        return Base::BoundBox3d();
     }
 
     Py::Object owned(pyObject, true);
     if (!PyObject_TypeCheck(pyObject, &Data::ComplexGeoDataPy::Type)) {
-        return {};
+        return Base::BoundBox3d();
     }
 
     auto* data = static_cast<Data::ComplexGeoDataPy*>(pyObject)->getComplexGeoDataPtr();
