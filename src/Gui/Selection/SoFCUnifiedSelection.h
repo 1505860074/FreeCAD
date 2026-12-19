@@ -157,7 +157,10 @@ private:
         float y,
         float z
     );
-    static App::DocumentObject* resolveWholeObjectTarget(const PickedInfo&);
+    static App::DocumentObject* resolveWholeObjectTarget(
+        const PickedInfo&,
+        App::DocumentObject** revealLeaf = nullptr
+    );
     bool setSelection(const std::vector<PickedInfo>&, bool ctrlDown = false, bool altDown = false);
 
     std::vector<PickedInfo> getPickedList(SoHandleEventAction* action, bool singlePick) const;
