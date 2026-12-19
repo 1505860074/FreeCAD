@@ -30,8 +30,10 @@
 #include <Base/Interpreter.h>
 #include <Base/PyObjectBase.h>
 #include <Gui/Application.h>
+#include <Gui/Clipboard.h>
 #include <Gui/Language/Translator.h>
 
+#include "FeatureClipboard.h"
 #include "Workbench.h"
 #include "ViewProviderBase.h"
 #include "ViewProviderBody.h"
@@ -173,6 +175,8 @@ PyMOD_INIT_FUNC(PartDesignGui)
 
     // add resources and reloads the translators
     loadPartDesignResource();
+
+    Gui::Clipboard::instance().registerHandler(&PartDesignGui::FeatureClipboardHandler::instance());
 
     PyMOD_Return(mod);
 }

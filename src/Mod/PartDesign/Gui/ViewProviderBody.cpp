@@ -32,6 +32,7 @@
 #include <App/Part.h>
 #include <App/VarSet.h>
 #include <Base/Console.h>
+#include <Base/Exception.h>
 #include <Gui/ActionFunction.h>
 #include <Gui/Application.h>
 #include <Gui/Command.h>
@@ -42,6 +43,7 @@
 #include <Mod/PartDesign/App/Body.h>
 #include <Mod/PartDesign/App/FeatureSketchBased.h>
 #include <Mod/PartDesign/App/FeatureBase.h>
+#include <Mod/PartDesign/App/FeatureTransfer.h>
 #include <Mod/PartDesign/App/ShapeBinder.h>
 
 #include "ViewProviderBody.h"
@@ -566,7 +568,17 @@ void ViewProviderBody::dropObject(App::DocumentObject* obj)
     auto* body = getObject<PartDesign::Body>();
     if (obj->isDerivedFrom<Part::Part2DObject>() || obj->isDerivedFrom<App::DatumElement>()
         || obj->isDerivedFrom<App::LocalCoordinateSystem>()) {
-        body->addObject(obj);
+        std::string error;
+        if (!PartDesign::moveFeatureObjectsToBody(
+                {obj},
+                PartDesign::Body::findBodyOf(obj),
+                body,
+                error
+            )) {
+            throw Base::RuntimeError(
+                error.empty() ? "Cannot move object into Body" : error
+            );
+        }
     }
     else if (PartDesign::Body::isAllowed(obj) && PartDesignGui::isFeatureMovable(obj)) {
         std::vector<App::DocumentObject*> move;
@@ -575,14 +587,11 @@ void ViewProviderBody::dropObject(App::DocumentObject* obj)
         move.insert(std::end(move), std::begin(deps), std::end(deps));
 
         PartDesign::Body* source = PartDesign::Body::findBodyOf(obj);
-        if (source) {
-            source->removeObjects(move);
-        }
-        try {
-            body->addObjects(move);
-        }
-        catch (const Base::Exception& e) {
-            e.reportException();
+        std::string error;
+        if (!PartDesign::moveFeatureObjectsToBody(move, source, body, error)) {
+            throw Base::RuntimeError(
+                error.empty() ? "Cannot move feature into Body" : error
+            );
         }
     }
     else if (!body->BaseFeature.getValue()) {

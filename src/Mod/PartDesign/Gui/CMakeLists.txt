@@ -222,6 +222,8 @@ SET(PartDesignGuiModule_SRCS
     CommandPrimitive.cpp
     CommandBody.cpp
     EnumFlags.h
+    FeatureClipboard.cpp
+    FeatureClipboard.h
     Resources/PartDesign.qrc
     PreCompiled.h
     SketchWorkflow.cpp
