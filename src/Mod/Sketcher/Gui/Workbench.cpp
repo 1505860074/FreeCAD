@@ -39,6 +39,7 @@ using namespace SketcherGui;
     qApp->translate("Workbench", "Geometries");
     qApp->translate("Workbench", "Constraints");
     qApp->translate("Workbench", "Sketcher Helpers");
+    qApp->translate("Workbench", "Snap");
     qApp->translate("Workbench", "B-Spline Tools");
     qApp->translate("Workbench", "Visual Helpers");
     qApp->translate("Workbench", "Virtual Space");
@@ -113,6 +114,11 @@ Gui::ToolBarItem* Workbench::setupToolBars() const
     sketcherEditMode->setCommand("Edit Mode");
     addSketcherWorkbenchSketchEditModeActions(*sketcherEditMode);
 
+    Gui::ToolBarItem* snap
+        = new Gui::ToolBarItem(root, Gui::ToolBarItem::DefaultVisibility::Unavailable);
+    snap->setCommand("Snap");
+    *snap << "Sketcher_ToggleSnapToGrid" << "Sketcher_Snap" << "Sketcher_Grid";
+
     Gui::ToolBarItem* geom
         = new Gui::ToolBarItem(root, Gui::ToolBarItem::DefaultVisibility::Unavailable);
     geom->setCommand("Geometries");
@@ -155,6 +161,7 @@ inline const QStringList editModeToolbarNames()
 {
     return QStringList {
         QStringLiteral("Edit Mode"),
+        QStringLiteral("Snap"),
         QStringLiteral("Geometries"),
         QStringLiteral("Constraints"),
         QStringLiteral("Sketcher Tools"),
@@ -638,7 +645,11 @@ inline void SketcherAddWorkbenchVisual<Gui::MenuItem>(Gui::MenuItem& visual)
            << "Sketcher_ArcOverlay"
            << "Sketcher_RestoreInternalAlignmentGeometry"
            << "Sketcher_SwitchVirtualSpace"
-           << "Sketcher_CompBSplineShowHideGeometryInformation";
+           << "Sketcher_CompBSplineShowHideGeometryInformation"
+           << "Separator"
+           << "Sketcher_ToggleSnapToGrid"
+           << "Sketcher_Snap"
+           << "Sketcher_Grid";
 }
 
 template<>

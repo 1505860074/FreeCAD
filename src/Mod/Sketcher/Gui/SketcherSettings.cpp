@@ -380,6 +380,7 @@ void SketcherSettingsGrid::saveSettings()
     ui->checkBoxShowGrid->onSave();
     ui->gridSize->onSave();
     ui->checkBoxGridAuto->onSave();
+    ui->checkBoxSnapToGrid->onSave();
     ui->gridSizePixelThreshold->onSave();
     ui->gridTransparency->onSave();
     ui->gridLineColor->onSave();
@@ -405,6 +406,7 @@ void SketcherSettingsGrid::loadSettings()
     ui->checkBoxShowGrid->onRestore();
     ui->gridSize->onRestore();
     ui->checkBoxGridAuto->onRestore();
+    ui->checkBoxSnapToGrid->onRestore();
     ui->gridSizePixelThreshold->onRestore();
     ui->gridTransparency->onRestore();
     ui->gridLineColor->onRestore();

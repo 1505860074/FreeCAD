@@ -41,6 +41,12 @@ namespace SketcherGui
 
 class ViewProviderSketch;
 
+/// Default value of the grid snapping preference.
+inline constexpr bool DefaultSnapToGrid = true;
+
+/// Applies the one-time migration that force-enables grid snapping for existing users.
+void applySnapToGridDefaultMigration();
+
 
 class ViewProviderSketchSnapAttorney
 {
