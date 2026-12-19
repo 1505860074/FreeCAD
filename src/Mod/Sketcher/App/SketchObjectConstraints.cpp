@@ -198,8 +198,11 @@ SketchSolveStatus SketchObject::setDatum(int ConstrId, double Datum)
     if ((type == Radius || type == Diameter || type == Weight) && Datum <= 0)
         return (Datum == 0) ? SketchSolveStatus::MalformedConstraints : SketchSolveStatus::Overconstrained;
 
-    if (type == Distance && Datum == 0)
-            return SketchSolveStatus::MalformedConstraints;
+    // A zero distance is only degenerate for length constraints (line or arc length).
+    // Point-to-point distance zero is handled as coincidence by the solver setup, while
+    // point-line, point-circle, circle-line and circle-circle distances can validly be zero.
+    if (type == Distance && Datum == 0 && vals[ConstrId]->Second == GeoEnum::GeoUndef)
+        return SketchSolveStatus::MalformedConstraints;
 
     // copy the list
     std::vector<Constraint*> newVals(vals);

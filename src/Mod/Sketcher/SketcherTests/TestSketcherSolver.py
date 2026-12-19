@@ -709,6 +709,62 @@ class TestSketcherSolver(unittest.TestCase):
 
         self.assertEqual(ccw, False)
 
+    def testPointToLineDistanceZero(self):
+        sketch = self.Doc.addObject("Sketcher::SketchObject", "Sketch")
+        l0_idx = sketch.addGeometry(Part.LineSegment(vec(0, 0), vec(10, 0)))
+        l1_idx = sketch.addGeometry(Part.LineSegment(vec(0, 10), vec(10, 10)))
+        dist_idx = sketch.addConstraint(
+            [
+                Sketcher.Constraint("Block", l0_idx),
+                Sketcher.Constraint("Horizontal", l1_idx),
+                Sketcher.Constraint("Distance", l0_idx, 1, l1_idx, 10.0),
+            ]
+        )[-1]
+
+        sketch.setDatum(dist_idx, 0.0)
+        self.assertSuccessfulSolve(sketch)
+        self.assertAlmostEqual(
+            sketch.Constraints[dist_idx].Value, 0.0, delta=Precision.confusion()
+        )
+        self.assertAlmostEqual(
+            sketch.Geometry[l1_idx].StartPoint.y, 0.0, delta=Precision.confusion()
+        )
+        self.assertAlmostEqual(
+            sketch.Geometry[l1_idx].EndPoint.y, 0.0, delta=Precision.confusion()
+        )
+
+    def testPointToPointDistanceZero(self):
+        sketch = self.Doc.addObject("Sketcher::SketchObject", "Sketch")
+        l0_idx = sketch.addGeometry(Part.LineSegment(vec(0, 0), vec(10, 0)))
+        l1_idx = sketch.addGeometry(Part.LineSegment(vec(0, 5), vec(10, 5)))
+        dist_idx = sketch.addConstraint(
+            [
+                Sketcher.Constraint("Block", l1_idx),
+                Sketcher.Constraint("Horizontal", l0_idx),
+                Sketcher.Constraint("Distance", l0_idx, 1, l1_idx, 1, 5.0),
+            ]
+        )[-1]
+
+        sketch.setDatum(dist_idx, 0.0)
+        self.assertSuccessfulSolve(sketch)
+        self.assertAlmostEqual(
+            sketch.Constraints[dist_idx].Value, 0.0, delta=Precision.confusion()
+        )
+        self.assertVectorAlmostEqual(
+            sketch.Geometry[l0_idx].StartPoint, sketch.Geometry[l1_idx].StartPoint
+        )
+
+    def testLineLengthDistanceZeroRejected(self):
+        sketch = self.Doc.addObject("Sketcher::SketchObject", "Sketch")
+        l_idx = sketch.addGeometry(Part.LineSegment(vec(0, 0), vec(10, 0)))
+        dist_idx = sketch.addConstraint(Sketcher.Constraint("Distance", l_idx, 10.0))
+
+        with self.assertRaises(ValueError):
+            sketch.setDatum(dist_idx, 0.0)
+        self.assertAlmostEqual(
+            sketch.Constraints[dist_idx].Value, 10.0, delta=Precision.confusion()
+        )
+
     def testCircleToCircleDistanceOriented(self):
         # Make a set of two circles a small and a big
         # the small is fully contained in the big

@@ -3688,7 +3688,15 @@ int Sketch::addDistanceConstraint(
         GCS::Point& p2 = Points[pointId2];
 
         int tag = ++ConstraintsCounter;
-        GCSsys.addConstraintP2PDistance(p1, p2, value, tag, driving);
+        if (driving && *value == 0.0) {
+            // A zero point-to-point distance is a coincidence. P2PDistance has a singular
+            // gradient at zero and cannot express the two independent equations needed for
+            // coincidence, so reuse the coincident constraint instead.
+            GCSsys.addConstraintP2PCoincident(p1, p2, tag, driving);
+        }
+        else {
+            GCSsys.addConstraintP2PDistance(p1, p2, value, tag, driving);
+        }
         return ConstraintsCounter;
     }
     return -1;
