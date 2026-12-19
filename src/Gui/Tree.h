@@ -220,6 +220,8 @@ private:
     };
     RevealSession reveal;
     bool pendingViewportPick = false;
+    // Picked leaf object carried by a whole-object viewport selection, used only for auto-reveal.
+    App::SubObjectT pendingRevealObject;
 
     bool findRevealTarget(
         const std::vector<SelectionSingleton::SelObj>& sels,
@@ -227,6 +229,11 @@ private:
         App::DocumentObject*& obj,
         std::string& subname,
         bool allowWholeObjectSelection
+    ) const;
+    bool resolveRevealObject(
+        App::DocumentObject* target,
+        Gui::Document*& doc,
+        App::DocumentObject*& obj
     ) const;
     bool isRevealVisible(const DocumentObjectItem* item) const;
     bool isRevealTrackedItem(const DocumentObjectItem* item) const;

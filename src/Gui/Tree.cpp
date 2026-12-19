@@ -4222,6 +4222,36 @@ bool hasSubElementName(const char* subname)
 }
 }  // namespace
 
+bool TreeWidget::resolveRevealObject(
+    App::DocumentObject* target,
+    Gui::Document*& doc,
+    App::DocumentObject*& obj
+) const
+{
+    doc = nullptr;
+    obj = nullptr;
+    if (!target || !target->isAttachedToDocument()) {
+        return false;
+    }
+    auto* targetDoc = target->getDocument();
+    if (!targetDoc) {
+        return false;
+    }
+    if (targetDoc->testStatus(App::Document::Restoring)
+        || targetDoc->testStatus(App::Document::Importing)) {
+        return false;
+    }
+
+    Gui::Document* guiDoc = Application::Instance->getDocument(targetDoc);
+    if (!guiDoc || DocumentMap.find(guiDoc) == DocumentMap.end()) {
+        return false;
+    }
+
+    doc = guiDoc;
+    obj = target;
+    return true;
+}
+
 bool TreeWidget::findRevealTarget(
     const std::vector<SelectionSingleton::SelObj>& sels,
     Gui::Document*& doc,
@@ -4273,18 +4303,9 @@ bool TreeWidget::findRevealTarget(
     if (!target || !targetAppDoc) {
         return false;
     }
-    if (targetAppDoc->testStatus(App::Document::Restoring)
-        || targetAppDoc->testStatus(App::Document::Importing)) {
+    if (!resolveRevealObject(target, doc, obj)) {
         return false;
     }
-
-    Gui::Document* guiDoc = Application::Instance->getDocument(targetAppDoc);
-    if (!guiDoc || DocumentMap.find(guiDoc) == DocumentMap.end()) {
-        return false;
-    }
-
-    doc = guiDoc;
-    obj = target;
     subname = targetSub;
     return true;
 }
@@ -4573,6 +4594,9 @@ void TreeWidget::onSelectTimer()
 {
     _updateStatus(false);
 
+    App::SubObjectT revealHint = std::move(pendingRevealObject);
+    pendingRevealObject = App::SubObjectT();
+
     const bool autoReveal = TreeParams::getAutoRevealSelectedSubElement();
     std::vector<SelectionSingleton::SelObj> sels;
     Gui::Document* revealDoc = nullptr;
@@ -4581,13 +4605,24 @@ void TreeWidget::onSelectTimer()
     bool revealCandidate = false;
     if (autoReveal) {
         sels = Selection().getSelection("*", ResolveMode::NoResolve);
-        revealCandidate = findRevealTarget(
-            sels,
-            revealDoc,
-            revealObj,
-            revealSub,
-            pendingViewportPick
-        );
+        if (pendingViewportPick && sels.size() == 1) {
+            if (App::DocumentObject* hintObj = revealHint.getObject()) {
+                revealCandidate = resolveRevealObject(hintObj, revealDoc, revealObj);
+                if (revealCandidate) {
+                    // Prefer the actual picked leaf over the normalized whole-object target.
+                    revealSub.clear();
+                }
+            }
+        }
+        if (!revealCandidate) {
+            revealCandidate = findRevealTarget(
+                sels,
+                revealDoc,
+                revealObj,
+                revealSub,
+                pendingViewportPick
+            );
+        }
     }
 
     bool syncSelect = TreeParams::getSyncSelection();
@@ -4637,10 +4672,18 @@ void TreeWidget::onSelectionChanged(const SelectionChanges& msg)
             // programmatic selections).
             pendingViewportPick = msg.hasPickedPoint
                 && msg.SubType != SelectionChanges::MsgSource::TreeView;
+            if (pendingViewportPick) {
+                pendingRevealObject = msg.revealObject;
+            }
+            else {
+                pendingRevealObject = App::SubObjectT();
+            }
             startTimer = true;
             break;
         case SelectionChanges::RmvSelection:
         case SelectionChanges::ClrSelection:
+            pendingViewportPick = false;
+            pendingRevealObject = App::SubObjectT();
             startTimer = true;
             break;
         default:
