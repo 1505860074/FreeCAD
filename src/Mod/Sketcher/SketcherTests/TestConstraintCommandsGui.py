@@ -271,6 +271,62 @@ class TestConstraintCommandsGui(SketcherGuiTestCase):
                     self.doc.undo()
                     self.assertEqual(self.sketch.ConstraintCount, 1)
 
+    def test_multiple_block_constraints_single_transaction(self):
+        self.sketch.addGeometry(
+            Part.LineSegment(App.Vector(20, 0, 0), App.Vector(30, 0, 0)), False
+        )
+        self.doc.recompute()
+        self.select("Edge1", "Edge2")
+        Gui.runCommand("Sketcher_ConstrainBlock")
+        self.assertEqual([c.Type for c in self.sketch.Constraints], ["Block", "Block"])
+        self.assertEqual([c.First for c in self.sketch.Constraints], [0, 1])
+        self.assertEqual(self.sketch.solve(), 0)
+        self.assertEqual(Gui.Selection.getSelectionEx(), [])
+        self.doc.undo()
+        self.assertEqual(self.sketch.ConstraintCount, 0)
+        self.doc.redo()
+        self.assertEqual(self.sketch.ConstraintCount, 2)
+
+    def test_multiple_block_constraints_skip_already_blocked_edges(self):
+        notifications = App.ParamGet("User parameter:BaseApp/Preferences/NotificationArea")
+        saved = notifications.GetBool("NonIntrusiveNotificationsEnabled", True)
+        notifications.SetBool("NonIntrusiveNotificationsEnabled", True)
+        try:
+            self.sketch.addGeometry(
+                Part.LineSegment(App.Vector(20, 0, 0), App.Vector(30, 0, 0)), False
+            )
+            self.sketch.addConstraint(Sketcher.Constraint("Block", 0))
+            self.doc.recompute()
+            self.select("Edge1", "Edge2")
+            Gui.runCommand("Sketcher_ConstrainBlock")
+            blocks = [c for c in self.sketch.Constraints if c.Type == "Block"]
+            self.assertEqual([c.First for c in blocks], [0, 1])
+            self.assertEqual(self.sketch.ConstraintCount, 2)
+            self.assertEqual(self.sketch.solve(), 0)
+            self.assertEqual(Gui.Selection.getSelectionEx(), [])
+        finally:
+            notifications.SetBool("NonIntrusiveNotificationsEnabled", saved)
+
+    def test_multiple_lock_constraints_single_transaction(self):
+        for x in (20, 40):
+            self.sketch.addGeometry(
+                Part.LineSegment(App.Vector(x, 0, 0), App.Vector(x + 10, 0, 0)), False
+            )
+        self.doc.recompute()
+        self.select("Vertex1", "Vertex3", "Vertex5")
+        Gui.runCommand("Sketcher_ConstrainLock")
+        self.assertEqual(self.sketch.ConstraintCount, 4)
+        self.assertEqual(
+            [c.Type for c in self.sketch.Constraints],
+            ["DistanceX", "DistanceY", "DistanceX", "DistanceY"],
+        )
+        self.assertEqual(self.sketch.solve(), 0)
+        self.assertEqual(Gui.Selection.getSelectionEx(), [])
+        self.doc.undo()
+        self.assertEqual(self.sketch.ConstraintCount, 0)
+        self.doc.redo()
+        self.assertEqual(self.sketch.ConstraintCount, 4)
+
     def test_radial_dimensions_on_bspline_weights(self):
         spline = Part.BSplineCurve()
         spline.interpolate([App.Vector(0, 0, 0), App.Vector(10, 20, 0), App.Vector(30, 0, 0)])

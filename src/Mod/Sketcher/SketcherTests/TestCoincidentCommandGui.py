@@ -340,3 +340,33 @@ class TestCoincidentCommandGui(SketcherGuiTestCase):
         self.assertEqual(len(sketch.Constraints), constraint_count)
         self.assertNotEqual(self.constraint_signature(sketch), constraints_before)
         self.assertNotEqual(sketch.solve(), 0, "The original redundancy should remain.")
+
+    def test_multiple_points_skip_fixed_pair_and_constrain_remaining_points(self):
+        sketch = self.doc.addObject("Sketcher::SketchObject", "MultiFixedCoincidentSketch")
+        for index in range(3):
+            sketch.addGeometry(
+                Part.LineSegment(
+                    FreeCAD.Vector(index * 20, 0, 0),
+                    FreeCAD.Vector(index * 20 + 10, 0, 0),
+                ),
+                False,
+            )
+        sketch.addConstraint(Sketcher.Constraint("Block", 0))
+        sketch.addConstraint(Sketcher.Constraint("Block", 2))
+        self.doc.recompute()
+
+        warnings = self.apply_coincident_command_capturing_warning(
+            sketch, "Vertex1", "Vertex5", "Vertex3"
+        )
+
+        self.assertEqual(len(warnings), 1)
+        self.assertEqual(warnings[0][0], "Wrong selection")
+        self.assertIn("two fixed geometries", warnings[0][1])
+        self.assertEqual(
+            [constraint.Type for constraint in sketch.Constraints],
+            ["Block", "Block", "Coincident"],
+        )
+        coincident = sketch.Constraints[2]
+        self.assertEqual((coincident.First, coincident.Second), (0, 1))
+        self.assertEqual(self.selected_sub_elements(), [])
+        self.assertEqual(sketch.solve(), 0)

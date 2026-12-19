@@ -362,23 +362,22 @@ bool isCreateConstraintActive(Gui::Document* doc)
     return false;
 }
 
-// Utility method to avoid repeating the same code over and over again
-void finishDatumConstraint(Gui::Command* cmd,
-                           Sketcher::SketchObject* sketch,
-                           bool isDriving = true,
-                           unsigned int numberofconstraints = 1)
+// Guess reasonable label positions for the last `numberofconstraints` constraints.
+static void placeDatumConstraintLabels(Gui::Command* cmd,
+                                       Sketcher::SketchObject* sketch,
+                                       unsigned int numberofconstraints)
 {
+    const std::vector<Sketcher::Constraint*>& ConStr = sketch->Constraints.getValues();
+    if (ConStr.empty()) {
+        return;
+    }
+
+    const int lastConstraintIndex = static_cast<int>(ConStr.size()) - 1;
+    Sketcher::Constraint* constr = ConStr[lastConstraintIndex];
+    const auto lastConstraintType = constr->Type;
+
     ParameterGrp::handle hGrp = App::GetApplication().GetParameterGroupByPath(
         "User parameter:BaseApp/Preferences/Mod/Sketcher");
-
-    // Get the latest constraint
-    const std::vector<Sketcher::Constraint*>& ConStr = sketch->Constraints.getValues();
-    auto lastConstraintIndex = ConStr.size() - 1;
-    Sketcher::Constraint* constr = ConStr[lastConstraintIndex];
-    auto lastConstraintType = constr->Type;
-
-    // Guess some reasonable distance for placing the datum text
-    Gui::Document* doc = cmd->getActiveGuiDocument();
     double labelPosition = 0.0;
     float labelPositionRandomness = 0.0;
 
@@ -398,6 +397,7 @@ void finishDatumConstraint(Gui::Command* cmd,
         }
     }
 
+    Gui::Document* doc = cmd->getActiveGuiDocument();
     if (doc && doc->getInEdit()
         && doc->getInEdit()->isDerivedFrom<SketcherGui::ViewProviderSketch>()) {
         SketcherGui::ViewProviderSketch* vp =
@@ -432,7 +432,22 @@ void finishDatumConstraint(Gui::Command* cmd,
         }
         vp->draw(false, false);// Redraw
     }
+}
 
+// Utility method to avoid repeating the same code over and over again
+void finishDatumConstraint(Gui::Command* cmd,
+                           Sketcher::SketchObject* sketch,
+                           bool isDriving = true,
+                           unsigned int numberofconstraints = 1)
+{
+    placeDatumConstraintLabels(cmd, sketch, numberofconstraints);
+
+    // Get the latest constraint
+    const std::vector<Sketcher::Constraint*>& ConStr = sketch->Constraints.getValues();
+    Sketcher::Constraint* constr = ConStr.back();
+
+    ParameterGrp::handle hGrp = App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/Mod/Sketcher");
     bool show = hGrp->GetBool("ShowDialogOnDistanceConstraint", true);
 
     // Ask for the value of the distance immediately
@@ -4652,6 +4667,14 @@ void CmdSketcherConstrainLock::activated(int iMsg)
     auto* Obj = static_cast<Sketcher::SketchObject*>(selection->getObject());
     const int initialConstraintCount = Obj->Constraints.getSize();
 
+    if (SubNames.empty()) {
+        Gui::TranslatedUserWarning(
+            Obj,
+            QObject::tr("Wrong selection"),
+            QObject::tr("Select one vertex from the sketch other than the origin."));
+        return;
+    }
+
     std::vector<int> GeoId;
     std::vector<Sketcher::PointPos> PosId;
 
@@ -4731,6 +4754,10 @@ void CmdSketcherConstrainLock::activated(int iMsg)
             refpointfixed = true;
         }
 
+        // undo command open for the whole batch, so that all relative constraints
+        // are committed and undone together
+        openCommand(QT_TRANSLATE_NOOP("Command", "Add relative 'Lock' constraint"));
+
         for (itg = GeoId.begin(), itp = PosId.begin();
              itg != std::prev(GeoId.end()) && itp != std::prev(PosId.end());
              ++itp, ++itg) {
@@ -4742,8 +4769,6 @@ void CmdSketcherConstrainLock::activated(int iMsg)
 
             Base::Vector3d pnt = Obj->getPoint(*itg, *itp);
 
-            // undo command open
-            openCommand(QT_TRANSLATE_NOOP("Command", "Add relative 'Lock' constraint"));
             Gui::cmdAppObjectArgs(selection->getObject(),
                                   "addConstraint(Sketcher.Constraint('DistanceX',%d,%d,%d,%d,%.8g))",
                                   *itg,
@@ -4979,36 +5004,44 @@ void CmdSketcherConstrainBlock::activated(int iMsg)
             return;
         }
 
-        // check if the edge already has a Block constraint
+        // ignore duplicate sub-elements in the same selection
+        if (std::ranges::find(GeoId, GeoIdt) != GeoId.end()) {
+            continue;
+        }
+
+        // skip edges that already have a Block constraint, so that the remaining
+        // selected edges can still be constrained
         if (checkConstraint(vals, Sketcher::Block, GeoIdt, Sketcher::PointPos::none)) {
             Gui::TranslatedUserWarning(
                 Obj,
                 QObject::tr("Double constraint"),
                 QObject::tr("The selected edge already has a block constraint!"));
-            return;
+            continue;
         }
 
         GeoId.push_back(GeoIdt);
     }
 
-    for (std::vector<int>::iterator itg = GeoId.begin(); itg != GeoId.end(); ++itg) {
-        // undo command open
-        openCommand(QT_TRANSLATE_NOOP("Command", "Add Block constraint"));
+    if (GeoId.empty()) {
+        return;
+    }
 
+    // undo command open for the whole batch, so that all Block constraints
+    // are committed, rolled back and undone together
+    openCommand(QT_TRANSLATE_NOOP("Command", "Add Block constraint"));
+
+    for (int geoId : GeoId) {
         bool safe = addConstraintSafely(Obj, [&]() {
-            Gui::cmdAppObjectArgs(Obj, "addConstraint(Sketcher.Constraint('Block',%d))", (*itg));
+            Gui::cmdAppObjectArgs(Obj, "addConstraint(Sketcher.Constraint('Block',%d))", geoId);
         });
 
         if (!safe) {
             abortCommand();
             return;
         }
-        commitCommand();
-        tryAutoRecompute(Obj);
     }
 
-    // clear the selection (convenience)
-    getSelection().clearSelection();
+    finishTransactionAndUpdate(this, Obj);
 }
 
 void CmdSketcherConstrainBlock::applyConstraint(std::vector<SelIdPair>& selSeq, int seqIndex)
@@ -5415,7 +5448,7 @@ void CmdSketcherConstrainCoincidentUnified::activatedCoincident(SketchObject* ob
         // check if the edge already has a Block constraint
         if (areBothPointsOrSegmentsFixed(obj, GeoId1, GeoId2)) {
             showNoConstraintBetweenFixedGeometry(obj);
-            return;
+            continue;
         }
 
         // check if as a consequence of this command undesirable combinations of constraints would
@@ -8777,52 +8810,39 @@ static void activateRadialDimension(CmdSketcherConstraint* cmd, RadialDimension 
         return;
     }
 
-    bool commitNeeded = false;
-    bool updateNeeded = false;
-    bool commandopened = false;
+    const bool hasExternal = !externalGeoIdRadiusMap.empty();
+    const bool hasFree = !geoIdRadiusMap.empty();
+    const bool hasFreeDriving = hasFree && constraintCreationMode == Driving;
+    const int initialConstraintCount = Obj->Constraints.getSize();
 
-    if (!externalGeoIdRadiusMap.empty()) {
+    // Open a single transaction for both fixed/external and free geometries, so
+    // accepting, cancelling or undoing the command applies to the whole selection.
+    cmd->openCommand(radialDimensionCommand(dimension));
+
+    if (hasExternal) {
         // Create the non-driving radius constraints now
-        cmd->openCommand(radialDimensionCommand(dimension));
-        commandopened = true;
-        unsigned int constrSize = 0;
-
-        for (std::vector<std::pair<int, double>>::iterator it = externalGeoIdRadiusMap.begin();
-             it != externalGeoIdRadiusMap.end();
-             ++it) {
-
-            addRadialDimension(Obj, dimension, it->first, it->second, true);
+        for (const auto& [geoId, radius] : externalGeoIdRadiusMap) {
+            addRadialDimension(Obj, dimension, geoId, radius, true);
 
             const std::vector<Sketcher::Constraint*>& ConStr = Obj->Constraints.getValues();
-
-            constrSize = ConStr.size();
-
             Gui::cmdAppObjectArgs(selection->getObject(),
                                   "setDriving(%d,%s)",
-                                  constrSize - 1,
+                                  static_cast<int>(ConStr.size()) - 1,
                                   "False");
         }
 
-        finishDatumConstraint(cmd, Obj, false, externalGeoIdRadiusMap.size());
-
-        commitNeeded = true;
-        updateNeeded = true;
+        if (hasFree) {
+            placeDatumConstraintLabels(cmd, Obj, externalGeoIdRadiusMap.size());
+        }
     }
 
-    if (!geoIdRadiusMap.empty()) {
+    if (hasFree) {
         if (geoIdRadiusMap.size() > 1 && constraintCreationMode == Driving) {
-
-            int refGeoId = geoIdRadiusMap.front().first;
-            double radius = geoIdRadiusMap.front().second;
-
-            if (!commandopened) {
-                cmd->openCommand(radialDimensionCommand(dimension));
-            }
+            const int refGeoId = geoIdRadiusMap.front().first;
+            const double radius = geoIdRadiusMap.front().second;
 
             // Add the equality constraints
-            for (std::vector<std::pair<int, double>>::iterator it = geoIdRadiusMap.begin() + 1;
-                 it != geoIdRadiusMap.end();
-                 ++it) {
+            for (auto it = geoIdRadiusMap.begin() + 1; it != geoIdRadiusMap.end(); ++it) {
                 Gui::cmdAppObjectArgs(selection->getObject(),
                                       "addConstraint(Sketcher.Constraint('Equal',%d,%d))",
                                       refGeoId,
@@ -8833,36 +8853,26 @@ static void activateRadialDimension(CmdSketcherConstraint* cmd, RadialDimension 
         }
         else {
             // Create the radius constraints now
-            if (!commandopened) {
-                cmd->openCommand(radialDimensionCommand(dimension));
-            }
-            for (std::vector<std::pair<int, double>>::iterator it = geoIdRadiusMap.begin();
-                 it != geoIdRadiusMap.end();
-                 ++it) {
-                addRadialDimension(Obj, dimension, it->first, it->second);
+            for (const auto& [geoId, radius] : geoIdRadiusMap) {
+                addRadialDimension(Obj, dimension, geoId, radius);
 
                 if (constraintCreationMode == Reference) {
                     const std::vector<Sketcher::Constraint*>& ConStr = Obj->Constraints.getValues();
                     Gui::cmdAppObjectArgs(selection->getObject(),
                                           "setDriving(%d,%s)",
-                                          ConStr.size() - 1,
+                                          static_cast<int>(ConStr.size()) - 1,
                                           "False");
                 }
             }
         }
-
-        finishDatumConstraint(cmd, Obj, constraintCreationMode == Driving);
-
-        // updateActive();
-        cmd->getSelection().clearSelection();
     }
 
-    if (commitNeeded) {
-        cmd->commitCommand();
-    }
+    const unsigned int numberOfLabels =
+        hasFree ? 1u : static_cast<unsigned int>(externalGeoIdRadiusMap.size());
+    finishDatumConstraint(cmd, Obj, hasFreeDriving, numberOfLabels);
 
-    if (updateNeeded) {
-        tryAutoRecomputeIfNotSolve(Obj);// we have to update the solver after this aborted addition.
+    if (hasExternal && Obj->Constraints.getSize() > initialConstraintCount) {
+        tryAutoRecomputeIfNotSolve(Obj);// update the solver after adding non-driving constraints.
     }
 }
 
@@ -10530,6 +10540,7 @@ void CmdSketcherConstrainGroup::activated(int iMsg)
         Gui::TranslatedUserWarning(getActiveGuiDocument()->getDocument(),
                                    QObject::tr("Wrong selection"),
                                    std::move(strError));
+        return;
     }
 
     // get the needed lists and objects
@@ -10555,7 +10566,11 @@ void CmdSketcherConstrainGroup::activated(int iMsg)
                                     return elem.GeoId == geoId;
                                 });
 
-        if (geoId < 0 || alreadyAdded || Obj->getGeometryFacade(geoId)->isInternalAligned()) {
+        if (geoId < 0 || alreadyAdded) {
+            continue;
+        }
+        auto geometryFacade = Obj->getGeometryFacade(geoId);
+        if (!geometryFacade || geometryFacade->isInternalAligned()) {
             continue;
         }
 
