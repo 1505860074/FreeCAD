@@ -5934,4 +5934,83 @@ Adjust the parameters and try again.</source>
       <translation>結果主體不能作為布林工具。</translation>
     </message>
   </context>
+  <context>
+    <name>CmdPartDesignUnchamfer</name>
+    <message>
+      <location filename="../../Command.cpp" line="2200"/>
+      <source>PartDesign</source>
+      <translation>零件設計</translation>
+    </message>
+    <message>
+      <location filename="../../Command.cpp" line="2201"/>
+      <source>Unchamfer</source>
+      <translation>復原倒角</translation>
+    </message>
+    <message>
+      <location filename="../../Command.cpp" line="2202"/>
+      <source>Restores a chamfered edge or corner from the selected chamfer face(s)</source>
+      <translation>根據選取的倒角面恢復被倒角的棱邊或頂點</translation>
+    </message>
+  </context>
+  <context>
+    <name>PartDesignGui::ViewProviderUnchamfer</name>
+    <message>
+      <location filename="../../ViewProviderUnchamfer.h" line="43"/>
+      <source>Unchamfer Parameters</source>
+      <translation>復原倒角參數</translation>
+    </message>
+    <message>
+      <location filename="../../ViewProviderUnchamfer.cpp" line="42"/>
+      <source>Edit Unchamfer</source>
+      <translation>編輯復原倒角</translation>
+    </message>
+  </context>
+  <context>
+    <name>PartDesignGui::TaskUnchamferParameters</name>
+    <message>
+      <location filename="../../TaskUnchamferParameters.ui" line="20"/>
+      <source>Toggles selection mode</source>
+      <translation>切換選取模式</translation>
+    </message>
+    <message>
+      <location filename="../../TaskUnchamferParameters.ui" line="23"/>
+      <source>Select</source>
+      <translation>選取</translation>
+    </message>
+    <message>
+      <location filename="../../TaskUnchamferParameters.ui" line="33"/>
+      <source>Select an item in the 3D view to highlight it</source>
+      <translation>在 3D 視圖中選取項目以高亮顯示</translation>
+    </message>
+    <message>
+      <location filename="../../TaskUnchamferParameters.ui" line="45"/>
+      <source>Detected chamfer:</source>
+      <translation>偵測到的倒角：</translation>
+    </message>
+    <message>
+      <location filename="../../TaskUnchamferParameters.cpp" line="96"/>
+      <source>Detection failed. See the report view for details.</source>
+      <translation>偵測失敗，詳情請查看報告視圖。</translation>
+    </message>
+    <message>
+      <location filename="../../TaskUnchamferParameters.cpp" line="102"/>
+      <source>Select one or more chamfer faces.</source>
+      <translation>請選取一個或多個倒角面。</translation>
+    </message>
+    <message>
+      <location filename="../../TaskUnchamferParameters.cpp" line="105"/>
+      <source>No chamfer detected.</source>
+      <translation>未偵測到倒角。</translation>
+    </message>
+    <message>
+      <location filename="../../TaskUnchamferParameters.cpp" line="111"/>
+      <source>Type: %1&#10;%2</source>
+      <translation>類型：%1&#10;%2</translation>
+    </message>
+    <message>
+      <location filename="../../TaskUnchamferParameters.cpp" line="144"/>
+      <source>Empty unchamfer created</source>
+      <translation>已建立空的復原倒角特徵</translation>
+    </message>
+  </context>
 </TS>

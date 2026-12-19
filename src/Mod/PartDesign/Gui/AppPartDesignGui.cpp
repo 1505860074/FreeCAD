@@ -40,6 +40,7 @@
 #include "ViewProviderBoolean.h"
 #include "ViewProviderChamfer.h"
 #include "ViewProviderDefeaturing.h"
+#include "ViewProviderUnchamfer.h"
 #include "ViewProviderDatumCS.h"
 #include "ViewProviderDatumLine.h"
 #include "ViewProviderDatumPlane.h"
@@ -146,6 +147,7 @@ PyMOD_INIT_FUNC(PartDesignGui)
     PartDesignGui::ViewProviderChamfer       ::init();
     PartDesignGui::ViewProviderFillet        ::init();
     PartDesignGui::ViewProviderDefeaturing   ::init();
+    PartDesignGui::ViewProviderUnchamfer     ::init();
     PartDesignGui::ViewProviderDraft         ::init();
     PartDesignGui::ViewProviderThickness     ::init();
     PartDesignGui::ViewProviderTransformed   ::init();

@@ -16,6 +16,7 @@
         <file alias="icons/PartDesign_Body_Create_New.svg">icons/PartDesign_Body.svg</file>
         <file>icons/PartDesign_Boolean.svg</file>
         <file>icons/PartDesign_Chamfer.svg</file>
+        <file>icons/PartDesign_Unchamfer.svg</file>
         <file>icons/PartDesign_CircularPattern.svg</file>
         <file>icons/PartDesign_Clone.svg</file>
         <file>icons/PartDesign_CoordinateSystem.svg</file>

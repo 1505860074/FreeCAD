@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" version="1.1">
+  <defs>
+    <linearGradient id="topGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c8e0f9"/>
+      <stop offset="1" stop-color="#729fcf"/>
+    </linearGradient>
+    <linearGradient id="sideGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5a8ac6"/>
+      <stop offset="1" stop-color="#204a87"/>
+    </linearGradient>
+  </defs>
+  <!-- restored sharp block -->
+  <g stroke="#0b1521" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M 8,42 L 32,54 L 56,42 L 32,30 Z" fill="url(#sideGradient)"/>
+    <path d="M 8,42 L 8,26 L 32,14 L 56,26 L 56,42 L 32,30 Z" fill="none"/>
+    <path d="M 8,26 L 32,38 L 56,26 L 32,14 Z" fill="url(#topGradient)"/>
+    <path d="M 32,38 L 32,54" fill="none"/>
+  </g>
+  <!-- restored edge highlight -->
+  <path d="M 8,26 L 32,14 L 56,26" fill="none" stroke="#ef2929" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- reset / restore arrow -->
+  <g transform="translate(44,40)">
+    <path d="M 8,0 A 8,8 0 1 0 3,-7" fill="none" stroke="#2e9e3e" stroke-width="3" stroke-linecap="round"/>
+    <path d="M 3,-7 L 3,-1 M 3,-7 L 9,-7" fill="none" stroke="#2e9e3e" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

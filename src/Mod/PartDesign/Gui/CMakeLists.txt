@@ -32,6 +32,7 @@ set(PartDesignGui_UIC_SRCS
     TaskChamferParameters.ui
     TaskFilletParameters.ui
     TaskDefeaturingParameters.ui
+    TaskUnchamferParameters.ui
     TaskDraftParameters.ui
     TaskThicknessParameters.ui
     TaskBooleanParameters.ui
@@ -76,6 +77,8 @@ SET(PartDesignGuiViewProvider_SRCS
     ViewProviderFillet.h
     ViewProviderDefeaturing.cpp
     ViewProviderDefeaturing.h
+    ViewProviderUnchamfer.cpp
+    ViewProviderUnchamfer.h
     ViewProviderDraft.cpp
     ViewProviderDraft.h
     ViewProviderThickness.cpp
@@ -159,6 +162,9 @@ SET(PartDesignGuiTaskDlgs_SRCS
     TaskDefeaturingParameters.ui
     TaskDefeaturingParameters.cpp
     TaskDefeaturingParameters.h
+    TaskUnchamferParameters.ui
+    TaskUnchamferParameters.cpp
+    TaskUnchamferParameters.h
     TaskDraftParameters.ui
     TaskDraftParameters.cpp
     TaskDraftParameters.h

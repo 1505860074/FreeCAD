@@ -180,6 +180,7 @@ void Workbench::activated()
         "PartDesign_NewSketch",
         "PartDesign_Fillet",
         "PartDesign_Chamfer",
+        "PartDesign_Unchamfer",
         "PartDesign_Draft",
         "PartDesign_Thickness",
         "PartDesign_Defeaturing",
@@ -267,6 +268,7 @@ void Workbench::activated()
     const char* Faces[] = {
         "PartDesign_Fillet",
         "PartDesign_Chamfer",
+        "PartDesign_Unchamfer",
         "PartDesign_Draft",
         "PartDesign_Thickness",
         "PartDesign_Defeaturing",
@@ -449,6 +451,7 @@ Gui::MenuItem* Workbench::setupMenuBar() const
 
     *dressups << "PartDesign_Fillet"
               << "PartDesign_Chamfer"
+              << "PartDesign_Unchamfer"
               << "PartDesign_Draft"
               << "PartDesign_Thickness"
               << "PartDesign_Defeaturing";
@@ -530,6 +533,7 @@ Gui::ToolBarItem* Workbench::setupToolBars() const
     part->setCommand("Part Design Dress-Up Features");
     *part << "PartDesign_Fillet"
           << "PartDesign_Chamfer"
+          << "PartDesign_Unchamfer"
           << "PartDesign_Draft"
           << "PartDesign_Thickness"
           << "PartDesign_Defeaturing";

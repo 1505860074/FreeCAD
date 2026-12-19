@@ -58,6 +58,8 @@
 #include <Mod/PartDesign/App/DatumPoint.h>
 #include <Mod/PartDesign/App/FeatureDressUp.h>
 #include <Mod/PartDesign/App/FeatureDefeaturing.h>
+#include <Mod/PartDesign/App/FeatureUnchamfer.h>
+#include <Mod/PartDesign/App/FeatureBase.h>
 #include <Mod/PartDesign/App/ShapeBinder.h>
 #include <Mod/PartDesign/App/PartDesignParameter.h>
 
@@ -1951,7 +1953,8 @@ void finishDressupFeature(
     Part::Feature* base,
     const std::vector<std::string>& SubNames,
     const bool useAllEdges,
-    const bool updateDocument = true
+    const bool updateDocument = true,
+    const bool openTransaction = true
 )
 {
     std::ostringstream str;
@@ -1967,7 +1970,9 @@ void finishDressupFeature(
     if (!body) {
         return;
     }
-    cmd->openCommand(std::string("Make ") + which);
+    if (openTransaction) {
+        cmd->openCommand(std::string("Make ") + which);
+    }
     FCMD_OBJ_CMD(body, "newObject('PartDesign::" << which << "','" << FeatName << "')");
     auto Feat = body->getDocument()->getObject(FeatName.c_str());
     FCMD_OBJ_CMD(Feat, "Base = " << str.str());
@@ -2153,6 +2158,174 @@ void CmdPartDesignDefeaturing::activated(int iMsg)
 }
 
 bool CmdPartDesignDefeaturing::isActive()
+{
+    return hasActiveDocument();
+}
+
+//===========================================================================
+// PartDesign_Unchamfer
+//===========================================================================
+
+static void makeUnchamfer(Gui::Command* cmd)
+{
+    std::vector<Gui::SelectionObject> selection = cmd->getSelection().getSelectionEx();
+
+    if (selection.empty()) {
+        PartDesign::Body* body = PartDesignGui::getBody(true);
+        if (!body) {
+            return;
+        }
+        auto* base = static_cast<Part::Feature*>(body->Tip.getValue());
+        if (!base) {
+            return;
+        }
+        finishDressupFeature(cmd, "Unchamfer", base, {}, false);
+        return;
+    }
+
+    if (selection.size() != 1) {
+        QMessageBox::warning(
+            Gui::getMainWindow(),
+            QObject::tr("Wrong Selection"),
+            QObject::tr("Select faces from a single body or part")
+        );
+        return;
+    }
+
+    Gui::SelectionObject selected = selection[0];
+    App::DocumentObject* selectedObject = selected.getObject();
+    if (!selectedObject || !selectedObject->isDerivedFrom(Part::Feature::getClassTypeId())) {
+        QMessageBox::warning(
+            Gui::getMainWindow(),
+            QObject::tr("Wrong Object Type"),
+            QObject::tr("Unchamfer works only on faces")
+        );
+        return;
+    }
+
+    std::vector<std::string> subNames = selected.getSubNames();
+    if (subNames.empty()) {
+        QMessageBox::warning(
+            Gui::getMainWindow(),
+            QObject::tr("Wrong Selection"),
+            QObject::tr("Unchamfer works only on faces")
+        );
+        return;
+    }
+    for (const auto& name : subNames) {
+        if (name.substr(0, 4) != "Face") {
+            QMessageBox::warning(
+                Gui::getMainWindow(),
+                QObject::tr("Wrong Selection"),
+                QObject::tr("Unchamfer works only on faces")
+            );
+            return;
+        }
+    }
+
+    auto* base = static_cast<Part::Feature*>(selectedObject);
+    PartDesign::Body* body = PartDesign::Body::findBodyOf(selectedObject);
+
+    if (!body) {
+        if (selectedObject->isDerivedFrom<PartDesign::Feature>()) {
+            QMessageBox::warning(
+                Gui::getMainWindow(),
+                QObject::tr("Wrong Selection"),
+                QObject::tr("Select faces from a single body or part")
+            );
+            return;
+        }
+
+        // Imported or plain Part::Feature objects are not parametric Part Design features.
+        // Wrap the selected object into a Body with a BaseFeature so that the Unchamfer
+        // feature can operate on it just like on a native Part Design solid.
+        cmd->openCommand("Make Unchamfer");
+        const std::string bodyName = cmd->getUniqueObjectName("Body", selectedObject);
+        Gui::cmdAppDocument(
+            selectedObject,
+            std::stringstream() << "addObject('PartDesign::Body','" << bodyName << "')"
+        );
+        Gui::cmdAppDocument(
+            selectedObject,
+            std::stringstream() << "getObject('" << bodyName << "').Label = 'Body'"
+        );
+        Gui::cmdAppDocument(
+            selectedObject,
+            std::stringstream() << "getObject('" << bodyName << "').BaseFeature = "
+                                << Gui::Command::getObjectCmd(selectedObject)
+        );
+
+        App::Document* doc = selectedObject->getDocument();
+        auto* newBody = doc ? freecad_cast<PartDesign::Body*>(doc->getObject(bodyName.c_str()))
+                            : nullptr;
+        PartDesign::FeatureBase* featureBase = nullptr;
+        if (newBody) {
+            for (auto* obj : newBody->Group.getValues()) {
+                if (obj && obj->isDerivedFrom(PartDesign::FeatureBase::getClassTypeId())) {
+                    auto* candidate = freecad_cast<PartDesign::FeatureBase*>(obj);
+                    if (candidate && candidate->BaseFeature.getValue() == selectedObject) {
+                        featureBase = candidate;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!newBody || !featureBase) {
+            cmd->abortCommand();
+            QMessageBox::warning(
+                Gui::getMainWindow(),
+                QObject::tr("Unchamfer failed"),
+                QObject::tr("Could not create a Body for the selected object.")
+            );
+            return;
+        }
+
+        cmd->copyVisual(featureBase, "ShapeAppearance", selectedObject);
+        cmd->copyVisual(featureBase, "LineColor", selectedObject);
+        cmd->copyVisual(featureBase, "PointColor", selectedObject);
+        cmd->copyVisual(featureBase, "Transparency", selectedObject);
+        cmd->copyVisual(featureBase, "DisplayMode", selectedObject);
+        Gui::cmdAppObjectHide(selectedObject);
+        Gui::Selection().clearSelection();
+        finishDressupFeature(
+            cmd,
+            "Unchamfer",
+            static_cast<Part::Feature*>(featureBase),
+            subNames,
+            false,
+            true,
+            false
+        );
+        return;
+    }
+
+    Gui::Selection().clearSelection();
+    finishDressupFeature(cmd, "Unchamfer", base, subNames, false);
+}
+
+DEF_STD_CMD_A(CmdPartDesignUnchamfer)
+
+CmdPartDesignUnchamfer::CmdPartDesignUnchamfer()
+    : Command("PartDesign_Unchamfer")
+{
+    sAppModule = "PartDesign";
+    sGroup = QT_TR_NOOP("PartDesign");
+    sMenuText = QT_TR_NOOP("Unchamfer");
+    sToolTipText = QT_TR_NOOP(
+        "Restores a chamfered edge or corner from the selected chamfer face(s)"
+    );
+    sWhatsThis = "PartDesign_Unchamfer";
+    sStatusTip = sToolTipText;
+    sPixmap = "PartDesign_Unchamfer";
+}
+
+void CmdPartDesignUnchamfer::activated(int iMsg)
+{
+    Q_UNUSED(iMsg);
+    makeUnchamfer(this);
+}
+
+bool CmdPartDesignUnchamfer::isActive()
 {
     return hasActiveDocument();
 }
@@ -3041,6 +3214,7 @@ void CreatePartDesignCommands()
     rcCmdMgr.addCommand(new CmdPartDesignChamfer());
     rcCmdMgr.addCommand(new CmdPartDesignThickness());
     rcCmdMgr.addCommand(new CmdPartDesignDefeaturing());
+    rcCmdMgr.addCommand(new CmdPartDesignUnchamfer());
 
     rcCmdMgr.addCommand(new CmdPartDesignMirrored());
     rcCmdMgr.addCommand(new CmdPartDesignLinearPattern());
