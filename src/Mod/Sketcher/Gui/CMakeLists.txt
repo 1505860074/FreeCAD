@@ -145,6 +145,8 @@ SET(SketcherGui_SRCS
     DrawSketchKeyboardManager.cpp
     Workbench.cpp
     Workbench.h
+    DatumValueSuggestion.cpp
+    DatumValueSuggestion.h
     EditDatumDialog.cpp
     EditDatumDialog.h
     EditTextDialog.ui

@@ -24,6 +24,7 @@
 #include <Inventor/sensors/SoSensor.h>
 #include <QApplication>
 #include <QDialog>
+#include <QString>
 
 
 #include <Base/Tools.h>
@@ -49,6 +50,7 @@
 #include <Precision.hxx>
 #include <cmath>
 #include <numeric>
+#include <utility>
 
 
 using namespace SketcherGui;
@@ -74,20 +76,37 @@ bool SketcherGui::checkConstraintName(const Sketcher::SketchObject* sketch, std:
 }
 
 
-EditDatumDialog::EditDatumDialog(int tid, ViewProviderSketch* vp, int ConstrNbr)
+EditDatumDialog::EditDatumDialog(
+    int tid,
+    ViewProviderSketch* vp,
+    int ConstrNbr,
+    std::optional<double> suggestedValue,
+    bool commitOnAccept
+)
     : ConstrNbr(ConstrNbr)
     , success(false)
     , transactionID(tid)
+    , suggestedValue(std::move(suggestedValue))
+    , commitOnAccept(commitOnAccept)
 {
     sketch = vp->getSketchObject();
     const std::vector<Sketcher::Constraint*>& Constraints = sketch->Constraints.getValues();
     Constr = Constraints[ConstrNbr];
 }
 
-EditDatumDialog::EditDatumDialog(int tid, Sketcher::SketchObject* pcSketch, int ConstrNbr)
+EditDatumDialog::EditDatumDialog(
+    int tid,
+    Sketcher::SketchObject* pcSketch,
+    int ConstrNbr,
+    std::optional<double> suggestedValue,
+    bool commitOnAccept
+)
     : sketch(pcSketch)
     , ConstrNbr(ConstrNbr)
+    , success(false)
     , transactionID(tid)
+    , suggestedValue(std::move(suggestedValue))
+    , commitOnAccept(commitOnAccept)
 {
     const std::vector<Sketcher::Constraint*>& Constraints = sketch->Constraints.getValues();
     Constr = Constraints[ConstrNbr];
@@ -120,7 +139,8 @@ int EditDatumDialog::exec(bool atCursor)
             ui_ins_datum.reset(new Ui_InsertDatum);
             ui_ins_datum->setupUi(&dlg);
         }
-        double datum = Constr->getValue();
+        double datum = suggestedValue.value_or(Constr->getValue());
+        valueEditedByUser = false;
 
         bool showRadiusDiameterBtns = Constr->Type == Sketcher::Radius
             || Constr->Type == Sketcher::Diameter;
@@ -180,6 +200,17 @@ int EditDatumDialog::exec(bool atCursor)
         }
 
         init_val.setValue(datum);
+
+        if (suggestedValue.has_value()) {
+            const Base::Quantity measured = Constr->getPresentationValue();
+            ui_ins_datum->labelEdit->setToolTip(
+                tr("Suggested rounded value. Measured value: %1. Enter a value to override.")
+                    .arg(QString::fromStdString(measured.getUserString()))
+            );
+        }
+        else {
+            ui_ins_datum->labelEdit->setToolTip(QString());
+        }
 
         ui_ins_datum->labelEdit->setValue(init_val);
         ui_ins_datum->labelEdit->pushToHistory();
@@ -285,7 +316,11 @@ void EditDatumDialog::accepted()
                     auto unitString = newQuant.getUnit().getString();
                     unitString = Base::Tools::escapeQuotesFromString(unitString);
 
-                    performAutoScale(newDatum);
+                    // Accepting an untouched rounded suggestion should only apply the
+                    // dimension change, not trigger auto-scaling of the whole sketch.
+                    if (!suggestedValue.has_value() || valueEditedByUser) {
+                        performAutoScale(newDatum);
+                    }
 
                     Gui::cmdAppObjectArgs(
                         sketch,
@@ -310,7 +345,9 @@ void EditDatumDialog::accepted()
                 );
             }
 
-            Gui::Command::commitCommand(transactionID);
+            if (commitOnAccept) {
+                Gui::Command::commitCommand(transactionID);
+            }
 
             // THIS IS A WORK-AROUND NOT TO DELAY 0.19 RELEASE
             //
@@ -369,6 +406,7 @@ void EditDatumDialog::drivingToggled(bool state)
 
 void EditDatumDialog::datumChanged()
 {
+    valueEditedByUser = true;
     if (ui_ins_datum->labelEdit->text() != std::as_const(ui_ins_datum->labelEdit)->getHistory()[0]) {
         ui_ins_datum->cbDriving->setChecked(false);
     }

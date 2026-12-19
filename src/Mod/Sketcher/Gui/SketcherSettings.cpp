@@ -484,6 +484,10 @@ void SketcherSettingsDisplay::saveSettings()
     ui->viewScalingFactor->onSave();
     ui->SegmentsPerGeometry->onSave();
     ui->dialogOnDistanceConstraint->onSave();
+    ui->roundDatumDefaults->onSave();
+    ui->datumRoundingMaxError->onSave();
+    ui->datumAngleCommonTolerance->onSave();
+    ui->datumAngleRoundingStep->onSave();
     ui->continueMode->onSave();
     ui->constraintMode->onSave();
     ui->checkBoxHideUnits->onSave();
@@ -510,6 +514,10 @@ void SketcherSettingsDisplay::loadSettings()
     ui->viewScalingFactor->onRestore();
     ui->SegmentsPerGeometry->onRestore();
     ui->dialogOnDistanceConstraint->onRestore();
+    ui->roundDatumDefaults->onRestore();
+    ui->datumRoundingMaxError->onRestore();
+    ui->datumAngleCommonTolerance->onRestore();
+    ui->datumAngleRoundingStep->onRestore();
     ui->continueMode->onRestore();
     ui->constraintMode->onRestore();
     ui->checkBoxHideUnits->onRestore();
