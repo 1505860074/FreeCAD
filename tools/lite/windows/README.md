@@ -59,7 +59,7 @@ python tools\lite\windows\apply_profile.py
 - **profile（`apply_profile.py`）**：`Mod/Part` 的 `MeshDeviation=0.5`、`MeshAngularDeflection=30` 放宽显示三角化精度（只影响屏幕显示，不影响导出）；`View.EnablePreselection=False` 关闭悬停预选。实测大文件（6049 对象 / 106,703 面）GUI `openDocument` 从 36–38 s 降到约 9.5 s（仅关预选）或约 19.6 s（仅放宽网格）。
 - **LiteTools（`--profile` 自动安装到 `<dst>/Mod/LiteTools`）**：GUI 启动后 500 ms 轮询，文档稳定 ≥1000 对象时冻结自动重算（`doc.RecomputesFrozen = True`）并折叠模型树，改善打开后的交互卡顿。阈值与开关在 `User parameter:BaseApp/Preferences/LiteTools`。
 - **延迟预选（源码 `src/Gui/Selection/SoFCUnifiedSelection.cpp`）**：文档处于 `Restoring` / `Importing` 状态时跳过鼠标移动触发的预选拾取与高亮，恢复完成后下一次鼠标移动自动恢复悬停预选。这样即使开启 `EnablePreselection`，加载大文档时也不会被恢复期间反复的鼠标事件拖慢。
-- **三维子元素选择自动定位模型树（源码 `src/Gui/Tree.cpp`，开关 `TreeView/AutoRevealSelectedSubElement`，默认开启）**：在三维视图选中一个面/边/顶点时，模型树展开到所属对象所在行并滚动定位，同时把其所属的 PartDesign Body / App::Part / Assembly 容器设为活动实体（不自动切换工作台）；取消选择时恢复选择前的展开状态，选择期间手动展开/折叠的分支保持手动结果。仅在 100 ms 选择定时器里处理单对象的子元素选择（选择数 ≤ 50），不参与文档加载与鼠标预选，隐藏对象、`NoAutoExpand` 分支、加载/导入期间自动跳过。
+- **三维选择自动定位模型树并设置活动实体（源码 `src/Gui/Tree.cpp`，开关 `TreeView/AutoRevealSelectedSubElement`，默认开启）**：在三维视图选中子元素（面/边/顶点）或整对象（包括默认点击实体后选中的完整 `PartDesign::Body`/`Part::Feature`）时，模型树展开到所属对象所在行并滚动定位，同时把其所属的 PartDesign Body / App::Part / Assembly 容器设为活动实体（不自动切换工作台）；取消选择时恢复选择前的展开状态，选择期间手动展开/折叠的分支保持手动结果，且不会取消已设置的活动实体。仅在 100 ms 选择定时器里处理单对象的子元素或整对象选择（选择数 ≤ 50，整对象选择仅响应来自三维视口的点击），不参与文档加载与鼠标预选，隐藏对象、`NoAutoExpand` 分支、加载/导入期间自动跳过。
 
 ## 大文档保存优化
 

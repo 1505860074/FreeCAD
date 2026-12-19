@@ -203,9 +203,10 @@ protected:
 private:
     void _updateStatus(bool delay = true);
 
-    /// State of an active auto-reveal session started by selecting a face/edge/vertex in a 3D
-    /// view. The tree expands to the selected object, sets its owning entity active and restores
-    /// the previous expansion state when the selection is cleared.
+    /// State of an active auto-reveal session started by selecting a sub-element or a whole
+    /// object in a 3D view. The tree expands to the selected object, sets its owning Part/Body
+    /// active (active objects stay active after the selection is cleared) and restores the
+    /// previous expansion state when the selection is cleared.
     struct RevealSession
     {
         bool active = false;
@@ -224,7 +225,8 @@ private:
         const std::vector<SelectionSingleton::SelObj>& sels,
         Gui::Document*& doc,
         App::DocumentObject*& obj,
-        std::string& subname
+        std::string& subname,
+        bool allowWholeObjectSelection
     ) const;
     bool isRevealVisible(const DocumentObjectItem* item) const;
     bool isRevealTrackedItem(const DocumentObjectItem* item) const;

@@ -141,7 +141,7 @@ Params = [
     ParamBool(
         "AutoRevealSelectedSubElement",
         True,
-        doc="Automatically expands the tree to the object and sets it as the active entity when a face, edge or vertex is selected in a 3D view. Restores the previous expansion state when the selection is cleared.",
+        doc="Automatically expands the tree to the selected object and sets its owning PartDesign Body, App::Part and Assembly containers active when a sub-element or whole object is selected in a 3D view. Clearing the selection restores the previous expansion state without deactivating them.",
     ),
 ]
 
