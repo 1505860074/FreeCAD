@@ -524,6 +524,148 @@ Defaults to: %N = %V
         </property>
        </widget>
       </item>
+      <item row="17" column="0" colspan="2">
+       <widget class="Gui::PrefCheckBox" name="roundDatumDefaults">
+        <property name="toolTip">
+         <string>Prefills the dimension dialog with a rounded value for newly created dimensional constraints</string>
+        </property>
+        <property name="text">
+         <string>Suggest rounded default values for new dimensional constraints</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>DatumRoundingEnabled</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/Sketcher/dimensioning</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="18" column="0">
+       <widget class="QLabel" name="label_datumRoundingMaxError">
+        <property name="text">
+         <string>Maximum rounding deviation</string>
+        </property>
+        <property name="buddy">
+         <cstring>datumRoundingMaxError</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="18" column="1">
+       <widget class="Gui::PrefDoubleSpinBox" name="datumRoundingMaxError">
+        <property name="toolTip">
+         <string>Maximum relative deviation allowed when rounding a length. If a single significant digit exceeds it, more digits are kept.</string>
+        </property>
+        <property name="suffix">
+         <string notr="true">%</string>
+        </property>
+        <property name="decimals">
+         <number>1</number>
+        </property>
+        <property name="minimum">
+         <double>0.000000000000000</double>
+        </property>
+        <property name="maximum">
+         <double>100.000000000000000</double>
+        </property>
+        <property name="singleStep">
+         <double>1.000000000000000</double>
+        </property>
+        <property name="value">
+         <double>10.000000000000000</double>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>DatumRoundingMaxErrorPercent</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/Sketcher/dimensioning</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="19" column="0">
+       <widget class="QLabel" name="label_datumAngleCommonTolerance">
+        <property name="text">
+         <string>Angle common-angle tolerance</string>
+        </property>
+        <property name="buddy">
+         <cstring>datumAngleCommonTolerance</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="19" column="1">
+       <widget class="Gui::PrefDoubleSpinBox" name="datumAngleCommonTolerance">
+        <property name="toolTip">
+         <string>Angles within this tolerance of a multiple of 15 degrees are rounded to that common angle</string>
+        </property>
+        <property name="suffix">
+         <string>°</string>
+        </property>
+        <property name="decimals">
+         <number>1</number>
+        </property>
+        <property name="minimum">
+         <double>0.000000000000000</double>
+        </property>
+        <property name="maximum">
+         <double>30.000000000000000</double>
+        </property>
+        <property name="singleStep">
+         <double>0.500000000000000</double>
+        </property>
+        <property name="value">
+         <double>3.000000000000000</double>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>DatumAngleCommonToleranceDeg</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/Sketcher/dimensioning</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="20" column="0">
+       <widget class="QLabel" name="label_datumAngleRoundingStep">
+        <property name="text">
+         <string>Angle rounding step</string>
+        </property>
+        <property name="buddy">
+         <cstring>datumAngleRoundingStep</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="20" column="1">
+       <widget class="Gui::PrefDoubleSpinBox" name="datumAngleRoundingStep">
+        <property name="toolTip">
+         <string>Angles that are not near a common angle are rounded to a multiple of this step</string>
+        </property>
+        <property name="suffix">
+         <string>°</string>
+        </property>
+        <property name="decimals">
+         <number>1</number>
+        </property>
+        <property name="minimum">
+         <double>0.100000000000000</double>
+        </property>
+        <property name="maximum">
+         <double>30.000000000000000</double>
+        </property>
+        <property name="singleStep">
+         <double>0.500000000000000</double>
+        </property>
+        <property name="value">
+         <double>1.000000000000000</double>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>DatumAngleRoundingStepDeg</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/Sketcher/dimensioning</cstring>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>

@@ -61,6 +61,7 @@
 #include <Mod/Sketcher/App/SolverGeometryExtension.h>
 
 #include "CommandConstraints.h"
+#include "DatumValueSuggestion.h"
 #include "DrawSketchHandler.h"
 #include "DrawSketchHandlerExternal.h"
 #include "EditDatumDialog.h"
@@ -436,7 +437,13 @@ void finishDatumConstraint(Gui::Command* cmd,
 
     // Ask for the value of the distance immediately
     if (show && isDriving) {
-        EditDatumDialog editDatumDialog(cmd->transactionID(), sketch, ConStr.size() - 1);
+        const std::optional<double> suggested = SketcherGui::suggestDatumValue(*constr);
+        EditDatumDialog editDatumDialog(
+            cmd->transactionID(),
+            sketch,
+            ConStr.size() - 1,
+            suggested
+        );
         cmd->resetTransactionID();
         editDatumDialog.exec();
     }
@@ -468,6 +475,41 @@ void finishTransactionAndUpdate(Gui::Command* cmd, Sketcher::SketchObject* sketc
     cmd->commitCommand();
     tryAutoRecompute(sketch);
     Gui::Command::getSelection().clearSelection();
+}
+
+// Shows the datum dialog for each newly created driving dimensional constraint in
+// [firstIndex, endIndex). Commits are deferred to the caller so a multi-constraint command
+// is committed exactly once after all dialogs succeed.
+static bool showNewDatumDialogs(
+    int tid,
+    Sketcher::SketchObject* sketch,
+    int firstIndex,
+    int endIndex
+)
+{
+    const std::vector<Sketcher::Constraint*>& constraints = sketch->Constraints.getValues();
+    const int limit = std::min(endIndex, static_cast<int>(constraints.size()));
+
+    for (int index = firstIndex; index < limit; ++index) {
+        Sketcher::Constraint* constraint = constraints[index];
+        if (!constraint || !constraint->isDimensional() || !constraint->isDriving) {
+            continue;
+        }
+
+        EditDatumDialog editDatumDialog(
+            tid,
+            sketch,
+            index,
+            SketcherGui::suggestDatumValue(*constraint),
+            false
+        );
+        editDatumDialog.exec();
+        if (!editDatumDialog.isSuccess()) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 void showNoConstraintBetweenExternal(const App::DocumentObject* obj)
@@ -2916,7 +2958,14 @@ protected:
         for (int index : cstrIndexes | boost::adaptors::reversed) {
             if (show && ConStr[index]->isDimensional() && ConStr[index]->isDriving) {
                 commandHandledInEditDatum = true;
-                EditDatumDialog editDatumDialog(currentTransactionID, sketchgui, index);
+                const std::optional<double> suggested
+                    = SketcherGui::suggestDatumValue(*ConStr[index]);
+                EditDatumDialog editDatumDialog(
+                    currentTransactionID,
+                    sketchgui,
+                    index,
+                    suggested
+                );
                 editDatumDialog.exec();
                 if (!editDatumDialog.isSuccess()) {
                     break;
@@ -4601,6 +4650,7 @@ void CmdSketcherConstrainLock::activated(int iMsg)
     // get the needed lists and objects
     const std::vector<std::string>& SubNames = selection->getSubNames();
     auto* Obj = static_cast<Sketcher::SketchObject*>(selection->getObject());
+    const int initialConstraintCount = Obj->Constraints.getSize();
 
     std::vector<int> GeoId;
     std::vector<Sketcher::PointPos> PosId;
@@ -4727,7 +4777,25 @@ void CmdSketcherConstrainLock::activated(int iMsg)
         }
     }
 
-    finishTransactionAndUpdate(this, Obj);
+    ParameterGrp::handle hGrp = App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/Mod/Sketcher");
+    const bool show = hGrp->GetBool("ShowDialogOnDistanceConstraint", true);
+
+    if (!show) {
+        finishTransactionAndUpdate(this, Obj);
+        return;
+    }
+
+    const int tid = transactionID();
+    resetTransactionID();
+    if (showNewDatumDialogs(tid, Obj, initialConstraintCount, Obj->Constraints.getSize())) {
+        Gui::Command::commitCommand(tid);
+        tryAutoRecompute(Obj);
+    }
+    else {
+        Gui::Command::abortCommand(tid);
+    }
+    getSelection().clearSelection();
 }
 
 void CmdSketcherConstrainLock::applyConstraint(std::vector<SelIdPair>& selSeq, int seqIndex)
@@ -4751,6 +4819,8 @@ void CmdSketcherConstrainLock::applyConstraint(std::vector<SelIdPair>& selSeq, i
             }
 
             Base::Vector3d pnt = Obj->getPoint(selSeq.front().GeoId, selSeq.front().PosId);
+
+            const int initialConstraintCount = Obj->Constraints.getSize();
 
             // undo command open
             openCommand(QT_TRANSLATE_NOOP("Command", "Add fixed constraint"));
@@ -4780,14 +4850,36 @@ void CmdSketcherConstrainLock::applyConstraint(std::vector<SelIdPair>& selSeq, i
                                       "False");
             }
 
-            // finish the transaction and update
-            commitCommand();
-
             ParameterGrp::handle hGrp = App::GetApplication().GetParameterGroupByPath(
                 "User parameter:BaseApp/Preferences/Mod/Sketcher");
+            const bool show = hGrp->GetBool("ShowDialogOnDistanceConstraint", true);
+            bool acceptedAll = true;
+
+            if (show) {
+                const int tid = transactionID();
+                resetTransactionID();
+                acceptedAll = showNewDatumDialogs(
+                    tid,
+                    Obj,
+                    initialConstraintCount,
+                    Obj->Constraints.getSize()
+                );
+                if (acceptedAll) {
+                    Gui::Command::commitCommand(tid);
+                    tryAutoRecompute(Obj);
+                }
+                else {
+                    Gui::Command::abortCommand(tid);
+                }
+            }
+            else {
+                // finish the transaction and update
+                commitCommand();
+            }
+
             bool autoRecompute = hGrp->GetBool("AutoRecompute", false);
 
-            if (autoRecompute) {
+            if (autoRecompute && acceptedAll) {
                 Gui::Command::updateActive();
             }
             break;

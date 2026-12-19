@@ -2490,6 +2490,11 @@ invalid constraints, and degenerate geometry</source>
       <source>Ratio n2/n1:</source>
       <translation>比例 n2/n1:</translation>
     </message>
+    <message>
+      <location filename="../../EditDatumDialog.cpp" line="190"/>
+      <source>Suggested rounded value. Measured value: %1. Enter a value to override.</source>
+      <translation>建议的圆整值。实际测量值：%1。可输入新值覆盖。</translation>
+    </message>
   </context>
   <context>
     <name>SketcherGui::ElementFilterList</name>
@@ -3361,6 +3366,46 @@ the characters listed here will be drawn using a substitute font.</source>
       <location filename="../../SketcherSettingsDisplay.ui" line="514"/>
       <source>Show directional autoconstraint helpers</source>
       <translation>显示方向性自动约束辅助线</translation>
+    </message>
+    <message>
+      <location filename="../../SketcherSettingsDisplay.ui" line="535"/>
+      <source>Prefills the dimension dialog with a rounded value for newly created dimensional constraints</source>
+      <translation>为新建的尺寸约束在对话框中预填圆整后的默认值</translation>
+    </message>
+    <message>
+      <location filename="../../SketcherSettingsDisplay.ui" line="538"/>
+      <source>Suggest rounded default values for new dimensional constraints</source>
+      <translation>为新的尺寸约束建议圆整后的默认值</translation>
+    </message>
+    <message>
+      <location filename="../../SketcherSettingsDisplay.ui" line="553"/>
+      <source>Maximum rounding deviation</source>
+      <translation>最大圆整偏差</translation>
+    </message>
+    <message>
+      <location filename="../../SketcherSettingsDisplay.ui" line="558"/>
+      <source>Maximum relative deviation allowed when rounding a length. If a single significant digit exceeds it, more digits are kept.</source>
+      <translation>长度圆整时允许的最大相对偏差。如果只保留一位有效数字会超过该偏差，则保留更多有效数字。</translation>
+    </message>
+    <message>
+      <location filename="../../SketcherSettingsDisplay.ui" line="585"/>
+      <source>Angle common-angle tolerance</source>
+      <translation>角度常用角容差</translation>
+    </message>
+    <message>
+      <location filename="../../SketcherSettingsDisplay.ui" line="590"/>
+      <source>Angles within this tolerance of a multiple of 15 degrees are rounded to that common angle</source>
+      <translation>与 15 度倍数的偏差在此容差范围内的角度，将圆整到该常用角</translation>
+    </message>
+    <message>
+      <location filename="../../SketcherSettingsDisplay.ui" line="615"/>
+      <source>Angle rounding step</source>
+      <translation>角度圆整步长</translation>
+    </message>
+    <message>
+      <location filename="../../SketcherSettingsDisplay.ui" line="620"/>
+      <source>Angles that are not near a common angle are rounded to a multiple of this step</source>
+      <translation>不在常用角附近的角度将圆整到该步长的整数倍</translation>
     </message>
     <message>
       <location filename="../../SketcherSettingsDisplay.ui" line="560"/>

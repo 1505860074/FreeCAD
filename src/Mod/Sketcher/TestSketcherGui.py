@@ -4,6 +4,7 @@
 from SketcherTests.TestConstraintPreselectionGui import SketcherGuiTestCases
 from SketcherTests.TestDistanceLabelExtensionGui import TestDistanceLabelExtensionGui
 from SketcherTests.TestConstraintCommandsGui import TestConstraintCommandsGui
+from SketcherTests.TestDatumValueSuggestionGui import TestDatumValueSuggestionGui
 from SketcherTests.TestCoincidentCommandGui import TestCoincidentCommandGui
 from SketcherTests.TestOnViewParameterGui import TestOnViewParameterGui
 from SketcherTests.TestPlacementUpdate import TestSketchPlacementUpdate
@@ -19,6 +20,7 @@ from SketcherTests.TestConvertToNURBSGui import TestConvertToNURBSGui
     if SketcherGuiTestCases
     and TestDistanceLabelExtensionGui
     and TestConstraintCommandsGui
+    and TestDatumValueSuggestionGui
     and TestCoincidentCommandGui
     and TestSketchPlacementUpdate
     and TestOnViewParameterGui

@@ -23,6 +23,7 @@
 
 #include <QObject>
 #include <memory>
+#include <optional>
 
 
 namespace Sketcher
@@ -43,8 +44,20 @@ class EditDatumDialog: public QObject
     Q_OBJECT
 
 public:
-    EditDatumDialog(int tid, ViewProviderSketch* vp, int ConstrNbr);
-    EditDatumDialog(int tid, Sketcher::SketchObject* pcSketch, int ConstrNbr);
+    EditDatumDialog(
+        int tid,
+        ViewProviderSketch* vp,
+        int ConstrNbr,
+        std::optional<double> suggestedValue = std::nullopt,
+        bool commitOnAccept = true
+    );
+    EditDatumDialog(
+        int tid,
+        Sketcher::SketchObject* pcSketch,
+        int ConstrNbr,
+        std::optional<double> suggestedValue = std::nullopt,
+        bool commitOnAccept = true
+    );
     ~EditDatumDialog() override;
 
     int exec(bool atCursor = true);
@@ -57,6 +70,9 @@ private:
     bool success;
     std::unique_ptr<Ui_InsertDatum> ui_ins_datum;
     int transactionID;
+    std::optional<double> suggestedValue;
+    bool commitOnAccept;
+    bool valueEditedByUser = false;
 
 private Q_SLOTS:
     void accepted();
