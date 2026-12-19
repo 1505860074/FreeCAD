@@ -386,6 +386,7 @@ private:
     );
     bool getObjectBoundingSphere(SbSphere& sphere) const;
     bool getObjectBoundingBoxCenter(SbVec3f& center) const;
+    bool hasUsableRotationCenter() const;
     void applyOrbitDragCameraConstraints(const OrbitDragState& state);
     bool isDoubleClickCandidate(const SoMouseButtonEvent* event) const;
     void deferMouseDownEvent(const SoMouseButtonEvent* event);

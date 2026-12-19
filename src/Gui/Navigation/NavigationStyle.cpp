@@ -1247,6 +1247,20 @@ bool NavigationStyle::applySelectionRotationCenter(bool forceRefresh)
     return true;
 }
 
+bool NavigationStyle::hasUsableRotationCenter() const
+{
+    if (!this->rotationCenterFound) {
+        return false;
+    }
+    if (this->rotationCenterFromSelection) {
+        return true;
+    }
+    if (!this->rotationCenterMode) {
+        return false;
+    }
+    return true;
+}
+
 /** Uses the sphere sheet projector to map the mouse position onto
  * a 3D point and find a rotation from this and the last calculated point.
  */
@@ -1326,7 +1340,7 @@ void NavigationStyle::spinInternal(const SbVec2f& pointerpos, const SbVec2f& las
     }
     r.invert();
 
-    if (this->rotationCenterMode && this->rotationCenterFound) {
+    if (this->hasUsableRotationCenter()) {
         this->reorientCamera(viewer->getSoRenderManager()->getCamera(), r, rotationCenter);
     }
     else {
@@ -1475,7 +1489,7 @@ void NavigationStyle::spinSimplifiedInternal(SbVec2f curpos, SbVec2f prevpos, co
     if (center) {
         this->reorientCamera(viewer->getSoRenderManager()->getCamera(), r, *center);
     }
-    else if (this->rotationCenterMode && this->rotationCenterFound) {
+    else if (this->hasUsableRotationCenter()) {
         this->reorientCamera(viewer->getSoRenderManager()->getCamera(), r, rotationCenter);
     }
     else {
