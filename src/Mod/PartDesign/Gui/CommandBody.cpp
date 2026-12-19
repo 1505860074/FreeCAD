@@ -48,6 +48,7 @@
 #include <Mod/PartDesign/App/Body.h>
 #include <Mod/PartDesign/App/FeatureBase.h>
 #include <Mod/PartDesign/App/FeatureSketchBased.h>
+#include <Mod/PartDesign/App/FeatureTransfer.h>
 #include <Mod/PartDesign/App/PartDesignParameter.h>
 
 #include "TaskFeaturePick.h"
@@ -940,18 +941,19 @@ void CmdPartDesignMoveFeature::activated(int iMsg)
 
     openCommand(QT_TRANSLATE_NOOP("Command", "Move an object"));
 
-    std::stringstream stream;
-    stream << "features_ = [" << getObjectCmd(features.back());
-    features.pop_back();
-
-    for (auto feat : features) {
-        stream << ", " << getObjectCmd(feat);
+    auto* sourceBody = source_body ? freecad_cast<PartDesign::Body*>(source_body) : nullptr;
+    std::string error;
+    if (!PartDesign::moveFeatureObjectsToBody(features, sourceBody, target, error)) {
+        abortCommand();
+        QMessageBox::warning(
+            Gui::getMainWindow(),
+            QObject::tr("Features cannot be moved"),
+            QString::fromStdString(error)
+        );
+        return;
     }
 
-    stream << "]";
-    runCommand(Doc, stream.str().c_str());
-    FCMD_OBJ_CMD(source_body, "removeObjects(features_)");
-    FCMD_OBJ_CMD(target, "addObjects(features_)");
+    getDocument()->recompute();
     /*
 
         // Find body of this feature

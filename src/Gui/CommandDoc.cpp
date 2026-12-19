@@ -50,6 +50,7 @@
 #include "Action.h"
 #include "Application.h"
 #include "BitmapFactory.h"
+#include "Clipboard.h"
 #include "Command.h"
 #include "Control.h"
 #include "DockWindowManager.h"
@@ -1339,12 +1340,20 @@ StdCmdCut::StdCmdCut()
 void StdCmdCut::activated(int iMsg)
 {
     Q_UNUSED(iMsg);
-    getGuiApplication()->sendMsgToActiveView("Cut");
+    if (getGuiApplication()->sendMsgToActiveView("Cut")) {
+        return;
+    }
+    if (Gui::Clipboard::instance().cutSelection(Gui::getClipboardSelection())) {
+        return;
+    }
 }
 
 bool StdCmdCut::isActive()
 {
-    return getGuiApplication()->sendHasMsgToActiveView("Cut");
+    if (getGuiApplication()->sendHasMsgToActiveView("Cut")) {
+        return true;
+    }
+    return Gui::Clipboard::instance().hasHandlerForSelection(Gui::getClipboardSelection());
 }
 
 //===========================================================================

@@ -88,6 +88,7 @@
 #include "Action.h"
 #include "Assistant.h"
 #include "BitmapFactory.h"
+#include "Clipboard.h"
 #include "ComboView.h"
 #include "Command.h"
 #include "DockWindowManager.h"
@@ -2356,6 +2357,10 @@ QMimeData* MainWindow::createMimeDataFromSelection() const
         return nullptr;
     }
 
+    if (QMimeData* data = Clipboard::instance().copySelection(sel)) {
+        return data;
+    }
+
     auto all = App::Document::getDependencyList(sel);
     if (all.size() > sel.size()) {
         DlgObjectSelection dlg(sel, getMainWindow());
@@ -2436,6 +2441,9 @@ bool MainWindow::canInsertFromMimeData(const QMimeData* source) const
     if (!source) {
         return false;
     }
+    if (Clipboard::instance().canPaste(source)) {
+        return true;
+    }
     return source->hasUrls() || source->hasImage() || source->hasFormat(_MimeDocObj)
         || source->hasFormat(_MimeDocObjX) || source->hasFormat(_MimeDocObjFile)
         || source->hasFormat(_MimeDocObjXFile);
@@ -2444,6 +2452,10 @@ bool MainWindow::canInsertFromMimeData(const QMimeData* source) const
 void MainWindow::insertFromMimeData(const QMimeData* mimeData)
 {
     if (!mimeData) {
+        return;
+    }
+
+    if (Clipboard::instance().paste(mimeData)) {
         return;
     }
 

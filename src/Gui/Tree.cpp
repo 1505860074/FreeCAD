@@ -2259,6 +2259,36 @@ struct ItemInfo2
 
 namespace
 {
+static bool isPartDesignBodyObject(const App::DocumentObject* obj)
+{
+    Base::Type bodyType = Base::Type::fromName("PartDesign::Body");
+    return obj && !bodyType.isBad() && obj->isDerivedFrom(bodyType);
+}
+
+static bool isPartDesignBodyTransferObject(const App::DocumentObject* obj)
+{
+    if (!obj) {
+        return false;
+    }
+    static const char* typeNames[] = {
+        "PartDesign::Feature",
+        "Part::Datum",
+        "Part::Part2DObject",
+        "PartDesign::ShapeBinder",
+        "PartDesign::SubShapeBinder",
+        "App::VarSet",
+        "App::DatumElement",
+        "App::LocalCoordinateSystem",
+    };
+    for (const char* typeName : typeNames) {
+        Base::Type type = Base::Type::fromName(typeName);
+        if (!type.isBad() && obj->isDerivedFrom(type)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 class DropHandler
 {
 public:
@@ -3110,7 +3140,10 @@ bool TreeWidget::dropInObject(
                 continue;
             }
 
-            if (da != Qt::CopyAction && propPlacement) {
+            const bool partDesignBodyTransfer
+                = (isPartDesignBodyObject(dropParent) || isPartDesignBodyObject(targetObj))
+                && isPartDesignBodyTransferObject(obj);
+            if (da != Qt::CopyAction && propPlacement && !partDesignBodyTransfer) {
                 // try to adjust placement
                 if ((info.dragging && sobj == obj)
                     || (!info.dragging && sobj->getLinkedObject(false) == obj)) {
