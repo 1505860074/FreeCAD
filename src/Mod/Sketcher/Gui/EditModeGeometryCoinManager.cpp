@@ -401,7 +401,6 @@ void EditModeGeometryCoinManager::updateGeometryColor(
              pcolor,
              pverts,
              PtNum,
-             preselectpointmfid,
              layerId = l,
              &coinMapping = coinMapping,
              drawingParameters = this->drawingParameters,
@@ -417,9 +416,9 @@ void EditModeGeometryCoinManager::updateGeometryColor(
 
                 if (layerId == pointindex.layerId && pointindex.fieldIndex >= 0
                     && pointindex.fieldIndex < PtNum) {
-                    pcolor[pointindex.fieldIndex] = (preselectpointmfid == pointindex)
-                        ? drawingParameters.PreselectSelectedColor
-                        : drawingParameters.SelectColor;
+                    // Committed selection takes precedence over hover preselection, so the
+                    // selected color is shown immediately even while the cursor is still over it.
+                    pcolor[pointindex.fieldIndex] = drawingParameters.SelectColor;
 
                     raisePoint(
                         pverts[pointindex.fieldIndex],
@@ -484,8 +483,10 @@ void EditModeGeometryCoinManager::updateGeometryColor(
                 bool isExternal = GeoId < -1;
 
                 if (selected || preselected) {
-                    color[i] = selected ? (preselected ? drawingParameters.PreselectSelectedColor
-                                                       : drawingParameters.SelectColor)
+                    // Committed selection takes precedence over hover preselection, so a
+                    // selected curve is drawn with the selection color immediately, even while
+                    // the cursor is still over it.
+                    color[i] = selected ? drawingParameters.SelectColor
                                         : drawingParameters.PreselectColor;
 
                     for (int k = j; j < k + indexes; j++) {
