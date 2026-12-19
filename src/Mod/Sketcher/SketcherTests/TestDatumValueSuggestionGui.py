@@ -166,6 +166,55 @@ class TestDatumValueSuggestionGui(SketcherGuiTestCase):
         self.assertAlmostEqual(self.sketch.Geometry[0].EndPoint.x, 0.51324)
         self.assertEqual(self.sketch.solve(), 0)
 
+    def test_cancel_lock_on_multiple_points_removes_all_constraints(self):
+        for x in (0, 20, 40):
+            self.add_line(App.Vector(x, 0, 0), App.Vector(x + 10, 0, 0))
+        self.select("Vertex1", "Vertex3", "Vertex5")
+
+        captured = self.run_command_with_dialogs(
+            "Sketcher_ConstrainLock",
+            lambda index, dialog, spin, raw_value: "reject",
+        )
+
+        self.assertEqual(len(captured), 1)
+        self.assertEqual(self.sketch.ConstraintCount, 0)
+        self.assertEqual(self.sketch.solve(), 0)
+
+    def test_cancel_radial_with_fixed_and_free_geometries_removes_all_constraints(self):
+        self.sketch.addGeometry(
+            Part.Circle(App.Vector(0, 0, 0), App.Vector(0, 0, 1), 10), False
+        )
+        self.sketch.addGeometry(
+            Part.Circle(App.Vector(30, 0, 0), App.Vector(0, 0, 1), 5), False
+        )
+        source = self.doc.addObject("Part::Feature", "ExternalCircle")
+        source.Shape = Part.Circle(App.Vector(100, 0, 0), App.Vector(0, 0, 1), 20).toShape()
+        self.doc.recompute()
+        self.sketch.addExternal(source.Name, "Edge1")
+        self.doc.recompute()
+        self.flush_gui()
+        self.select("ExternalEdge1", "Edge1")
+
+        captured = self.run_command_with_dialogs(
+            "Sketcher_ConstrainRadius",
+            lambda index, dialog, spin, raw_value: "reject",
+        )
+
+        self.assertEqual(len(captured), 1)
+        self.assertEqual(self.sketch.ConstraintCount, 0)
+        self.assertEqual(self.sketch.solve(), 0)
+
+        self.select("ExternalEdge1", "Edge1")
+        captured = self.run_command_with_dialogs("Sketcher_ConstrainRadius")
+
+        self.assertEqual(len(captured), 1)
+        self.assertEqual([c.Type for c in self.sketch.Constraints], ["Radius", "Radius"])
+        self.assertFalse(self.sketch.getDriving(0))
+        self.assertTrue(self.sketch.getDriving(1))
+        self.assertEqual(self.sketch.solve(), 0)
+        self.doc.undo()
+        self.assertEqual(self.sketch.ConstraintCount, 0)
+
     def test_reference_constraint_does_not_open_dialog(self):
         self.add_line(App.Vector(0, 0, 0), App.Vector(0.51324, 0, 0))
         Gui.runCommand("Sketcher_ToggleDrivingConstraint")
