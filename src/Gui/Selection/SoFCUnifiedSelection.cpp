@@ -840,8 +840,14 @@ bool isDatumOr2DObject(const App::DocumentObject* obj)
 
 }  // namespace
 
-App::DocumentObject* SoFCUnifiedSelection::resolveWholeObjectTarget(const PickedInfo& info)
+App::DocumentObject* SoFCUnifiedSelection::resolveWholeObjectTarget(
+    const PickedInfo& info,
+    App::DocumentObject** revealLeaf
+)
 {
+    if (revealLeaf) {
+        *revealLeaf = nullptr;
+    }
     if (!info.vpd) {
         return nullptr;
     }
@@ -884,6 +890,9 @@ App::DocumentObject* SoFCUnifiedSelection::resolveWholeObjectTarget(const Picked
     // Select the outermost link wrapper rather than the linked internal object.
     for (App::DocumentObject* obj : chain) {
         if (obj->getExtensionByType<App::LinkBaseExtension>(true)) {
+            if (revealLeaf) {
+                *revealLeaf = leaf;
+            }
             return obj;
         }
     }
@@ -892,6 +901,9 @@ App::DocumentObject* SoFCUnifiedSelection::resolveWholeObjectTarget(const Picked
     if (!bodyType.isBad()) {
         for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
             if ((*it)->isDerivedFrom(bodyType)) {
+                if (revealLeaf) {
+                    *revealLeaf = leaf;
+                }
                 return *it;
             }
         }
@@ -899,6 +911,9 @@ App::DocumentObject* SoFCUnifiedSelection::resolveWholeObjectTarget(const Picked
 
     const Base::Type partFeatureType = Base::Type::fromName("Part::Feature");
     if (!partFeatureType.isBad() && leaf->isDerivedFrom(partFeatureType)) {
+        if (revealLeaf) {
+            *revealLeaf = leaf;
+        }
         return leaf;
     }
 
@@ -924,8 +939,14 @@ bool SoFCUnifiedSelection::setSelection(
 
     const bool allowWholeObject = !altDown
         && ViewParams::instance()->getSelectWholeObjectOnSubElement();
-    auto getWholeObjectTarget = [allowWholeObject](const PickedInfo& picked)
+    auto getWholeObjectTarget = [allowWholeObject](
+                                    const PickedInfo& picked,
+                                    App::DocumentObject** revealLeaf
+                                )
         -> App::DocumentObject* {
+        if (revealLeaf) {
+            *revealLeaf = nullptr;
+        }
         if (!allowWholeObject || !picked.vpd) {
             return nullptr;
         }
@@ -936,7 +957,7 @@ bool SoFCUnifiedSelection::setSelection(
         if (Gui::Selection().hasSelectionGate(obj->getDocument())) {
             return nullptr;
         }
-        return resolveWholeObjectTarget(picked);
+        return resolveWholeObjectTarget(picked, revealLeaf);
     };
 
     std::vector<SelectionSingleton::SelObj> sels;
@@ -950,7 +971,7 @@ bool SoFCUnifiedSelection::setSelection(
                 continue;
             }
 
-            App::DocumentObject* target = getWholeObjectTarget(picked);
+            App::DocumentObject* target = getWholeObjectTarget(picked, nullptr);
             App::DocumentObject* selObj = target ? target : pickedObj;
             SelectionSingleton::SelObj sel;
             sel.pResolvedObject = nullptr;
@@ -975,7 +996,8 @@ bool SoFCUnifiedSelection::setSelection(
     auto preselectionMode = static_cast<SelectionModes>(this->preselectionMode.getValue());
     static char buf[513];
 
-    if (App::DocumentObject* wholeTarget = getWholeObjectTarget(info)) {
+    App::DocumentObject* revealLeaf = nullptr;
+    if (App::DocumentObject* wholeTarget = getWholeObjectTarget(info, &revealLeaf)) {
         const char* targetDocName = wholeTarget->getDocument()->getName();
         const char* targetName = wholeTarget->getNameInDocument();
         if (ctrlDown) {
@@ -999,7 +1021,8 @@ bool SoFCUnifiedSelection::setSelection(
                 pt[2],
                 &sels,
                 true,
-                Gui::SelectionChanges::PickedPoint::Valid
+                Gui::SelectionChanges::PickedPoint::Valid,
+                revealLeaf
             );
             if (guard.expired()) {
                 return false;
@@ -1032,7 +1055,8 @@ bool SoFCUnifiedSelection::setSelection(
             pt[2],
             &sels,
             true,
-            Gui::SelectionChanges::PickedPoint::Valid
+            Gui::SelectionChanges::PickedPoint::Valid,
+            revealLeaf
         );
         if (preselectionMode == OFF) {
             snprintf(
