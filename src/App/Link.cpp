@@ -38,6 +38,7 @@
 #include "GeoFeatureGroupExtension.h"
 #include "Link.h"
 #include "LinkBaseExtensionPy.h"
+#include "Part.h"
 
 // FIXME: ISO C++11 requires at least one argument for the "..." in a variadic macro
 #if defined(__clang__)
@@ -2761,6 +2762,13 @@ void Link::onChanged(const Property* prop)
                 }
             }
         }
+    }
+    if (prop == &LinkedObject && getDocument() && !isRestoring()
+        && !getDocument()->testStatus(Document::Restoring)
+        && !getDocument()->testStatus(Document::Importing)) {
+        // Refresh the strict-mode placement lock of both the previous and the new linked part.
+        // A part that becomes shared through a Link returns to the fixed identity definition origin.
+        Part::refreshStrictPlacementStates(getDocument(), true);
     }
     DocumentObject::onChanged(prop);
 }

@@ -1343,9 +1343,22 @@ void StdCmdCut::activated(int iMsg)
     if (getGuiApplication()->sendMsgToActiveView("Cut")) {
         return;
     }
-    if (Gui::Clipboard::instance().cutSelection(Gui::getClipboardSelection())) {
+    const auto selection = Gui::getClipboardSelection();
+    if (Gui::Clipboard::instance().cutSelection(selection)) {
         return;
     }
+    if (selection.empty()) {
+        return;
+    }
+
+    // Generic document-object cut: copy to clipboard with structural metadata,
+    // then reuse the standard delete command (dependency checks, transactions, undo).
+    QMimeData* mimeData = getMainWindow()->createMimeDataFromSelection();
+    if (!mimeData) {
+        return;
+    }
+    QApplication::clipboard()->setMimeData(mimeData);
+    getGuiApplication()->commandManager().runCommandByName("Std_Delete");
 }
 
 bool StdCmdCut::isActive()
@@ -1353,7 +1366,10 @@ bool StdCmdCut::isActive()
     if (getGuiApplication()->sendHasMsgToActiveView("Cut")) {
         return true;
     }
-    return Gui::Clipboard::instance().hasHandlerForSelection(Gui::getClipboardSelection());
+    if (Gui::Clipboard::instance().hasHandlerForSelection(Gui::getClipboardSelection())) {
+        return true;
+    }
+    return Selection().hasSelection();
 }
 
 //===========================================================================

@@ -25,10 +25,12 @@ try:
         part = d.addObject('App::Part', 'PartDef')
         box = d.addObject('Part::Box', 'Box')
         part.addObject(box)
-        check(box in part.Group, 'part definition accepts a solid entity')
+        check(box in part.Group, 'part accepts a solid entity')
         part.Placement = App.Placement(App.Vector(1, 2, 3), App.Rotation())
-        check(part.Placement.isSame(App.Placement(), 1e-9), 'part placement forced to Identity')
-        check('ReadOnly' in part.getPropertyStatus('Placement'), 'part placement is read-only')
+        check(part.Placement.isSame(App.Placement(App.Vector(1, 2, 3), App.Rotation()), 1e-9),
+              'independent part placement is editable')
+        check('ReadOnly' not in part.getPropertyStatus('Placement'),
+              'independent part placement is not read-only')
 
         nested = d.addObject('App::Part', 'NestedPart')
         try:
@@ -48,11 +50,23 @@ try:
             check(True, 'assembly rejects bare geometry')
         check(box not in asm.Group, 'invalid bare geometry is filtered out')
 
+        copy_part = d.addObject('App::Part', 'PartCopy')
+        copy_box = d.addObject('Part::Box', 'CopyBox')
+        copy_part.addObject(copy_box)
+        asm.addObject(copy_part)
+        check(copy_part in asm.Group, 'assembly accepts a direct plain App::Part copy')
+        copy_part.Placement = App.Placement(App.Vector(10, 0, 0), App.Rotation())
+        check(copy_part.Placement.Base.x == 10.0, 'part copy local placement is editable')
+
         inst = asm.newObject('App::Link', 'PartInstance')
         inst.LinkedObject = part
         inst.Placement = App.Placement(App.Vector(10, 0, 0), App.Rotation())
-        check(inst in asm.Group and inst.LinkedObject == part, 'assembly accepts Link to plain App::Part definition')
-        check(inst.Placement.Base.x == 10.0, 'part instance local placement is editable')
+        check(inst in asm.Group and inst.LinkedObject == part, 'assembly accepts legacy Link to plain App::Part definition')
+        check(inst.Placement.Base.x == 10.0, 'legacy part instance local placement is editable')
+        check(part.Placement.isSame(App.Placement(), 1e-9),
+              'root part referenced by a legacy Link resets to Identity')
+        check('ReadOnly' in part.getPropertyStatus('Placement'),
+              'root part referenced by a legacy Link keeps a read-only Identity origin')
 
         bad = asm.newObject('App::Link', 'BadLink')
         try:
@@ -70,6 +84,11 @@ try:
         except Exception:
             check(True, 'LinkArray is rejected in strict assembly')
         check(arr.ElementCount == 0, 'invalid LinkArray ElementCount is rolled back')
+
+        arr.LinkedObject = None
+        d.removeObject(inst.Name)
+        check('ReadOnly' not in part.getPropertyStatus('Placement'),
+              'deleting the last legacy Link unlocks the root part')
     finally:
         App.closeDocument(d.Name)
     L('STRICT', 'PASS' if ok else 'FAIL')

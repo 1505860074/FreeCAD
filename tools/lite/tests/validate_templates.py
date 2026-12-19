@@ -30,8 +30,8 @@ def check_part_template(path, parametric=False):
         check(body is not None and body.TypeId == 'PartDesign::Body', 'body exists: ' + os.path.basename(path))
         check(part is not None and body is not None and body in part.Group, 'body is inside App::Part: ' + os.path.basename(path))
         check(sheet is not None and sheet not in part.Group, 'spreadsheet stays outside part definition: ' + os.path.basename(path))
-        check(part.Placement.isSame(App.Placement(), 1e-9), 'part origin is Identity: ' + os.path.basename(path))
-        check('ReadOnly' in part.getPropertyStatus('Placement'), 'part placement is read-only: ' + os.path.basename(path))
+        check(part.Placement.isSame(App.Placement(), 1e-9), 'independent part origin starts at Identity: ' + os.path.basename(path))
+        check('ReadOnly' not in part.getPropertyStatus('Placement'), 'independent part placement is editable: ' + os.path.basename(path))
         check(not no_invalid(d), 'no Invalid objects: ' + os.path.basename(path))
         if not parametric:
             check(sheet.getAlias('B2') == 'thickness', 'part template has parameter aliases')
@@ -68,7 +68,9 @@ try:
         check(link is not None and link in asm.Group, 'Link instance is inside assembly')
         check(link is not None and part is not None and link.LinkedObject == part, 'Link targets the App::Part definition')
         check(link is not None and link.ElementCount == 0, 'Link is a plain instance (not array/group)')
-        check(len([o for o in asm.Group if o.TypeId in ('App::Link', 'Assembly::AssemblyObject', 'Assembly::AssemblyLink')]) == 1, 'assembly only stores references')
+        check(len([o for o in asm.Group if o.TypeId in ('App::Link', 'Assembly::AssemblyObject', 'Assembly::AssemblyLink')]) == 1, 'assembly template has one legacy part instance')
+        check(part.Placement.isSame(App.Placement(), 1e-9), 'linked root part definition origin stays Identity')
+        check('ReadOnly' in part.getPropertyStatus('Placement'), 'linked root part definition placement is read-only')
         check(not no_invalid(d), 'no Invalid objects: assembly template')
     finally:
         App.closeDocument(d.Name)

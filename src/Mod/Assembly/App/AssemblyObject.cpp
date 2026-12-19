@@ -370,13 +370,19 @@ bool AssemblyObject::allowObject(App::DocumentObject* obj)
         return true;  // transiently empty while being configured
     }
 
+    // Copy-based assemblies store independent plain App::Part copies directly. The part's
+    // own strict validator still restricts its contents to solid entities only.
+    if (std::string_view(obj->getTypeId().getName()) == "App::Part") {
+        return obj != this;
+    }
+
     // Plain geometry is never allowed directly in an assembly.
     if (obj->isDerivedFrom<App::DocumentObjectGroup>() || obj->isDerivedFrom<App::Part>()) {
         return false;
     }
 
-    // A part instance must be an App::Link to a plain App::Part definition, not a
-    // link array/group and not a bare Part::Feature or PartDesign::Body.
+    // Legacy reference-based assemblies may still contain an App::Link to a plain
+    // App::Part definition. It must not be a link array/group or a link to bare geometry.
     if (auto* link = freecad_cast<App::Link*>(obj)) {
         if (link->isLinkGroup() || isDerivedFromTypeName(obj, "Part::LinkArray")) {
             return false;
@@ -387,8 +393,8 @@ bool AssemblyObject::allowObject(App::DocumentObject* obj)
         return true;  // transiently empty while being configured
     }
 
-    // Everything else, in particular Part::Feature / PartDesign::Body and plain App::Part,
-    // has to live inside a part definition and be referenced through an App::Link.
+    // Everything else, in particular Part::Feature / PartDesign::Body,
+    // has to live inside a part and cannot be placed directly in an assembly.
     return false;
 }
 
@@ -419,9 +425,9 @@ bool AssemblyObject::validateStrictGroup(bool reportOnly)
         if (obj) {
             Base::Console().error(
                 "Strict assembly mode: assembly '{}' cannot directly contain '{}' ({}). "
-                "Assemblies only store references (App::Link to App::Part definitions, "
-                "or sub-assembly instances); geometry must be placed in a part definition. "
-                "Run the old-model conversion tool to disassemble and rebuild this model.\n",
+                "Assemblies may contain plain App::Part copies, legacy App::Link instances "
+                "to plain App::Part definitions, or sub-assembly instances; geometry must be "
+                "placed inside a part. Run the old-model conversion tool to rebuild this model.\n",
                 getFullName(),
                 obj->getFullName(),
                 obj->getTypeId().getName()
@@ -483,6 +489,9 @@ void AssemblyObject::refreshStrictState(bool resetPlacement)
         if (auto* subAssembly = freecad_cast<AssemblyObject*>(obj)) {
             subAssembly->refreshStrictState(resetPlacement);
         }
+        else if (auto* part = freecad_cast<App::Part*>(obj)) {
+            part->refreshStrictPlacementState(false);
+        }
     }
 }
 
@@ -497,6 +506,9 @@ void AssemblyObject::onChanged(const App::Property* prop)
         for (auto* obj : Group.getValues()) {
             if (auto* subAssembly = freecad_cast<AssemblyObject*>(obj)) {
                 subAssembly->refreshStrictState(false);
+            }
+            else if (auto* part = freecad_cast<App::Part*>(obj)) {
+                part->refreshStrictPlacementState(false);
             }
         }
         for (auto* obj : getInList()) {

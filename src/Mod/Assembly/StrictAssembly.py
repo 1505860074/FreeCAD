@@ -6,15 +6,17 @@
 
 Strict model rules
 ------------------
-* A part definition is a plain ``App::Part`` with a fixed identity origin. Its direct
-  children are solid entities only (``Part::Feature``, imported STEP shapes, or
-  ``PartDesign::Body``). Nested parts, assemblies, links and generic groups are rejected.
-* An assembly (``Assembly::AssemblyObject``) only stores references and system objects:
-  ``App::Link`` instances referencing plain ``App::Part`` definitions, sub-assembly
-  instances (``Assembly::AssemblyObject`` / ``Assembly::AssemblyLink``), and joint/view
-  groups. Bare geometry and plain ``App::Part`` definitions are rejected.
-* Part-instance and sub-assembly placements are local to their parent assembly. World
-  placements are computed by multiplying the placement chain from the root assembly,
+* A plain ``App::Part`` contains solid entities only (``Part::Feature``, imported STEP
+  shapes, or ``PartDesign::Body``). Nested parts, assemblies, links and generic groups are
+  rejected. Independent parts have an editable placement; a root-level part still
+  referenced by a legacy ``App::Link`` keeps the fixed identity definition origin.
+* An assembly (``Assembly::AssemblyObject``) may directly contain independent plain
+  ``App::Part`` copies, legacy ``App::Link`` instances referencing plain ``App::Part``
+  definitions, sub-assembly instances (``Assembly::AssemblyObject`` /
+  ``Assembly::AssemblyLink``), and system objects such as joint/view groups. Bare geometry
+  is rejected.
+* Part-copy, part-instance and sub-assembly placements are local to their parent assembly.
+  World placements are computed by multiplying the placement chain from the root assembly,
   whose own placement is fixed to Identity.
 
 The converter reads legacy models with strict mode temporarily disabled, disassembles

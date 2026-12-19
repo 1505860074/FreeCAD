@@ -736,10 +736,10 @@ bool ViewProviderAssembly::canDragObjectIn3d(App::DocumentObject* obj) const
     }
 
     if (App::Part::isStrictAssemblyMode()) {
-        // In strict mode only part instances (App::Link) and sub-assembly instances may be
-        // moved. Entities inside a part definition are never moved from an assembly.
-        if (std::string_view(obj->getTypeId().getName()) == "App::Part"
-            || obj->isDerivedFrom<Part::Feature>()
+        // In strict mode part copies (plain App::Part), legacy part instances (App::Link)
+        // and sub-assembly instances may be moved. Entities inside a part are never moved
+        // separately from an assembly.
+        if (obj->isDerivedFrom<Part::Feature>()
             || obj->isDerivedFrom<App::DatumElement>()
             || obj->isDerivedFrom<App::LocalCoordinateSystem>()) {
             return false;

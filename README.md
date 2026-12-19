@@ -48,10 +48,11 @@ pixi run test
 
 本地 FreeCAD 默认启用严格零件/装配模型（参数 `User parameter:BaseApp/Preferences/Mod/Part` 下的布尔开关 `StrictAssembly`，默认 `true`）：
 
-- **零件定义**（普通 `App::Part`）：局部原点固定为 Identity（Placement 只读且强制回到 Identity），只能直接包含实体对象（`Part::Feature`、导入 STEP 实体、`PartDesign::Body`），允许一个零件多个实体；禁止嵌套零件、装配体、Link、普通 Group 或 datum。
-- **实体局部位置**：实体相对零件原点的 Placement 可编辑；进入装配体后只能移动整个零件实例（`App::Link`），不能单独移动零件定义里的实体。
-- **装配体**（`Assembly::AssemblyObject`）：允许嵌套子装配体；只保存实例引用（`App::Link` / 子装配体）、局部 `Placement` 和 `Joints`，不保存零件几何；根装配体 Placement 固定为 Identity，嵌套子装配体和实例保存相对父级的局部 Placement。
-- **严格约束**：装配中的 `App::Link` 只能指向普通 `App::Part` 且不能是 LinkArray/LinkGroup；`AssemblyLink` 只能指向装配体。交互式加入非法对象会被过滤并抛出 `RuntimeError`；旧模型在严格模式下打开会标记 Error 并提示运行转换工具，不会静默删除非法子对象。
+- **零件**（普通 `App::Part`）：只能直接包含实体对象（`Part::Feature`、导入 STEP 实体、`PartDesign::Body`），允许一个零件多个实体；禁止嵌套零件、装配体、Link、普通 Group 或 datum。独立零件（全副本建模的常态）和装配体内的零件副本 `Placement` 可编辑；只有仍被旧 `App::Link` 引用的根层零件定义保持 Identity 固定原点兼容语义。
+- **实体局部位置**：实体相对所属零件原点的 Placement 可编辑；整个零件的移动通过零件副本（或旧模型里的零件实例 `App::Link`）的 `Placement` 完成，不单独移动零件里的实体。
+- **装配体**（`Assembly::AssemblyObject`）：允许嵌套子装配体，允许直接包含独立的普通 `App::Part` 副本（无 Link 的全副本装配），也兼容旧的 `App::Link` 零件实例；保存局部 `Placement` 和 `Joints`，不保存裸露几何；根装配体 Placement 固定为 Identity，零件副本、嵌套子装配体和旧实例保存相对父级的局部 Placement。
+- **严格约束**：普通零件只能包含实体；装配体不能直接包含裸几何；旧 `App::Link` 只能指向普通 `App::Part` 且不能是 LinkArray/LinkGroup；`AssemblyLink` 只能指向装配体。交互式加入非法对象会被过滤并抛出 `RuntimeError`；旧模型在严格模式下打开会标记 Error 并提示运行转换工具，不会静默删除非法子对象。
+- **复制 / 剪切 / 粘贴**：复制实体（`PartDesign::Body` 或非 datum 的 `Part::Feature`）粘贴到活动 Part 的末端；复制独立零件或旧 `App::Link` 零件实例时，粘贴为独立的 `App::Part` 副本（包含内部实体）追加到活动 Assembly 的末端，不再创建 `App::Link`；粘贴会根据目标容器重算局部 `Placement`，保持复制前后的世界位姿一致。没有活动容器时回退到文档根层级并提示；普通对象的旧粘贴行为仍保留。剪切先写入剪贴板，再触发标准删除。
 - **旧模型转换**：`Assembly.StrictAssembly` 模块提供 `convert_document` / `convert_assembly_file`（支持多 solid 拆实体、零件原点归一化、世界位姿转局部 Placement、刚体容器提升子装配体、关节重建与几何/求解校验）。`3d_printer_design` 项目的 `scripts/assemblies/convert_to_strict.py` 是调用示例。
 
 ## Ubuntu 打包

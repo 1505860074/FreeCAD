@@ -63,6 +63,8 @@
 #endif
 
 #include <algorithm>
+#include <map>
+#include <memory>
 #include <vector>
 #include <boost/algorithm/string/predicate.hpp>
 
@@ -91,6 +93,7 @@
 #include "Clipboard.h"
 #include "ComboView.h"
 #include "Command.h"
+#include "DocumentClipboard.h"
 #include "DockWindowManager.h"
 #include "DownloadManager.h"
 #include "FileDialog.h"
@@ -2361,6 +2364,12 @@ QMimeData* MainWindow::createMimeDataFromSelection() const
         return data;
     }
 
+    auto prepared = DocumentClipboard::prepareCopySelection(sel);
+    sel = std::move(prepared.exportObjects);
+    if (sel.empty()) {
+        return nullptr;
+    }
+
     auto all = App::Document::getDependencyList(sel);
     if (all.size() > sel.size()) {
         DlgObjectSelection dlg(sel, getMainWindow());
@@ -2372,6 +2381,8 @@ QMimeData* MainWindow::createMimeDataFromSelection() const
             return nullptr;
         }
     }
+
+    const auto metaEntries = DocumentClipboard::buildEntries(sel, prepared.overrides);
 
     std::vector<App::Document*> unsaved;
     bool hasXLink = App::PropertyXLink::hasXLink(sel, &unsaved);
@@ -2433,6 +2444,10 @@ QMimeData* MainWindow::createMimeDataFromSelection() const
 
     auto mimeData = new QMimeData();
     mimeData->setData(mime, res);
+    mimeData->setData(
+        QString::fromLatin1(DocumentClipboard::MetaMimeType),
+        DocumentClipboard::serializeMeta(metaEntries)
+    );
     return mimeData;
 }
 
@@ -2546,44 +2561,96 @@ void MainWindow::insertFromMimeData(const QMimeData* mimeData)
             return;
         }
     }
-    if (!fromDoc) {
-        QByteArray res = mimeData->data(format);
-        std::string buffer(res.constData(), static_cast<std::size_t>(res.size()));
+    std::vector<DocumentClipboard::Entry> metaEntries;
+    const QByteArray metaData = mimeData->data(QString::fromLatin1(DocumentClipboard::MetaMimeType));
+    const bool hasMeta = DocumentClipboard::parseMeta(metaData, metaEntries);
 
-        doc->openTransaction("Paste");
-        Base::StringIStreambuf buf(buffer);
-        std::istream in(nullptr);
-        in.rdbuf(&buf);
-        MergeDocuments mimeView(doc);
-        std::vector<App::DocumentObject*> newObj = mimeView.importObjects(in);
-        std::vector<App::DocumentObjectGroup*> grp
-            = Gui::Selection().getObjectsOfType<App::DocumentObjectGroup>();
-        if (grp.size() == 1) {
-            Gui::Document* gui = Application::Instance->getDocument(doc);
-            if (gui) {
-                gui->addRootObjectsToGroup(newObj, grp.front());
+    doc->openTransaction("Paste");
+    try {
+        std::vector<App::DocumentObject*> newObj;
+        std::map<std::string, std::string> importedNames;
+        std::unique_ptr<MergeDocuments> mimeView;
+        if (!fromDoc) {
+            QByteArray res = mimeData->data(format);
+            std::string buffer(res.constData(), static_cast<std::size_t>(res.size()));
+            Base::StringIStreambuf buf(buffer);
+            std::istream in(nullptr);
+            in.rdbuf(&buf);
+            mimeView = std::make_unique<MergeDocuments>(doc);
+            newObj = mimeView->importObjects(in);
+        }
+        else {
+            QByteArray res = mimeData->data(format);
+            Base::FileInfo fi((const char*)res);
+            Base::ifstream str(fi, std::ios::in | std::ios::binary);
+            mimeView = std::make_unique<MergeDocuments>(doc);
+            newObj = mimeView->importObjects(str);
+            str.close();
+        }
+        importedNames = mimeView->getNameMap();
+
+        if (hasMeta) {
+            std::string message;
+            if (!DocumentClipboard::applyPaste(
+                    doc,
+                    newObj,
+                    importedNames,
+                    metaEntries,
+                    message
+                )) {
+                doc->abortTransaction();
+                Base::Console().error("Paste failed: {}\n", message);
+                QMessageBox::warning(
+                    getMainWindow(),
+                    tr("Paste"),
+                    QString::fromStdString(message)
+                );
+                return;
+            }
+            if (!message.empty()) {
+                showStatus(Wrn, QString::fromStdString(message));
+            }
+
+            // Preserve the classic paste-into-selected-group behavior for plain
+            // non-Part/solid objects (spreadsheets, generic groups, etc.).
+            const bool hasStructuredObjects = std::any_of(
+                metaEntries.begin(),
+                metaEntries.end(),
+                [](const DocumentClipboard::Entry& entry) {
+                    return entry.kind != DocumentClipboard::ObjectKind::Other;
+                }
+            );
+            if (!hasStructuredObjects) {
+                std::vector<App::DocumentObjectGroup*> grp
+                    = Gui::Selection().getObjectsOfType<App::DocumentObjectGroup>();
+                if (grp.size() == 1) {
+                    Gui::Document* gui = Application::Instance->getDocument(doc);
+                    if (gui) {
+                        gui->addRootObjectsToGroup(newObj, grp.front());
+                    }
+                }
+            }
+        }
+        else {
+            std::vector<App::DocumentObjectGroup*> grp
+                = Gui::Selection().getObjectsOfType<App::DocumentObjectGroup>();
+            if (grp.size() == 1) {
+                Gui::Document* gui = Application::Instance->getDocument(doc);
+                if (gui) {
+                    gui->addRootObjectsToGroup(newObj, grp.front());
+                }
             }
         }
         doc->commitTransaction();
     }
-    else {
-        QByteArray res = mimeData->data(format);
-
-        doc->openTransaction("Paste");
-        Base::FileInfo fi((const char*)res);
-        Base::ifstream str(fi, std::ios::in | std::ios::binary);
-        MergeDocuments mimeView(doc);
-        std::vector<App::DocumentObject*> newObj = mimeView.importObjects(str);
-        str.close();
-        std::vector<App::DocumentObjectGroup*> grp
-            = Gui::Selection().getObjectsOfType<App::DocumentObjectGroup>();
-        if (grp.size() == 1) {
-            Gui::Document* gui = Application::Instance->getDocument(doc);
-            if (gui) {
-                gui->addRootObjectsToGroup(newObj, grp.front());
-            }
-        }
-        doc->commitTransaction();
+    catch (const Base::Exception& e) {
+        doc->abortTransaction();
+        Base::Console().error("Paste failed: {}\n", e.what());
+        e.reportException();
+    }
+    catch (...) {
+        doc->abortTransaction();
+        Base::Console().error("Paste failed: unknown error\n");
     }
 }
 

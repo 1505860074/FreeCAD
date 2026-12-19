@@ -1286,6 +1286,7 @@ SET(FreeCADGui_CPP_SRCS
     BitmapFactory.cpp
     Clipboard.cpp
     Document.cpp
+    DocumentClipboard.cpp
     DocumentModel.cpp
     DocumentPyImp.cpp
     DocumentObserver.cpp
@@ -1333,6 +1334,7 @@ SET(FreeCADGui_SRCS
     BitmapFactory.h
     Clipboard.h
     Document.h
+    DocumentClipboard.h
     DocumentModel.h
     DocumentObserver.h
     DocumentObserverPython.h

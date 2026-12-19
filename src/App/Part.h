@@ -30,6 +30,7 @@
 namespace App
 {
 
+class Document;
 
 /** Base class of all geometric document objects.
  */
@@ -88,13 +89,19 @@ public:
                                    const char* TypeName,
                                    App::Property* prop) override;
 
-    /// Strict part/assembly mode: part definitions have a fixed identity placement and
-    /// may only contain solid entity objects (no nested parts/containers/links).
+    /// Strict part/assembly mode: plain parts may only contain solid entity objects
+    /// (no nested parts/containers/links). Independent parts have an editable placement;
+    /// a root-level part still referenced by an App::Link keeps the legacy fixed identity
+    /// definition origin for compatibility.
     static bool isStrictAssemblyMode();
 
     bool allowObject(DocumentObject* obj) override;
     void onChanged(const App::Property* prop) override;
     void onDocumentRestored() override;
+    /// Refresh the strict-mode placement lock/unlock state of this plain part.
+    void refreshStrictPlacementState(bool resetPlacement = false);
+    /// Refresh all plain parts in @p doc (used when Link references change).
+    static void refreshStrictPlacementStates(App::Document* doc, bool resetPlacement = false);
 
     /**
      * Returns the part which contains this object.
@@ -108,7 +115,11 @@ public:
 
 private:
     bool isStrictPartDefinition() const;
+    bool isReferencedByLink() const;
+    bool isInsideAssembly() const;
+    bool shouldLockStrictPlacement() const;
     bool validateStrictGroup(bool reportOnly = false);
+    bool strictDefinitionPlacementLocked {false};
 };
 
 // using PartPython = App::FeaturePythonT<Part>;

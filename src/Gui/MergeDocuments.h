@@ -55,6 +55,11 @@ public:
     void SaveDocFile(Base::Writer& w) const override;
     void RestoreDocFile(Base::Reader& r) override;
 
+    const std::map<std::string, std::string>& getNameMap() const
+    {
+        return nameMap;
+    }
+
 private:
     zipios::ZipInputStream* stream {nullptr};
     App::Document* appdoc;

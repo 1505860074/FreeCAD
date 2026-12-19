@@ -78,6 +78,7 @@
 #include "License.h"
 #include "Link.h"
 #include "MergeDocuments.h"
+#include "Part.h"
 #include "StringHasher.h"
 #include "Transactions.h"
 
@@ -248,6 +249,8 @@ bool Document::undo(const int id)
         mUndoTransactions.pop_back();
     }
 
+    Part::refreshStrictPlacementStates(this, false);
+
     for (const auto& obj : d->objectArray) {
         if (obj->testStatus(ObjectStatus::PendingTransactionUpdate)) {
             obj->onUndoRedoFinished();
@@ -297,6 +300,8 @@ bool Document::redo(const int id)
         delete mRedoTransactions.back();
         mRedoTransactions.pop_back();
     }
+
+    Part::refreshStrictPlacementStates(this, false);
 
     for (const auto& obj : d->objectArray) {
         if (obj->testStatus(ObjectStatus::PendingTransactionUpdate)) {
@@ -3756,6 +3761,12 @@ void Document::_removeObject(DocumentObject* pcObject, RemoveObjectOptions optio
     // Erase last to avoid invalidating pcObject->pcNameInDocument
     // when it is still needed in Transaction::addObjectNew
     d->objectMap.erase(pos);
+
+    if (pcObject->isDerivedFrom<App::Link>()) {
+        // Deleting a legacy shared definition's last Link releases the strict
+        // fixed-identity lock on its plain part definition.
+        Part::refreshStrictPlacementStates(this, false);
+    }
 }
 
 void Document::breakDependency(DocumentObject* pcObject, const bool clear) // NOLINT

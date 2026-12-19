@@ -793,10 +793,10 @@ def getSubMovingParts(obj, partsAsSolid):
         return []
 
     if _isStrictAssemblyMode():
-        # In strict mode an assembly level only moves its own direct instances.
-        # A part definition is never flattened into movable entities here.
+        # In strict mode an assembly level moves its own direct component copies.
+        # A copied plain App::Part is one rigid movable component; never flatten its entities.
         if obj.TypeId == "App::Part":
-            return []
+            return [obj]
         if obj.isDerivedFrom("Assembly::AssemblyObject"):
             return [obj]
         if obj.isDerivedFrom("Assembly::AssemblyLink"):
