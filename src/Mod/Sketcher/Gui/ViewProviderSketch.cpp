@@ -2738,8 +2738,44 @@ void ViewProviderSketch::onSelectionChanged(const Gui::SelectionChanges& msg)
             return;
         }
 
-        std::string temp;
-        if (msg.Type == Gui::SelectionChanges::ClrSelection) {
+        // Resolve the message to a sub-element name relative to the sketch. When a sketch is
+        // edited through a parent object, the selection is registered on that parent and the
+        // sub-element name carries the editSubName prefix (e.g. "Sketch.Edge1").
+        auto getSketchSubName = [this, &msg](std::string& subName) -> bool {
+            const auto* sketch = getSketchObject();
+            if (!msg.pDocName || !msg.pObjectName
+                || strcmp(msg.pDocName, sketch->getDocument()->getName()) != 0) {
+                return false;
+            }
+
+            std::string rawSubName = msg.pSubName ? msg.pSubName : "";
+            const bool isSketchObject
+                = strcmp(msg.pObjectName, sketch->getNameInDocument()) == 0;
+            const bool isEditParent
+                = !editObjName.empty() && strcmp(msg.pObjectName, editObjName.c_str()) == 0;
+            const bool hasEditPrefix = !editSubName.empty()
+                && rawSubName.size() >= editSubName.size()
+                && rawSubName.compare(0, editSubName.size(), editSubName) == 0;
+
+            if (isSketchObject) {
+                if (hasEditPrefix) {
+                    rawSubName.erase(0, editSubName.size());
+                }
+                subName = std::move(rawSubName);
+                return true;
+            }
+
+            if (isEditParent && hasEditPrefix) {
+                rawSubName.erase(0, editSubName.size());
+                subName = std::move(rawSubName);
+                return true;
+            }
+
+            return false;
+        };
+
+        if (msg.Type == Gui::SelectionChanges::ClrSelection
+            || msg.Type == Gui::SelectionChanges::SetSelection) {
             // if something selected in this object?
             if (!selection.SelPointSet.empty() || !selection.SelCurvSet.empty()
                 || !selection.SelConstraintSet.empty()) {
@@ -2752,142 +2788,123 @@ void ViewProviderSketch::onSelectionChanged(const Gui::SelectionChanges& msg)
             }
         }
         else if (msg.Type == Gui::SelectionChanges::AddSelection) {
-            // is it this object??
-            if (strcmp(msg.pDocName, getSketchObject()->getDocument()->getName()) == 0
-                && strcmp(msg.pObjectName, getSketchObject()->getNameInDocument()) == 0) {
-                if (msg.pSubName) {
-                    std::string shapetype(msg.pSubName);
-                    if (shapetype.size() > 4 && shapetype.substr(0, 4) == "Edge") {
-                        int GeoId = std::atoi(&shapetype[4]) - 1;
-                        selection.SelCurvSet.insert(GeoId);
+            std::string shapetype;
+            if (msg.pSubName && getSketchSubName(shapetype)) {
+                if (shapetype.size() > 4 && shapetype.substr(0, 4) == "Edge") {
+                    int GeoId = std::atoi(&shapetype[4]) - 1;
+                    selection.SelCurvSet.insert(GeoId);
 
-                        // Check if this is in a group.
-                        // If so we cancel this addition and select the group instead
-                        int handleId = getSketchObject()->getGroupHandleIfInGroup(GeoId);
-                        if (handleId != GeoId) {
-                            // Remove the selected edge
-                            Gui::Selection().rmvSelection(msg.pDocName, msg.pObjectName, msg.pSubName);
-                            std::string sub = "Edge" + std::to_string(handleId + 1);
-                            Gui::Selection().addSelection(msg.pDocName, msg.pObjectName, sub.c_str());
+                    // Check if this is in a group.
+                    // If so we cancel this addition and select the group instead
+                    int handleId = getSketchObject()->getGroupHandleIfInGroup(GeoId);
+                    if (handleId != GeoId) {
+                        // Remove the selected edge
+                        Gui::Selection().rmvSelection(msg.pDocName, msg.pObjectName, msg.pSubName);
+                        std::string rawSubName(msg.pSubName);
+                        std::string prefix;
+                        if (rawSubName.size() >= shapetype.size()) {
+                            prefix = rawSubName.substr(0, rawSubName.size() - shapetype.size());
                         }
+                        std::string sub = prefix + "Edge" + std::to_string(handleId + 1);
+                        Gui::Selection().addSelection(msg.pDocName, msg.pObjectName, sub.c_str());
                     }
-                    else if (shapetype.size() > 12 && shapetype.substr(0, 12) == "ExternalEdge") {
-                        int GeoId = std::atoi(&shapetype[12]) - 1;
-                        GeoId = -GeoId - 3;
-                        selection.SelCurvSet.insert(GeoId);
-                    }
-                    else if (shapetype.size() > 6 && shapetype.substr(0, 6) == "Vertex") {
-                        int VtId = std::atoi(&shapetype[6]) - 1;
-                        addSelectPoint(VtId);
-                    }
-                    else if (shapetype == "RootPoint") {
-                        addSelectPoint(Selection::RootPoint);
-                    }
-                    else if (shapetype == "H_Axis") {
-                        selection.SelCurvSet.insert(Selection::HorizontalAxis);
-                    }
-                    else if (shapetype == "V_Axis") {
-                        selection.SelCurvSet.insert(Selection::VerticalAxis);
-                    }
-                    else if (shapetype.size() > 10 && shapetype.substr(0, 10) == "Constraint") {
-                        int ConstrId =
-                            Sketcher::PropertyConstraintList::getIndexFromConstraintName(shapetype);
-                        selection.SelConstraintSet.insert(ConstrId);
-                        if (!selection.selectionBuffering) {
-                            editCoinManager->drawConstraintIcons();
-                        }
-                    }
-                    updateColor();
                 }
+                else if (shapetype.size() > 12 && shapetype.substr(0, 12) == "ExternalEdge") {
+                    int GeoId = std::atoi(&shapetype[12]) - 1;
+                    GeoId = -GeoId - 3;
+                    selection.SelCurvSet.insert(GeoId);
+                }
+                else if (shapetype.size() > 6 && shapetype.substr(0, 6) == "Vertex") {
+                    int VtId = std::atoi(&shapetype[6]) - 1;
+                    addSelectPoint(VtId);
+                }
+                else if (shapetype == "RootPoint") {
+                    addSelectPoint(Selection::RootPoint);
+                }
+                else if (shapetype == "H_Axis") {
+                    selection.SelCurvSet.insert(Selection::HorizontalAxis);
+                }
+                else if (shapetype == "V_Axis") {
+                    selection.SelCurvSet.insert(Selection::VerticalAxis);
+                }
+                else if (shapetype.size() > 10 && shapetype.substr(0, 10) == "Constraint") {
+                    int ConstrId =
+                        Sketcher::PropertyConstraintList::getIndexFromConstraintName(shapetype);
+                    selection.SelConstraintSet.insert(ConstrId);
+                    if (!selection.selectionBuffering) {
+                        editCoinManager->drawConstraintIcons();
+                    }
+                }
+                updateColor();
             }
         }
         else if (msg.Type == Gui::SelectionChanges::RmvSelection) {
             // Are there any objects selected
             if (!selection.SelPointSet.empty() || !selection.SelCurvSet.empty()
                 || !selection.SelConstraintSet.empty()) {
-                // is it this object??
-                if (strcmp(msg.pDocName, getSketchObject()->getDocument()->getName()) == 0
-                    && strcmp(msg.pObjectName, getSketchObject()->getNameInDocument()) == 0) {
-                    if (msg.pSubName) {
-                        std::string shapetype(msg.pSubName);
-                        if (shapetype.size() > 4 && shapetype.substr(0, 4) == "Edge") {
-                            int GeoId = std::atoi(&shapetype[4]) - 1;
-                            selection.SelCurvSet.erase(GeoId);
-                        }
-                        else if (shapetype.size() > 12
-                                 && shapetype.substr(0, 12) == "ExternalEdge") {
-                            int GeoId = std::atoi(&shapetype[12]) - 1;
-                            GeoId = -GeoId - 3;
-                            selection.SelCurvSet.erase(GeoId);
-                        }
-                        else if (shapetype.size() > 6 && shapetype.substr(0, 6) == "Vertex") {
-                            int VtId = std::atoi(&shapetype[6]) - 1;
-                            removeSelectPoint(VtId);
-                        }
-                        else if (shapetype == "RootPoint") {
-                            removeSelectPoint(Sketcher::GeoEnum::RtPnt);
-                        }
-                        else if (shapetype == "H_Axis") {
-                            selection.SelCurvSet.erase(Sketcher::GeoEnum::HAxis);
-                        }
-                        else if (shapetype == "V_Axis") {
-                            selection.SelCurvSet.erase(Sketcher::GeoEnum::VAxis);
-                        }
-                        else if (shapetype.size() > 10 && shapetype.substr(0, 10) == "Constraint") {
-                            int ConstrId =
-                                Sketcher::PropertyConstraintList::getIndexFromConstraintName(
-                                    shapetype);
-                            selection.SelConstraintSet.erase(ConstrId);
-                            editCoinManager->drawConstraintIcons();
-                        }
-                        updateColor();
-                    }
-                }
-            }
-        }
-        else if (msg.Type == Gui::SelectionChanges::SetSelection) {
-            // remove all items
-            // selectionView->clear();
-            // std::vector<SelectionSingleton::SelObj> objs =
-            // Gui::Selection().getSelection(Reason.pDocName); for
-            // (std::vector<SelectionSingleton::SelObj>::iterator it = objs.begin(); it !=
-            // objs.end(); ++it) {
-            //    // build name
-            //    temp = it->DocName;
-            //    temp += ".";
-            //    temp += it->FeatName;
-            //    if (it->SubName && it->SubName[0] != '\0') {
-            //        temp += ".";
-            //        temp += it->SubName;
-            //    }
-            //    new QListWidgetItem(QString::fromStdString(temp), selectionView);
-            //}
-        }
-        else if (msg.Type == Gui::SelectionChanges::SetPreselect) {
-            if (strcmp(msg.pDocName, getSketchObject()->getDocument()->getName()) == 0
-                && strcmp(msg.pObjectName, getSketchObject()->getNameInDocument()) == 0) {
-                if (msg.pSubName) {
-                    std::string shapetype(msg.pSubName);
+                std::string shapetype;
+                if (msg.pSubName && getSketchSubName(shapetype)) {
                     if (shapetype.size() > 4 && shapetype.substr(0, 4) == "Edge") {
                         int GeoId = std::atoi(&shapetype[4]) - 1;
-                        resetPreselectPoint();
-                        preselection.PreselectCurve = GeoId;
+                        selection.SelCurvSet.erase(GeoId);
                     }
                     else if (shapetype.size() > 12 && shapetype.substr(0, 12) == "ExternalEdge") {
                         int GeoId = std::atoi(&shapetype[12]) - 1;
                         GeoId = -GeoId - 3;
-                        resetPreselectPoint();
-                        preselection.PreselectCurve = GeoId;
+                        selection.SelCurvSet.erase(GeoId);
                     }
                     else if (shapetype.size() > 6 && shapetype.substr(0, 6) == "Vertex") {
-                        int PtIndex = std::atoi(&shapetype[6]) - 1;
-                        setPreselectPoint(PtIndex);
+                        int VtId = std::atoi(&shapetype[6]) - 1;
+                        removeSelectPoint(VtId);
                     }
+                    else if (shapetype == "RootPoint") {
+                        removeSelectPoint(Sketcher::GeoEnum::RtPnt);
+                    }
+                    else if (shapetype == "H_Axis") {
+                        selection.SelCurvSet.erase(Sketcher::GeoEnum::HAxis);
+                    }
+                    else if (shapetype == "V_Axis") {
+                        selection.SelCurvSet.erase(Sketcher::GeoEnum::VAxis);
+                    }
+                    else if (shapetype.size() > 10 && shapetype.substr(0, 10) == "Constraint") {
+                        int ConstrId =
+                            Sketcher::PropertyConstraintList::getIndexFromConstraintName(shapetype);
+                        selection.SelConstraintSet.erase(ConstrId);
+                        editCoinManager->drawConstraintIcons();
+                    }
+                    updateColor();
                 }
             }
         }
-        else if (msg.Type == Gui::SelectionChanges::RmvPreselect) {
+        else if (msg.Type == Gui::SelectionChanges::SetPreselect) {
+            std::string shapetype;
+            if (msg.pSubName && getSketchSubName(shapetype)) {
+                if (shapetype.size() > 4 && shapetype.substr(0, 4) == "Edge") {
+                    int GeoId = std::atoi(&shapetype[4]) - 1;
+                    resetPreselectPoint();
+                    preselection.PreselectCurve = GeoId;
+                }
+                else if (shapetype.size() > 12 && shapetype.substr(0, 12) == "ExternalEdge") {
+                    int GeoId = std::atoi(&shapetype[12]) - 1;
+                    GeoId = -GeoId - 3;
+                    resetPreselectPoint();
+                    preselection.PreselectCurve = GeoId;
+                }
+                else if (shapetype.size() > 6 && shapetype.substr(0, 6) == "Vertex") {
+                    int PtIndex = std::atoi(&shapetype[6]) - 1;
+                    setPreselectPoint(PtIndex);
+                }
+            }
+        }
+        else if (msg.Type == Gui::SelectionChanges::RmvPreselect
+                 || msg.Type == Gui::SelectionChanges::RmvPreselectSignal) {
+            const bool hadPreselection = preselection.isPreselectPointValid()
+                || preselection.isPreselectCurveValid() || preselection.isCrossPreselected()
+                || !preselection.PreselectConstraintSet.empty();
             resetPreselectPoint();
+            if (hadPreselection) {
+                updateColor();
+            }
         }
     }
 }
