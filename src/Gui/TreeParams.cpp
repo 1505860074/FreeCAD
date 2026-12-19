@@ -83,6 +83,7 @@ public:
     long ColumnSize3;
     bool TreeToolTipIcon;
     bool VisibilityIcon;
+    bool AutoRevealSelectedSubElement;
 
     // Auto generated code (Tools/params_utils.py:245)
     TreeParamsP()
@@ -170,6 +171,9 @@ public:
         funcs["TreeToolTipIcon"] = &TreeParamsP::updateTreeToolTipIcon;
         VisibilityIcon = handle->GetBool("VisibilityIcon", true);
         funcs["VisibilityIcon"] = &TreeParamsP::updateVisibilityIcon;
+        AutoRevealSelectedSubElement = handle->GetBool("AutoRevealSelectedSubElement", true);
+        funcs["AutoRevealSelectedSubElement"]
+            = &TreeParamsP::updateAutoRevealSelectedSubElement;
     }
 
     // Auto generated code (Tools/params_utils.py:263)
@@ -464,6 +468,12 @@ public:
             self->VisibilityIcon = v;
             TreeParams::onVisibilityIconChanged();
         }
+    }
+    // Auto generated code (Tools/params_utils.py:288)
+    static void updateAutoRevealSelectedSubElement(TreeParamsP* self)
+    {
+        self->AutoRevealSelectedSubElement
+            = self->handle->GetBool("AutoRevealSelectedSubElement", true);
     }
 };
 
@@ -1732,6 +1742,43 @@ void TreeParams::setVisibilityIcon(const bool& v)
 void TreeParams::removeVisibilityIcon()
 {
     instance()->handle->RemoveBool("VisibilityIcon");
+}
+
+// Auto generated code (Tools/params_utils.py:350)
+const char* TreeParams::docAutoRevealSelectedSubElement()
+{
+    return QT_TRANSLATE_NOOP(
+        "TreeParams",
+        "Automatically expands the tree to the object and sets it as the active entity when a "
+        "face, edge or vertex is selected in a 3D view. Restores the previous expansion state "
+        "when the selection is cleared."
+    );
+}
+
+// Auto generated code (Tools/params_utils.py:358)
+const bool& TreeParams::getAutoRevealSelectedSubElement()
+{
+    return instance()->AutoRevealSelectedSubElement;
+}
+
+// Auto generated code (Tools/params_utils.py:366)
+const bool& TreeParams::defaultAutoRevealSelectedSubElement()
+{
+    const static bool def = true;
+    return def;
+}
+
+// Auto generated code (Tools/params_utils.py:375)
+void TreeParams::setAutoRevealSelectedSubElement(const bool& v)
+{
+    instance()->handle->SetBool("AutoRevealSelectedSubElement", v);
+    instance()->AutoRevealSelectedSubElement = v;
+}
+
+// Auto generated code (Tools/params_utils.py:384)
+void TreeParams::removeAutoRevealSelectedSubElement()
+{
+    instance()->handle->RemoveBool("AutoRevealSelectedSubElement");
 }
 //[[[end]]]
 

@@ -495,6 +495,20 @@ public:
     static const char* docVisibilityIcon();
     static void onVisibilityIconChanged();
     //@}
+
+    // Auto generated code (Tools/params_utils.py:138)
+    //@{
+    /// Accessor for parameter AutoRevealSelectedSubElement
+    ///
+    /// Automatically expands the tree to the object and sets it as the active entity when a face,
+    /// edge or vertex is selected in a 3D view. Restores the previous expansion state when the
+    /// selection is cleared.
+    static const bool& getAutoRevealSelectedSubElement();
+    static const bool& defaultAutoRevealSelectedSubElement();
+    static void removeAutoRevealSelectedSubElement();
+    static void setAutoRevealSelectedSubElement(const bool& v);
+    static const char* docAutoRevealSelectedSubElement();
+    //@}
     //[[[end]]]
 
     static void refreshTreeViews();

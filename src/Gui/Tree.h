@@ -24,6 +24,8 @@
 #pragma once
 
 #include <unordered_map>
+#include <utility>
+#include <vector>
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QStyledItemDelegate>
@@ -200,6 +202,47 @@ protected:
 
 private:
     void _updateStatus(bool delay = true);
+
+    /// State of an active auto-reveal session started by selecting a face/edge/vertex in a 3D
+    /// view. The tree expands to the selected object, sets its owning entity active and restores
+    /// the previous expansion state when the selection is cleared.
+    struct RevealSession
+    {
+        bool active = false;
+        Gui::Document* doc = nullptr;
+        App::DocumentObject* obj = nullptr;
+        DocumentItem* docItem = nullptr;
+        DocumentObjectItem* target = nullptr;
+        std::vector<std::pair<DocumentObjectItem*, bool>> baseline;
+        std::vector<std::pair<DocumentObjectItem*, bool>> manualOverrides;
+        bool updating = false;
+    };
+    RevealSession reveal;
+    bool pendingViewportPick = false;
+
+    bool findRevealTarget(
+        const std::vector<SelectionSingleton::SelObj>& sels,
+        Gui::Document*& doc,
+        App::DocumentObject*& obj,
+        std::string& subname
+    ) const;
+    bool isRevealVisible(const DocumentObjectItem* item) const;
+    bool isRevealTrackedItem(const DocumentObjectItem* item) const;
+    void updateSelectionReveal(
+        bool candidate,
+        Gui::Document* doc,
+        App::DocumentObject* obj,
+        const std::string& subname
+    );
+    bool startRevealSession(
+        Gui::Document* doc,
+        App::DocumentObject* obj,
+        const std::string& subname
+    );
+    void restoreRevealSession();
+    void clearRevealSession();
+    void recordRevealManualState(DocumentObjectItem* item);
+    void setActiveEntityForObject(DocumentItem* docItem, DocumentObjectItem* target);
 
     // Helpers for the two-stage "Select All" feature
     void selectGroupItems(const QTreeWidgetItem* group, bool recursive);

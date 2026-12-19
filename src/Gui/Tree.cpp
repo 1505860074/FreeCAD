@@ -56,9 +56,11 @@
 #include <App/SuppressibleExtension.h>
 
 #include "Tree.h"
+#include "ActiveObjectList.h"
 #include "BitmapFactory.h"
 #include "Command.h"
 #include "Document.h"
+#include "MDIView.h"
 #include "ExpressionCompleter.h"
 #include "Macro.h"
 #include "MainWindow.h"
@@ -755,6 +757,7 @@ TreeWidget::TreeWidget(const char* name, QWidget* parent)
 
 TreeWidget::~TreeWidget()
 {
+    clearRevealSession();
     connectNewDocument.disconnect();
     connectDelDocument.disconnect();
     connectRenDocument.disconnect();
@@ -3796,7 +3799,9 @@ void TreeWidget::onItemCollapsed(QTreeWidgetItem* item)
 {
     // object item collapsed
     if (item && item->type() == TreeWidget::ObjectType) {
-        static_cast<DocumentObjectItem*>(item)->setExpandedStatus(false);
+        auto objItem = static_cast<DocumentObjectItem*>(item);
+        objItem->setExpandedStatus(false);
+        recordRevealManualState(objItem);
     }
 }
 
@@ -3807,6 +3812,7 @@ void TreeWidget::onItemExpanded(QTreeWidgetItem* item)
         auto objItem = static_cast<DocumentObjectItem*>(item);
         objItem->setExpandedStatus(true);
         objItem->getOwnerDocument()->populateItem(objItem, false, false);
+        recordRevealManualState(objItem);
     }
 }
 
@@ -4169,10 +4175,370 @@ void TreeWidget::onItemChanged(QTreeWidgetItem* item, int column)
     }
 }
 
+namespace
+{
+/// A non-empty subname denotes a sub-element selection (face/edge/vertex) when it does not end
+/// with a dot; sub-object names end with a dot.
+bool hasSubElementName(const char* subname)
+{
+    if (!subname || !*subname) {
+        return false;
+    }
+    const size_t len = strlen(subname);
+    return subname[len - 1] != '.';
+}
+}  // namespace
+
+bool TreeWidget::findRevealTarget(
+    const std::vector<SelectionSingleton::SelObj>& sels,
+    Gui::Document*& doc,
+    App::DocumentObject*& obj,
+    std::string& subname
+) const
+{
+    doc = nullptr;
+    obj = nullptr;
+    subname.clear();
+
+    if (sels.empty() || sels.size() > 50) {
+        return false;
+    }
+
+    App::DocumentObject* target = nullptr;
+    App::Document* targetAppDoc = nullptr;
+    std::string targetSub;
+    for (const auto& sel : sels) {
+        auto* pObj = sel.pObject;
+        if (!pObj || !sel.pDoc || !pObj->isAttachedToDocument()) {
+            return false;
+        }
+        if (!hasSubElementName(sel.SubName)) {
+            return false;
+        }
+        if (!target) {
+            target = pObj;
+            targetAppDoc = sel.pDoc;
+            targetSub = sel.SubName ? sel.SubName : "";
+        }
+        else if (pObj != target || sel.pDoc != targetAppDoc) {
+            // Only reveal a selection that belongs to a single object.
+            return false;
+        }
+    }
+
+    if (!target || !targetAppDoc) {
+        return false;
+    }
+    if (targetAppDoc->testStatus(App::Document::Restoring)
+        || targetAppDoc->testStatus(App::Document::Importing)) {
+        return false;
+    }
+
+    Gui::Document* guiDoc = Application::Instance->getDocument(targetAppDoc);
+    if (!guiDoc || DocumentMap.find(guiDoc) == DocumentMap.end()) {
+        return false;
+    }
+
+    doc = guiDoc;
+    obj = target;
+    subname = targetSub;
+    return true;
+}
+
+bool TreeWidget::isRevealVisible(const DocumentObjectItem* item) const
+{
+    if (!item) {
+        return false;
+    }
+    for (const QTreeWidgetItem* p = item; p; p = p->parent()) {
+        if (p->isHidden()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool TreeWidget::isRevealTrackedItem(const DocumentObjectItem* item) const
+{
+    if (!reveal.active || !item) {
+        return false;
+    }
+    if (reveal.target == item) {
+        return true;
+    }
+    for (const auto& entry : reveal.baseline) {
+        if (entry.first == item) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void TreeWidget::updateSelectionReveal(
+    bool candidate,
+    Gui::Document* doc,
+    App::DocumentObject* obj,
+    const std::string& subname
+)
+{
+    if (!TreeParams::getAutoRevealSelectedSubElement()) {
+        if (reveal.active) {
+            restoreRevealSession();
+        }
+        pendingViewportPick = false;
+        return;
+    }
+
+    if (updateBlocked) {
+        pendingViewportPick = false;
+        return;
+    }
+
+    const bool fromViewport = pendingViewportPick;
+    pendingViewportPick = false;
+
+    if (!candidate || !doc || !obj) {
+        if (reveal.active) {
+            restoreRevealSession();
+        }
+        return;
+    }
+
+    if (reveal.active) {
+        if (reveal.doc == doc && reveal.obj == obj) {
+            return;
+        }
+        restoreRevealSession();
+    }
+
+    // Only 3D viewport picks start a new reveal session; selections made in the tree or from
+    // scripts still restore a previous session above, but do not trigger a new expansion.
+    if (!fromViewport) {
+        return;
+    }
+
+    startRevealSession(doc, obj, subname);
+}
+
+bool TreeWidget::startRevealSession(
+    Gui::Document* doc,
+    App::DocumentObject* obj,
+    const std::string& subname
+)
+{
+    Q_UNUSED(subname);
+    if (!doc || !obj || !obj->isAttachedToDocument()) {
+        return false;
+    }
+    auto itDoc = DocumentMap.find(doc);
+    if (itDoc == DocumentMap.end() || !itDoc->second) {
+        return false;
+    }
+    DocumentItem* docItem = itDoc->second;
+    auto itObj = docItem->ObjectMap.find(obj);
+    if (itObj == docItem->ObjectMap.end() || !itObj->second) {
+        return false;
+    }
+
+    auto& data = *itObj->second;
+    DocumentObjectItem* target = nullptr;
+    if (data.rootItem && isRevealVisible(data.rootItem)) {
+        target = data.rootItem;
+    }
+    if (!target) {
+        for (auto* item : data.items) {
+            if (item && isRevealVisible(item)) {
+                target = item;
+                break;
+            }
+        }
+    }
+    if (!target) {
+        // Hidden object (or only present in hidden tree branches): don't reveal it.
+        return false;
+    }
+
+    // Target first, then its ObjectType ancestors up to the document item.
+    std::vector<DocumentObjectItem*> chain;
+    for (QTreeWidgetItem* item = target; item; item = item->parent()) {
+        if (item->type() != TreeWidget::ObjectType) {
+            break;
+        }
+        chain.push_back(static_cast<DocumentObjectItem*>(item));
+    }
+    if (chain.empty()) {
+        return false;
+    }
+
+    // Follow the same policy as showItem(force=false): never expand a NoAutoExpand ancestor.
+    for (size_t i = 1; i < chain.size(); ++i) {
+        auto* vp = chain[i]->object();
+        auto* ancestorObj = vp ? vp->getObject() : nullptr;
+        if (ancestorObj && ancestorObj->testStatus(App::NoAutoExpand)) {
+            return false;
+        }
+    }
+
+    if (reveal.active) {
+        restoreRevealSession();
+    }
+    reveal = RevealSession();
+    reveal.active = true;
+    reveal.doc = doc;
+    reveal.obj = obj;
+    reveal.docItem = docItem;
+    reveal.target = target;
+    reveal.baseline.reserve(chain.size());
+    for (auto* item : chain) {
+        reveal.baseline.emplace_back(item, item->isExpanded());
+    }
+
+    reveal.updating = true;
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+        if (*it == target) {
+            continue;
+        }
+        if (!(*it)->isExpanded()) {
+            (*it)->setExpanded(true);
+        }
+    }
+    scrollToItem(target);
+    setActiveEntityForObject(docItem, target);
+    reveal.updating = false;
+    return true;
+}
+
+void TreeWidget::restoreRevealSession()
+{
+    if (!reveal.active) {
+        return;
+    }
+    reveal.updating = true;
+    for (auto it = reveal.baseline.rbegin(); it != reveal.baseline.rend(); ++it) {
+        DocumentObjectItem* item = it->first;
+        if (!item) {
+            continue;
+        }
+        bool desired = it->second;
+        for (const auto& overrideEntry : reveal.manualOverrides) {
+            if (overrideEntry.first == item) {
+                desired = overrideEntry.second;
+                break;
+            }
+        }
+        if (item->isExpanded() != desired) {
+            item->setExpanded(desired);
+        }
+    }
+    reveal = RevealSession();
+}
+
+void TreeWidget::clearRevealSession()
+{
+    reveal = RevealSession();
+}
+
+void TreeWidget::recordRevealManualState(DocumentObjectItem* item)
+{
+    if (!reveal.active || reveal.updating || !item) {
+        return;
+    }
+    for (const auto& entry : reveal.baseline) {
+        if (entry.first != item) {
+            continue;
+        }
+        const bool expanded = item->isExpanded();
+        for (auto& overrideEntry : reveal.manualOverrides) {
+            if (overrideEntry.first == item) {
+                overrideEntry.second = expanded;
+                return;
+            }
+        }
+        reveal.manualOverrides.emplace_back(item, expanded);
+        return;
+    }
+}
+
+void TreeWidget::setActiveEntityForObject(DocumentItem* docItem, DocumentObjectItem* target)
+{
+    if (!docItem || !target) {
+        return;
+    }
+
+    const Base::Type bodyType = Base::Type::fromName("PartDesign::Body");
+    const Base::Type assemblyType = Base::Type::fromName("Assembly::AssemblyObject");
+    const Base::Type partType = Base::Type::fromName("App::Part");
+    auto matchesType = [](App::DocumentObject* o, const Base::Type& type) {
+        return o && !type.isBad() && o->isDerivedFrom(type);
+    };
+
+    App::DocumentObject* body = nullptr;
+    App::DocumentObject* part = nullptr;
+    App::DocumentObject* assembly = nullptr;
+    for (QTreeWidgetItem* item = target; item; item = item->parent()) {
+        if (item->type() != TreeWidget::ObjectType) {
+            break;
+        }
+        auto* objItem = static_cast<DocumentObjectItem*>(item);
+        auto* vp = objItem->object();
+        auto* obj = vp ? vp->getObject() : nullptr;
+        if (!obj || !obj->isAttachedToDocument()) {
+            continue;
+        }
+        if (!body && matchesType(obj, bodyType)) {
+            body = obj;
+        }
+        else if (!assembly && matchesType(obj, assemblyType)) {
+            assembly = obj;
+        }
+        else if (!part && matchesType(obj, partType)) {
+            part = obj;
+        }
+    }
+    if (!body && !part && !assembly) {
+        return;
+    }
+
+    Gui::Document* doc = docItem->document();
+    if (!doc) {
+        return;
+    }
+    Gui::MDIView* view = doc->getActiveView();
+    if (!view || !view->isDerivedFrom(View3DInventor::getClassTypeId())) {
+        const auto views = doc->getMDIViewsOfType(View3DInventor::getClassTypeId());
+        view = views.empty() ? nullptr : views.front();
+    }
+    if (!view) {
+        return;
+    }
+
+    // Call the view API directly (no command/undo transaction, no workbench switch) to avoid the
+    // cost and side effects of assureWorkbench().
+    if (assembly) {
+        view->setActiveObject(assembly, ASSEMBLYKEY);
+    }
+    if (part) {
+        view->setActiveObject(part, PARTKEY);
+    }
+    if (body) {
+        view->setActiveObject(body, PDBODYKEY);
+    }
+}
+
 void TreeWidget::onSelectTimer()
 {
-
     _updateStatus(false);
+
+    const bool autoReveal = TreeParams::getAutoRevealSelectedSubElement();
+    std::vector<SelectionSingleton::SelObj> sels;
+    Gui::Document* revealDoc = nullptr;
+    App::DocumentObject* revealObj = nullptr;
+    std::string revealSub;
+    bool revealCandidate = false;
+    if (autoReveal) {
+        sels = Selection().getSelection("*", ResolveMode::NoResolve);
+        revealCandidate = findRevealTarget(sels, revealDoc, revealObj, revealSub);
+    }
 
     bool syncSelect = TreeParams::getSyncSelection();
     bool locked = this->blockSelection(true);
@@ -4180,7 +4546,10 @@ void TreeWidget::onSelectTimer()
         for (auto& v : DocumentMap) {
             v.second->setSelected(false);
             currentDocItem = v.second;
-            v.second->selectItems(syncSelect ? DocumentItem::SR_EXPAND : DocumentItem::SR_SELECT);
+            // When the auto-reveal feature owns the expansion, avoid letting the legacy
+            // SyncSelection auto-expand before the reveal baseline has been recorded.
+            bool expand = syncSelect && !revealCandidate;
+            v.second->selectItems(expand ? DocumentItem::SR_EXPAND : DocumentItem::SR_SELECT);
             currentDocItem = nullptr;
         }
     }
@@ -4190,6 +4559,14 @@ void TreeWidget::onSelectTimer()
         }
     }
     this->blockSelection(locked);
+
+    if (autoReveal || reveal.active) {
+        updateSelectionReveal(revealCandidate, revealDoc, revealObj, revealSub);
+    }
+    else {
+        pendingViewportPick = false;
+    }
+
     selectTimer->stop();
     return;
 }
@@ -4202,20 +4579,29 @@ void TreeWidget::onSelectionChanged(const SelectionChanges& msg)
         return;
     }
 
+    bool startTimer = false;
     switch (msg.Type) {
         case SelectionChanges::AddSelection:
-        case SelectionChanges::RmvSelection:
         case SelectionChanges::SetSelection:
-        case SelectionChanges::ClrSelection: {
-            int timeout = TreeParams::getSelectionTimeout();
-            if (timeout <= 0) {
-                timeout = 1;
-            }
-            selectTimer->start(timeout);
+            // hasPickedPoint is true only for real 3D viewport picks (not tree clicks or
+            // programmatic selections).
+            pendingViewportPick = msg.hasPickedPoint
+                && msg.SubType != SelectionChanges::MsgSource::TreeView;
+            startTimer = true;
             break;
-        }
+        case SelectionChanges::RmvSelection:
+        case SelectionChanges::ClrSelection:
+            startTimer = true;
+            break;
         default:
             break;
+    }
+    if (startTimer) {
+        int timeout = TreeParams::getSelectionTimeout();
+        if (timeout <= 0) {
+            timeout = 1;
+        }
+        selectTimer->start(timeout);
     }
 }
 
@@ -4599,6 +4985,9 @@ ViewProviderDocumentObject* DocumentItem::getViewProvider(App::DocumentObject* o
 
 void TreeWidget::slotDeleteDocument(const Gui::Document& Doc)
 {
+    if (reveal.active && reveal.doc == &Doc) {
+        clearRevealSession();
+    }
     NewObjects.erase(Doc.getDocument()->getName());
     auto it = DocumentMap.find(&Doc);
     if (it != DocumentMap.end()) {
@@ -4640,6 +5029,28 @@ void TreeWidget::_slotDeleteObject(const Gui::ViewProviderDocumentObject& view, 
     if (itEntry->second.empty()) {
         ObjectTable.erase(itEntry);
         return;
+    }
+
+    if (reveal.active) {
+        bool tracked = view.getObject() == reveal.obj;
+        if (!tracked) {
+            for (const auto& data : itEntry->second) {
+                for (auto* item : data->items) {
+                    if (isRevealTrackedItem(item)) {
+                        tracked = true;
+                        break;
+                    }
+                }
+                if (tracked) {
+                    break;
+                }
+            }
+        }
+        if (tracked) {
+            // The selected object or one of the tracked tree items is being deleted: drop the
+            // session before the item pointers become dangling.
+            clearRevealSession();
+        }
     }
 
     TREE_LOG("delete object " << obj->getFullName());

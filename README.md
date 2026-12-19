@@ -213,6 +213,7 @@ python tools/lite/windows/apply_profile.py
 - **profile（`tools/lite/windows/apply_profile.py`）**：写入 Windows `%APPDATA%\FreeCAD\v27-1\user.cfg`（写前备份）——`Mod/Part` 的 `MeshDeviation=0.5`、`MeshAngularDeflection=30`（只放宽屏幕显示，不影响导出）；`View.EnablePreselection=False`；`TreeView` 关闭 `SyncSelection/SyncView/PreSelection/RecomputeOnDrop/TreeActiveAutoExpand`；`Mod/Sketcher` 关闭 `AutoRecompute`；`General` 默认工作台 `PartDesignWorkbench`；`LiteTools` 的 `AutoCollapseLargeDocs=True`、`LargeDocThreshold=1000`、`FreezeLargeDocRecompute=True`。实测仅关预选 36–38 s → 约 9.5 s，仅放宽网格 → 约 19.6 s。
 - **LiteTools 模块**（`make_lite_install.py --profile` 会复制到 `<dst>\Mod\LiteTools`）：GUI 启动后轮询，文档 ≥1000 对象且稳定时自动冻结重算并折叠模型树，改善打开后交互卡顿。
 - **延迟预选（源码 `src/Gui/Selection/SoFCUnifiedSelection.cpp`）**：文档处于 `Restoring`/`Importing` 状态时跳过鼠标移动的预选拾取与高亮，恢复完成后下一次鼠标移动自动恢复悬停预选，因此即使保留 `EnablePreselection` 也不会在加载大文档时被反复拾取拖慢。
+- **三维子元素选择自动定位模型树（源码 `src/Gui/Tree.cpp`，开关 `TreeView/AutoRevealSelectedSubElement=True`）**：在三维视图选中一个面/边/顶点时，模型树展开到所属对象行并滚动定位，同时把所属 PartDesign Body / `App::Part` / Assembly 容器设为活动实体（直接调用视图 `setActiveObject`，不自动切换工作台）；取消选择时恢复选择前的展开状态，选择期间手动展开/折叠的分支保持手动结果。只处理单对象的子元素选择（选择数 ≤ 50），在现有 100 ms 选择定时器内完成，不影响文档加载与预选；隐藏对象、`NoAutoExpand` 分支以及 `Restoring`/`Importing` 期间会跳过。
 
 ## 现有构建/打包脚本
 

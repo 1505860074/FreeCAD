@@ -138,6 +138,11 @@ Params = [
         title="Show visibility icon",
         doc="Displays an eye icon in front of the tree view items, showing the items visibility status. When clicked the visibility is toggled",
     ),
+    ParamBool(
+        "AutoRevealSelectedSubElement",
+        True,
+        doc="Automatically expands the tree to the object and sets it as the active entity when a face, edge or vertex is selected in a 3D view. Restores the previous expansion state when the selection is cleared.",
+    ),
 ]
 
 

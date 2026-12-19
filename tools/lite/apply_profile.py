@@ -207,6 +207,7 @@ def apply_config(cfg_path, args):
     set_bool(treeview, "PreSelection", False)
     set_bool(treeview, "RecomputeOnDrop", False)
     set_bool(treeview, "TreeActiveAutoExpand", False)
+    set_bool(treeview, "AutoRevealSelectedSubElement", True)
 
     view = ensure_group(prefs, "View")
     set_bool(view, "EnablePreselection", False)

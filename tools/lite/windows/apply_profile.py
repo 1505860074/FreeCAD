@@ -11,7 +11,9 @@ Settings written (idempotent; a timestamped backup is created first):
   * Mod/Part: display tessellation MeshDeviation=0.5, MeshAngularDeflection=30
     (screen display only, exports/geometry are not affected)
   * Mod/Sketcher: AutoRecompute=False
-  * TreeView: SyncSelection/SyncView/PreSelection/RecomputeOnDrop/TreeActiveAutoExpand=False
+  * TreeView: SyncSelection/SyncView/PreSelection/RecomputeOnDrop/TreeActiveAutoExpand=False,
+    AutoRevealSelectedSubElement=True (reveal object row + set active entity on 3D sub-element
+    selection, restore tree state on deselect)
   * View: EnablePreselection=False (hover preselection disabled; large load-time win)
   * LiteTools: AutoCollapseLargeDocs=True, LargeDocThreshold=1000, FreezeLargeDocRecompute=True
 
@@ -112,6 +114,7 @@ def apply_config(cfg_path, backup=True):
     for key in ("SyncSelection", "SyncView", "PreSelection",
                 "RecomputeOnDrop", "TreeActiveAutoExpand"):
         set_bool(treeview, key, False)
+    set_bool(treeview, "AutoRevealSelectedSubElement", True)
 
     view = ensure_group(prefs, "View")
     set_bool(view, "EnablePreselection", False)
