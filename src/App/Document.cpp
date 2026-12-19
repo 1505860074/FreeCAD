@@ -34,6 +34,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <optional>
 
 #include <boost/algorithm/string.hpp>
@@ -106,6 +107,45 @@ namespace fs = std::filesystem;
 
 namespace
 {
+std::function<void(const std::string&, std::size_t, std::size_t)> gSaveProgressCallback;
+
+void reportSaveProgress(const char* stage, std::size_t done = 0, std::size_t total = 0)
+{
+    if (gSaveProgressCallback) {
+        gSaveProgressCallback(stage, done, total);
+    }
+}
+
+bool sameProjectPath(const std::string& left, const std::string& right)
+{
+    if (left == right) {
+        return true;
+    }
+#ifdef FC_OS_WIN32
+    return QString::fromUtf8(left.c_str())
+               .compare(QString::fromUtf8(right.c_str()), Qt::CaseInsensitive)
+        == 0;
+#else
+    return false;
+#endif
+}
+
+std::string canonicalRestorePath(const char* filename)
+{
+    try {
+#ifdef FC_OS_WIN32
+        QString utf8Name = QString::fromUtf8(filename);
+        auto realpath = fs::weakly_canonical(fs::absolute(fs::path(utf8Name.toStdWString())));
+        return QString::fromStdWString(realpath.native()).toStdString();
+#else
+        auto realpath = fs::weakly_canonical(fs::absolute(fs::path(filename)));
+        return realpath.native();
+#endif
+    }
+    catch (const std::exception&) {
+        return std::string(filename);
+    }
+}
 
 bool transactionStateBlocksRecoveryWrite(const DocumentP& documentPrivate)
 {
@@ -1915,7 +1955,17 @@ bool Document::canWriteRecoverySnapshot() const
 {
     return !testStatus(Document::PartialDoc) && !testStatus(Document::TempDoc)
         && !testStatus(Document::Recomputing) && !transactionStateBlocksRecoveryWrite(*d)
-        && !isPerformingTransaction();
+        && !isPerformingTransaction() && !d->savingToFile;
+}
+
+void Document::setSaveProgressCallback(SaveProgressCallback callback)
+{
+    gSaveProgressCallback = std::move(callback);
+}
+
+bool Document::isSavingToFile() const
+{
+    return d->savingToFile;
 }
 
 // Save the document under the name it has been opened
@@ -1952,6 +2002,7 @@ bool Document::save()
 
         bool result = saveToFile(FileName.getValue());
         if (result) {
+            d->restoreProjectPath = canonicalRestorePath(FileName.getValue());
             d->programVersion = Application::Config()["BuildVersionMajor"] + "."
                 + Application::Config()["BuildVersionMinor"] + "R"
                 + Application::Config()["BuildRevision"];
@@ -1964,7 +2015,25 @@ bool Document::save()
 
 bool Document::saveToFile(const char* filename) const
 {
+    struct SavingGuard
+    {
+        bool& flag;
+        explicit SavingGuard(bool& f)
+            : flag(f)
+        {
+            if (flag) {
+                throw Base::RuntimeError("A save operation is already in progress");
+            }
+            flag = true;
+        }
+        ~SavingGuard()
+        {
+            flag = false;
+        }
+    } savingGuard(d->savingToFile);
+
     signalStartSave(*this, filename);
+    reportSaveProgress("准备保存");
 
     auto hGrp = GetApplication().GetParameterGroupByPath(
         "User parameter:BaseApp/Preferences/Document");
@@ -2023,6 +2092,27 @@ bool Document::saveToFile(const char* filename) const
         fn += uuid;
     }
 
+    struct TempSaveFileGuard
+    {
+        std::string path;
+        bool keep {false};
+        ~TempSaveFileGuard()
+        {
+            if (!keep && !path.empty()) {
+                try {
+                    Base::FileInfo(path).deleteFile();
+                }
+                catch (...) {
+                }
+            }
+        }
+    };
+    TempSaveFileGuard tempGuard;
+    tempGuard.path = policy ? fn : std::string();
+    std::vector<Base::Writer::PostSaveCallback> postSaveCallbacks;
+
+    const bool canReuseExisting = policy && !d->restoreProjectPath.empty()
+        && sameProjectPath(nativePath, d->restoreProjectPath) && Base::FileInfo(nativePath).exists();
 
     // open extra scope to close ZipWriter properly
     {
@@ -2041,7 +2131,16 @@ bool Document::saveToFile(const char* filename) const
         if (hGrp->GetBool("SaveBinaryBrep", false)) {
             writer.setMode("BinaryBrep");
         }
+        if (canReuseExisting) {
+            writer.setReuseArchive(nativePath);
+        }
+        writer.setFileProgressCallback([](std::size_t done,
+                                          std::size_t total,
+                                          const std::string&) {
+            reportSaveProgress("写入数据文件", done, total);
+        });
 
+        reportSaveProgress("生成模型数据");
         writer.Stream() << "<?xml version='1.0' encoding='utf-8'?>" << '\n'
                         << "<!--" << '\n'
                         << " FreeCAD Document, see https://www.freecad.org for more information..."
@@ -2050,9 +2149,11 @@ bool Document::saveToFile(const char* filename) const
         Document::Save(writer);
 
         // Special handling for Gui document.
+        reportSaveProgress("生成界面数据");
         signalSaveDocument(writer);
 
         // write additional files
+        reportSaveProgress("写入数据文件");
         writer.writeFiles();
         if (writer.hasErrors()) {
             // retrieve Writer error strings
@@ -2062,10 +2163,17 @@ bool Document::saveToFile(const char* filename) const
             throw Base::FileException(message.str().c_str(), tmp);
         }
 
+        postSaveCallbacks = writer.takePostSaveCallbacks();
         GetApplication().signalSaveDocument(*this);
     }
 
+    // The complete temporary archive exists now. Keep it if finalizing (backup/rename) fails.
     if (policy) {
+        tempGuard.keep = true;
+    }
+
+    if (policy) {
+        reportSaveProgress("更新备份文件");
         // if saving the project data succeeded rename to the actual file name
         int count_bak = static_cast<int>(GetApplication()
                             .GetParameterGroupByPath("User parameter:BaseApp/Preferences/Document")
@@ -2098,6 +2206,10 @@ bool Document::saveToFile(const char* filename) const
         backupPolicy.apply(fn, nativePath);
     }
 
+    for (auto& callback : postSaveCallbacks) {
+        callback();
+    }
+    reportSaveProgress("保存完成");
     signalFinishSave(*this, filename);
 
     return true;
@@ -2174,6 +2286,7 @@ void Document::restore(const char* filename,
     if (!filename) {
         filename = FileName.getValue();
     }
+    d->restoreProjectPath = canonicalRestorePath(filename);
     Base::FileInfo fi(filename);
     Base::ifstream file(fi, std::ios::in | std::ios::binary);
     std::streambuf* buf = file.rdbuf();

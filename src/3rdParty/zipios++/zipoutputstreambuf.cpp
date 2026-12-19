@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <vector>
 #include <ctime>
+#include <limits>
 #include "meta-iostreams.h"
 
 #include <zlib.h>
@@ -78,6 +79,46 @@ void ZipOutputStreambuf::putNextEntry( const ZipCDirEntry &entry ) {
   os << static_cast< ZipLocalEntry >( ent ) ;
 
   _open_entry = true ;
+}
+
+
+void ZipOutputStreambuf::putNextRawEntry( const ZipCDirEntry &entry, std::istream &data, uint32 compressedSize ) {
+  if ( _open_entry )
+    closeEntry() ;
+
+  if ( ! _open )
+    return ;
+
+  _entries.push_back( entry ) ;
+  ZipCDirEntry &ent = _entries.back() ;
+
+  ostream os( _outbuf ) ;
+  const std::streamoff offset = static_cast< std::streamoff >( os.tellp() ) ;
+  if ( offset < 0 || offset > static_cast< std::streamoff >( std::numeric_limits< uint32 >::max() ) )
+    throw FCollException( "Zip archive exceeds 32-bit offset limit" ) ;
+
+  ent.setLocalHeaderOffset( static_cast< uint32 >( offset ) ) ;
+  os << static_cast< ZipLocalEntry >( ent ) ;
+
+  char buffer[ 64 * 1024 ] ;
+  uint32 remaining = compressedSize ;
+  while ( remaining > 0 ) {
+    const uint32 chunk = std::min< uint32 >( remaining, sizeof( buffer ) ) ;
+    data.read( buffer, static_cast< std::streamsize >( chunk ) ) ;
+    const std::streamsize got = data.gcount() ;
+    if ( got <= 0 ) {
+      _open_entry = false ;
+      throw FCollException( "Unexpected end of reused zip entry data" ) ;
+    }
+    os.write( buffer, got ) ;
+    if ( ! os.good() ) {
+      _open_entry = false ;
+      throw FCollException( "Failed to write reused zip entry data" ) ;
+    }
+    remaining -= static_cast< uint32 >( got ) ;
+  }
+
+  _open_entry = false ;
 }
 
 

@@ -10,7 +10,7 @@
   - 去掉 `FREECAD_COPY_LIBPACK_BIN_TO_BUILD=ON` 拷进来的 LibPack 工具链（LLVM/Clang、lldb、qmake/moc/uic、gmsh、swig、VTK、MED/Netgen 等）
   - site-packages 只保留 Lite 模块用到的包（numpy、Pillow、PyYAML、shiboken6，PySide6 只留 15 个 Qt 模块）
   - `--profile`：安装后把 `tools/lite/Mod/LiteTools` 复制到 `<dst>/Mod/LiteTools` 并应用 Lite 用户配置
-- `apply_profile.py`：Windows 版 Lite profile（对应 Linux 的 `tools/lite/apply_profile.py`），写入 `%APPDATA%\FreeCAD\v27-1\user.cfg`（写前备份）：默认工作台 PartDesign、`Mod/Part` 显示精度 `MeshDeviation=0.5` / `MeshAngularDeflection=30`、`View` 关闭 `EnablePreselection`、`TreeView` 关闭同步选择/同步视图/树预选/自动展开并开启 `AutoRevealSelectedSubElement`、`Mod/Sketcher` 关闭 `AutoRecompute`、`LiteTools` 大文档阈值/冻结/折叠开关
+- `apply_profile.py`：Windows 版 Lite profile（对应 Linux 的 `tools/lite/apply_profile.py`），写入 `%APPDATA%\FreeCAD\v27-1\user.cfg`（写前备份）：默认工作台 PartDesign、`Document` 保存优化（`CompressionLevel=3`、`SaveBinaryBrep=True`、`SaveThumbnail=False`）、`Mod/Part` 显示精度 `MeshDeviation=0.5` / `MeshAngularDeflection=30`、`View` 关闭 `EnablePreselection`、`TreeView` 关闭同步选择/同步视图/树预选/自动展开并开启 `AutoRevealSelectedSubElement`、`Mod/Sketcher` 关闭 `AutoRecompute`、`LiteTools` 大文档阈值/冻结/折叠开关
 
 ## 前置条件
 
@@ -60,6 +60,13 @@ python tools\lite\windows\apply_profile.py
 - **LiteTools（`--profile` 自动安装到 `<dst>/Mod/LiteTools`）**：GUI 启动后 500 ms 轮询，文档稳定 ≥1000 对象时冻结自动重算（`doc.RecomputesFrozen = True`）并折叠模型树，改善打开后的交互卡顿。阈值与开关在 `User parameter:BaseApp/Preferences/LiteTools`。
 - **延迟预选（源码 `src/Gui/Selection/SoFCUnifiedSelection.cpp`）**：文档处于 `Restoring` / `Importing` 状态时跳过鼠标移动触发的预选拾取与高亮，恢复完成后下一次鼠标移动自动恢复悬停预选。这样即使开启 `EnablePreselection`，加载大文档时也不会被恢复期间反复的鼠标事件拖慢。
 - **三维子元素选择自动定位模型树（源码 `src/Gui/Tree.cpp`，开关 `TreeView/AutoRevealSelectedSubElement`，默认开启）**：在三维视图选中一个面/边/顶点时，模型树展开到所属对象所在行并滚动定位，同时把其所属的 PartDesign Body / App::Part / Assembly 容器设为活动实体（不自动切换工作台）；取消选择时恢复选择前的展开状态，选择期间手动展开/折叠的分支保持手动结果。仅在 100 ms 选择定时器里处理单对象的子元素选择（选择数 ≤ 50），不参与文档加载与鼠标预选，隐藏对象、`NoAutoExpand` 分支、加载/导入期间自动跳过。
+
+## 大文档保存优化
+
+- **profile**：`Document/CompressionLevel=3`、`SaveBinaryBrep=True`、`SaveThumbnail=False`，减少单线程压缩耗时并跳过大场景的缩略图离屏渲染。
+- **未修改形状复用旧条目（源码 `PropertyTopoShape.cpp` + `Base/Writer.cpp` + bundled zipios）**：打开并保存到同一路径时，未修改的 `PropertyPartShape` 形状直接从旧 FCStd 复制原始压缩条目，不再重新执行 OCC BRep 序列化或重新压缩；修改形状/格式变化时自动走完整保存。
+- **默认外观裁剪（源码 `PropertyStandard.cpp`）**：单个默认材质的 `ShapeAppearance` 不再写独立的 JSON/二进制小文件，降低 zip 条目数；自定义外观不受影响。
+- **保存体验（源码 `Document.cpp` + `Gui/Document.cpp` + `Gui/AutoSaver.cpp`）**：保存显示阶段/文件数进度对话框并屏蔽输入与重入；自动保存遇到手动保存延后重试；写失败清理未完成临时文件，重命名失败保留完整临时文件。
 
 ## 说明
 

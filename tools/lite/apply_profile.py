@@ -200,6 +200,12 @@ def apply_config(cfg_path, args):
     sketcher = ensure_group(mod, "Sketcher")
     set_bool(sketcher, "AutoRecompute", False)
 
+    # Faster saves for large assemblies
+    document = ensure_group(prefs, "Document")
+    set_int(document, "CompressionLevel", 3)
+    set_bool(document, "SaveBinaryBrep", True)
+    set_bool(document, "SaveThumbnail", False)
+
     # Large assembly interaction defaults
     treeview = ensure_group(prefs, "TreeView")
     set_bool(treeview, "SyncSelection", False)

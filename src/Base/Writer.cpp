@@ -25,6 +25,7 @@
 
 #include <memory>
 #include <set>
+#include <unordered_map>
 #include <vector>
 #include <string>
 
@@ -42,9 +43,58 @@
 #include "Tools.h"
 
 #include <boost/iostreams/filtering_stream.hpp>
+#include <zipios++/zipfile.h>
 #include <zipios++/zipinputstream.h>
 
 using namespace Base;
+
+namespace Base
+{
+
+/// Read-only index of an existing FCStd archive used to copy unchanged entries verbatim.
+class ZipWriterReuseArchive
+{
+public:
+    explicit ZipWriterReuseArchive(const std::string& fileName)
+        : archivePath(fileName)
+    {
+        try {
+            zip = std::make_unique<zipios::ZipFile>(fileName);
+            for (const auto& entry : zip->entries()) {
+                const auto* dir = dynamic_cast<const zipios::ZipCDirEntry*>(entry.get());
+                if (!dir || !dir->isValid() || dir->trailingDataDescriptor()) {
+                    continue;
+                }
+                if (dir->getMethod() != zipios::DEFLATED && dir->getMethod() != zipios::STORED) {
+                    continue;
+                }
+                entries.emplace(dir->getName(), dir);
+            }
+        }
+        catch (...) {
+            entries.clear();
+            zip.reset();
+        }
+    }
+
+    const zipios::ZipCDirEntry* find(const std::string& name) const
+    {
+        auto it = entries.find(name);
+        return it == entries.end() ? nullptr : it->second;
+    }
+
+    const std::string& path() const
+    {
+        return archivePath;
+    }
+
+private:
+    std::string archivePath;
+    std::unique_ptr<zipios::ZipFile> zip;
+    std::unordered_map<std::string, const zipios::ZipCDirEntry*> entries;
+};
+
+}  // namespace Base
 
 // boost iostream filter to escape ']]>' in text file saved into CDATA section.
 // It does not check if the character is valid utf8 or not.
@@ -366,18 +416,100 @@ void ZipWriter::putNextEntry(const char* file, const char* obj)
     Writer::checkErrNo();
 }
 
+void ZipWriter::setReuseArchive(const std::string& fileName)
+{
+    reuseArchive = std::make_unique<ZipWriterReuseArchive>(fileName);
+}
+
+std::string ZipWriter::reuseFile(const char* Name, const char* oldName)
+{
+    if (!reuseArchive || !oldName || !*oldName) {
+        return {};
+    }
+    const auto* oldEntry = reuseArchive->find(oldName);
+    if (!oldEntry) {
+        return {};
+    }
+
+    FileEntry temp;
+    temp.FileName = (Name && *Name) ? Name : oldName;
+    temp.Object = nullptr;
+    temp.ReuseName = oldName;
+    if (FileNameManager.containsName(temp.FileName)) {
+        temp.FileName = FileNameManager.makeUniqueName(temp.FileName);
+    }
+    FileNameManager.addExactName(temp.FileName);
+    FileList.push_back(temp);
+    return FileList.back().FileName;
+}
+
 void ZipWriter::writeFiles()
 {
+    Base::ifstream reuseInput;
+    bool reuseInputOpen = false;
+
     // use a while loop because it is possible that while
     // processing the files new ones can be added
     size_t index = 0;
     while (index < FileList.size()) {
         FileEntry entry = FileList[index];
-        putNextEntry(entry.FileName.c_str());
-        indent = 0;
-        indBuf[0] = 0;
-        entry.Object->SaveDocFile(*this);
+        bool reused = false;
+
+        if (!entry.ReuseName.empty() && reuseArchive) {
+            const auto* oldEntry = reuseArchive->find(entry.ReuseName);
+            if (oldEntry) {
+                if (!reuseInputOpen) {
+                    reuseInput.open(
+                        Base::FileInfo(reuseArchive->path()),
+                        std::ios::in | std::ios::binary
+                    );
+                    reuseInputOpen = static_cast<bool>(reuseInput);
+                }
+                if (reuseInputOpen) {
+                    reuseInput.clear();
+                    reuseInput.seekg(
+                        static_cast<std::streamoff>(oldEntry->getLocalHeaderOffset()),
+                        std::ios::beg
+                    );
+                    zipios::ZipLocalEntry localHeader;
+                    reuseInput >> localHeader;
+                    if (reuseInput && localHeader.isValid()
+                        && localHeader.getMethod() == oldEntry->getMethod()
+                        && !localHeader.trailingDataDescriptor()) {
+                        zipios::ZipCDirEntry newEntry(*oldEntry);
+                        newEntry.setName(entry.FileName);
+                        newEntry.setComment(std::string());
+                        try {
+                            ZipStream.putNextEntryRaw(
+                                newEntry,
+                                reuseInput,
+                                oldEntry->getCompressedSize()
+                            );
+                            reused = true;
+                        }
+                        catch (...) {
+                            addError("Failed to reuse zip entry '" + entry.ReuseName + "'");
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!reused) {
+            if (!entry.Object) {
+                addError("Missing data for reused zip entry '" + entry.FileName + "'");
+                break;
+            }
+            putNextEntry(entry.FileName.c_str());
+            indent = 0;
+            indBuf[0] = 0;
+            entry.Object->SaveDocFile(*this);
+        }
         index++;
+        if (fileProgressCallback) {
+            fileProgressCallback(index, FileList.size(), entry.FileName);
+        }
     }
 }
 
@@ -436,6 +568,9 @@ void FileWriter::writeFiles()
         }
 
         index++;
+        if (fileProgressCallback) {
+            fileProgressCallback(index, FileList.size(), entry.FileName);
+        }
     }
 
     Writer::checkErrNo();

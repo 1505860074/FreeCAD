@@ -36,6 +36,7 @@
 #include "ExportInfo.h"
 #include "TransactionDefs.h"
 
+#include <functional>
 #include <map>
 #include <vector>
 #include <utility>
@@ -315,6 +316,13 @@ public:
      * this does not depend on undo state being enabled.
      */
     bool canWriteRecoverySnapshot() const;
+
+    /// Progress callback used by the GUI while a project file is being written.
+    using SaveProgressCallback =
+        std::function<void(const std::string& stage, std::size_t done, std::size_t total)>;
+    static void setSaveProgressCallback(SaveProgressCallback callback);
+    /// Whether saveToFile() is currently writing this document.
+    bool isSavingToFile() const;
 
     /**
      * @brief Restore the document from the file in Property Path.

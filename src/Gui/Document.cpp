@@ -33,8 +33,12 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QFileInfo>
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QMessageBox>
 #include <QOpenGLWidget>
+#include <QProgressDialog>
 #include <QTextStream>
 #include <QStatusBar>
 #include <Inventor/actions/SoSearchAction.h>
@@ -89,6 +93,7 @@ struct DocumentP
     bool _isClosing;
     bool _isModified;
     bool _isTransacting;
+    bool _isSaving;
     bool _isActive;
     bool _restoredGuiDocument;
     bool _changeViewTouchDocument;
@@ -464,6 +469,7 @@ Document::Document(App::Document* pcDocument, Application* app)
     d->_isClosing = false;
     d->_isModified = false;
     d->_isTransacting = false;
+    d->_isSaving = false;
     d->_isActive = false;
     d->_restoredGuiDocument = false;
     d->_pcAppWnd = app;
@@ -1650,6 +1656,11 @@ bool Document::warnIfOlderVersion()
 // NOLINTNEXTLINE(readability-function-cognitive-complexity)
 bool Document::save()
 {
+    if (d->_isSaving) {
+        return false;
+    }
+    Base::FlagToggler<> savingFlag(d->_isSaving);
+
     if (d->_pcDocument->isSaved()) {
         // Warn if this document was created with an older FreeCAD version
         if (!warnIfOlderVersion()) {
@@ -1713,7 +1724,52 @@ bool Document::save()
                 return false;
             }
 
+            struct SaveProgressScope
+            {
+                QProgressDialog dialog;
+                QElapsedTimer lastUpdate;
+
+                explicit SaveProgressScope(QWidget* parent)
+                    : dialog(QObject::tr("Saving document..."), QString(), 0, 0, parent)
+                {
+                    dialog.setWindowTitle(QObject::tr("Saving"));
+                    dialog.setWindowModality(Qt::ApplicationModal);
+                    dialog.setCancelButton(nullptr);
+                    dialog.setMinimumDuration(0);
+                    dialog.setAutoClose(false);
+                    dialog.setAutoReset(false);
+                    dialog.setMinimumWidth(420);
+                    lastUpdate.start();
+                    dialog.show();
+
+                    App::Document::setSaveProgressCallback(
+                        [this](const std::string& stage, std::size_t done, std::size_t total) {
+                            QString text = QString::fromUtf8(stage.c_str());
+                            if (total > 0) {
+                                text += QStringLiteral(" (%1 / %2)")
+                                            .arg(static_cast<qulonglong>(done))
+                                            .arg(static_cast<qulonglong>(total));
+                            }
+                            if (dialog.labelText() != text) {
+                                dialog.setLabelText(text);
+                            }
+                            if (done == total || lastUpdate.elapsed() >= 100) {
+                                lastUpdate.restart();
+                                QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+                            }
+                        }
+                    );
+                }
+
+                ~SaveProgressScope()
+                {
+                    App::Document::setSaveProgressCallback({});
+                    dialog.close();
+                }
+            };
+
             Gui::WaitCursor wc;
+            SaveProgressScope progress(getMainWindow());
             // save all documents
             for (auto doc : docs) {
                 // Changed 'mustExecute' status may be triggered by saving external document

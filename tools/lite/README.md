@@ -63,6 +63,7 @@ tools/lite/smoke_test.sh
 - 3D 视图：关闭预选高亮；显示曲面精度放宽为 `MeshDeviation=0.5`、`MeshAngularDeflection=30`（不影响导出）
 - 大文档（默认 ≥1000 对象）：打开后自动冻结自动重算并折叠模型树
   - 阈值和开关：`BaseApp/Preferences/LiteTools`
+- 保存：压缩级别 3、二进制 BRep、关闭缩略图；同一路径再次保存时未修改的 `PropertyPartShape` 形状复用旧 FCStd 压缩条目，默认外观不再写独立小文件，保存期间显示进度并阻止重入
 - 导出：STL 默认 tolerance `0.05 mm`；STEP/IGES 默认单位 mm 且关闭选项对话框
 - 测量：使用 `MeasureSelection` 宏，不启用 Measure 工作台前端
 

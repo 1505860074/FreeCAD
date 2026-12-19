@@ -10,6 +10,8 @@ Settings written (idempotent; a timestamped backup is created first):
   * General: default workbench PartDesign
   * Mod/Part: display tessellation MeshDeviation=0.5, MeshAngularDeflection=30
     (screen display only, exports/geometry are not affected)
+  * Document: CompressionLevel=3, SaveBinaryBrep=True, SaveThumbnail=False
+    (faster saves for large assemblies; binary BRep is still a standard FCStd entry)
   * Mod/Sketcher: AutoRecompute=False
   * TreeView: SyncSelection/SyncView/PreSelection/RecomputeOnDrop/TreeActiveAutoExpand=False,
     AutoRevealSelectedSubElement=True (reveal object row + set active entity on 3D sub-element
@@ -109,6 +111,11 @@ def apply_config(cfg_path, backup=True):
     set_float(part, "MeshAngularDeflection", 30.0)
     sketcher = ensure_group(mod, "Sketcher")
     set_bool(sketcher, "AutoRecompute", False)
+
+    document = ensure_group(prefs, "Document")
+    set_int(document, "CompressionLevel", 3)
+    set_bool(document, "SaveBinaryBrep", True)
+    set_bool(document, "SaveThumbnail", False)
 
     treeview = ensure_group(prefs, "TreeView")
     for key in ("SyncSelection", "SyncView", "PreSelection",

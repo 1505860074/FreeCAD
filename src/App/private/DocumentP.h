@@ -97,6 +97,10 @@ struct DocumentP
     int bookedTransaction {0};
 
     std::string programVersion;
+    // Canonical path of the project file last restored from; used to decide whether unchanged
+    // shape entries may be copied from that archive on the next save.
+    std::string restoreProjectPath;
+    bool savingToFile {false};
     mutable HasherMap hashers;
     std::multimap<const App::DocumentObject*, std::unique_ptr<App::DocumentObjectExecReturn>>
         _RecomputeLog;

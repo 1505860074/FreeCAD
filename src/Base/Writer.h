@@ -25,6 +25,7 @@
 #pragma once
 
 
+#include <functional>
 #include <set>
 #include <string>
 #include <sstream>
@@ -95,8 +96,40 @@ public:
 
     /** @name additional file writing */
     //@{
+    using FileProgressCallback =
+        std::function<void(std::size_t done, std::size_t total, const std::string& name)>;
+    using PostSaveCallback = std::function<void()>;
+    /// Optional progress callback invoked while additional files are written.
+    void setFileProgressCallback(FileProgressCallback callback)
+    {
+        fileProgressCallback = std::move(callback);
+    }
+    /// Register work that should run only after the archive has been finalized successfully.
+    void addPostSaveCallback(PostSaveCallback callback)
+    {
+        postSaveCallbacks.push_back(std::move(callback));
+    }
+    std::vector<PostSaveCallback> takePostSaveCallbacks()
+    {
+        return std::move(postSaveCallbacks);
+    }
+    /// Whether this writer is reusing entries from an existing archive.
+    virtual bool canReuseArchive() const
+    {
+        return false;
+    }
     /// add a write request of a persistent object
     std::string addFile(const char* Name, const Base::Persistence* Object);
+    /// Enable reusing unchanged entries from an existing zip archive (if supported).
+    virtual void setReuseArchive(const std::string&) {}
+    /// Register a file whose content can be copied from an existing archive entry.
+    /// Returns the resulting entry name, or an empty string if reuse is unavailable.
+    virtual std::string reuseFile(const char* Name, const char* oldName)
+    {
+        (void)Name;
+        (void)oldName;
+        return {};
+    }
     /// process the requested file storing
     virtual void writeFiles() = 0;
     /// Set mode
@@ -184,11 +217,14 @@ protected:
     {
         std::string FileName;
         const Base::Persistence* Object;
+        std::string ReuseName;
     };
     std::vector<FileEntry> FileList;
     UniqueFileNameManager FileNameManager;
     std::vector<std::string> Errors;
     std::set<std::string> Modes;
+    FileProgressCallback fileProgressCallback;
+    std::vector<PostSaveCallback> postSaveCallbacks;
 
     short indent {0};
     char indBuf[1024] {};
@@ -209,6 +245,8 @@ private:
 };
 
 
+class ZipWriterReuseArchive;
+
 /** The ZipWriter class
  * This is an important helper class implementation for the store and retrieval system
  * of persistent objects in FreeCAD.
@@ -223,6 +261,12 @@ public:
     ~ZipWriter() override;
 
     void writeFiles() override;
+    void setReuseArchive(const std::string& fileName) override;
+    std::string reuseFile(const char* Name, const char* oldName) override;
+    bool canReuseArchive() const override
+    {
+        return reuseArchive != nullptr;
+    }
 
     std::ostream& Stream() override
     {
@@ -251,6 +295,7 @@ public:
 
 private:
     zipios::ZipOutputStream ZipStream;
+    std::unique_ptr<ZipWriterReuseArchive> reuseArchive;
 };
 
 /** The StringWriter class

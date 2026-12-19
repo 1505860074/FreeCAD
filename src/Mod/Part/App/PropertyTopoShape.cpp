@@ -63,8 +63,17 @@ PropertyPartShape::PropertyPartShape() = default;
 
 PropertyPartShape::~PropertyPartShape() = default;
 
+void PropertyPartShape::invalidateShapeFileReuse() const
+{
+    _hasRestoredShapeFile = false;
+    _restoredShapeBinary = false;
+    _restoredShapeFile.clear();
+    _restoredShapeTShape = nullptr;
+}
+
 void PropertyPartShape::setValue(const TopoShape& sh)
 {
+    invalidateShapeFileReuse();
     aboutToSetValue();
     _Shape = sh;
     auto obj = freecad_cast<App::DocumentObject*>(getContainer());
@@ -95,6 +104,7 @@ void PropertyPartShape::setValue(const TopoShape& sh)
 
 void PropertyPartShape::setValue(const TopoDS_Shape& sh, bool resetElementMap)
 {
+    invalidateShapeFileReuse();
     aboutToSetValue();
     auto obj = dynamic_cast<App::DocumentObject*>(getContainer());
     if (obj) {
@@ -161,6 +171,7 @@ Base::BoundBox3d PropertyPartShape::getBoundingBox() const
 
 void PropertyPartShape::setTransform(const Base::Matrix4D& rclTrf)
 {
+    invalidateShapeFileReuse();
     _Shape.setTransform(rclTrf);
 }
 
@@ -171,6 +182,7 @@ Base::Matrix4D PropertyPartShape::getTransform() const
 
 void PropertyPartShape::transformGeometry(const Base::Matrix4D& rclTrf)
 {
+    invalidateShapeFileReuse();
     aboutToSetValue();
     _Shape.transformGeometry(rclTrf);
     hasSetValue();
@@ -411,9 +423,29 @@ void PropertyPartShape::Save(Base::Writer& writer) const
     bool binary = writer.getMode("BinaryBrep");
     bool toXML = writer.isForceXML();
     if (!toXML) {
-        writer.Stream() << " file=\""
-                        << writer.addFile(getFileName(binary ? ".bin" : ".brp").c_str(), this)
-                        << "\"/>\n";
+        const std::string targetName = getFileName(binary ? ".bin" : ".brp");
+        std::string writtenName;
+        if (_hasRestoredShapeFile && _restoredShapeBinary == binary
+            && !_Shape.getShape().IsNull()
+            && _restoredShapeTShape
+                == static_cast<const void*>(_Shape.getShape().TShape().get())) {
+            writtenName = writer.reuseFile(targetName.c_str(), _restoredShapeFile.c_str());
+        }
+        if (writtenName.empty()) {
+            writtenName = writer.addFile(targetName.c_str(), this);
+        }
+        writer.Stream() << " file=\"" << writtenName << "\"/>\n";
+
+        // Update the reuse metadata only once the new archive has replaced the old file.
+        if (writer.canReuseArchive() && !_Shape.getShape().IsNull() && !writtenName.empty()) {
+            const void* shapePtr = static_cast<const void*>(_Shape.getShape().TShape().get());
+            writer.addPostSaveCallback([this, writtenName, binary, shapePtr]() {
+                _restoredShapeFile = writtenName;
+                _restoredShapeBinary = binary;
+                _restoredShapeTShape = shapePtr;
+                _hasRestoredShapeFile = true;
+            });
+        }
     }
     else if (binary) {
         writer.Stream() << " binary=\"1\">\n";
@@ -557,6 +589,7 @@ void PropertyPartShape::Restore(Base::XMLReader& reader)
 void PropertyPartShape::afterRestore()
 {
     if (_Shape.isRestoreFailed()) {
+        invalidateShapeFileReuse();
         // this cause GeoFeature::updateElementReference() to call
         // PropertyLinkBase::updateElementReferences() with reverse = true, in
         // order to try to regenerate the element map
@@ -763,7 +796,8 @@ void PropertyPartShape::RestoreDocFile(Base::Reader& reader)
     auto elementMap = _Shape.resetElementMap();
     auto hasher = _Shape.Hasher;
 
-    Base::FileInfo brep(reader.getFileName());
+    const std::string restoredFileName = reader.getFileName();
+    Base::FileInfo brep(restoredFileName);
     TopoShape shape;
 
     // In LS3 the following statement is executed right before shape.Hasher = hasher;
@@ -798,6 +832,25 @@ void PropertyPartShape::RestoreDocFile(Base::Reader& reader)
     shape.resetElementMap(elementMap);
     setValue(shape);
     _Ver = ver;
+
+    // Allow a later save to copy this shape file verbatim until the shape changes.
+    _restoredShapeFile = restoredFileName;
+    _restoredShapeBinary = brep.hasExtension("bin");
+    _restoredShapeTShape =
+        _Shape.getShape().IsNull()
+            ? nullptr
+            : static_cast<const void*>(_Shape.getShape().TShape().get());
+    // Only normal project restore may reuse entries from the restored archive. Objects imported
+    // or merged from another document can have colliding entry names, so never mark them reusable.
+    bool allowReuse = false;
+    if (auto* owner = freecad_cast<App::DocumentObject*>(getContainer())) {
+        if (auto* doc = owner->getDocument()) {
+            allowReuse = doc->testStatus(App::Document::Restoring)
+                && !doc->testStatus(App::Document::Importing);
+        }
+    }
+    _hasRestoredShapeFile = allowReuse && !restoredFileName.empty()
+        && _restoredShapeTShape != nullptr;
 }
 
 // -------------------------------------------------------------------------

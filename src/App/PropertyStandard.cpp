@@ -3554,9 +3554,22 @@ Material PropertyMaterialList::getPyValue(PyObject* value) const
 void PropertyMaterialList::Save(Base::Writer& writer) const
 {
     if (!writer.isForceXML()) {
+        // A single material identical to the default appearance is recreated by the view
+        // provider constructor on restore. Skipping its separate archive entry avoids thousands
+        // of tiny files in large documents. Any custom or multi-material appearance is still
+        // stored normally.
+        bool isDefaultAppearance = false;
+        if (_lValueList.size() == 1) {
+            const App::Material& mat = _lValueList.front();
+            const App::Material def = App::Material::getDefaultAppearance();
+            isDefaultAppearance = mat.image.empty() && mat.imagePath.empty()
+                && mat.shininess == def.shininess && mat.transparency == def.transparency
+                && mat.ambientColor == def.ambientColor && mat.diffuseColor == def.diffuseColor
+                && mat.specularColor == def.specularColor && mat.emissiveColor == def.emissiveColor;
+        }
         writer.Stream() << writer.ind() << "<MaterialList file=\""
-                        << (getSize() ? writer.addFile(getName(), this) : "") << "\""
-                        << " version=\"3\"/>" << std::endl;
+                        << (getSize() && !isDefaultAppearance ? writer.addFile(getName(), this) : "")
+                        << "\"" << " version=\"3\"/>" << std::endl;
     }
 }
 

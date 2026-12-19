@@ -64,6 +64,13 @@ void ZipOutputStream::putNextEntry(const std::string& entryName) {
 }
 
 
+void ZipOutputStream::putNextEntryRaw(const ZipCDirEntry& entry,
+                                      std::istream& data,
+                                      uint32 compressedSize) {
+  ozf->putNextRawEntry( entry, data, compressedSize ) ;
+}
+
+
 void ZipOutputStream::setComment( const std::string &comment ) {
   ozf->setComment( comment ) ;
 }

@@ -120,12 +120,19 @@ private:
     void saveToFile(Base::Writer& writer) const;
     void loadFromFile(Base::Reader& reader);
     void loadFromStream(Base::Reader& reader);
+    void invalidateShapeFileReuse() const;
 
 private:
     TopoShape _Shape;
     std::string _Ver;
     mutable int _HasherIndex = 0;
     mutable bool _SaveHasher = false;
+    // Incremental save support: after restoring from a project archive the shape file may be
+    // copied verbatim on save as long as the shape has not been modified since.
+    mutable bool _hasRestoredShapeFile = false;
+    mutable bool _restoredShapeBinary = false;
+    mutable std::string _restoredShapeFile;
+    mutable const void* _restoredShapeTShape = nullptr;
 };
 
 struct PartExport ShapeHistory

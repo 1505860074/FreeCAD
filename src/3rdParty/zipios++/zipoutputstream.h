@@ -54,6 +54,10 @@ public:
   */
   void putNextEntry(const std::string& entryName);
 
+  /** Begins writing the next entry by copying an already compressed (or stored)
+      payload verbatim from @a data. The entry metadata must be complete. */
+  void putNextEntryRaw(const ZipCDirEntry& entry, std::istream& data, uint32 compressedSize);
+
   /** Sets the global comment for the Zip archive. */
   void setComment( const std::string& comment ) ;
 

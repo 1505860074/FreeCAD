@@ -157,6 +157,16 @@ void AutoSaver::saveDocument(const std::string& name, AutoSaveProperty& saver)
         return;
     }
 
+    // Never write a recovery snapshot while a manual save is in progress. The dirty flag is
+    // left untouched and the attempt is retried shortly after the save finishes.
+    if (doc->isSavingToFile()) {
+        const QString qDocumentName = QString::fromStdString(name);
+        QTimer::singleShot(1000, AutoSaver::instance(), [qDocumentName]() {
+            AutoSaver::instance()->flushPendingSave(qDocumentName);
+        });
+        return;
+    }
+
     // Claim the currently dirty work for this save attempt. If new document
     // changes arrive while the snapshot is being written they will call
     // markDirtyForAutosave() again, and the post-save check below will schedule
