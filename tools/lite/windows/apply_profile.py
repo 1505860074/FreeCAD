@@ -16,7 +16,9 @@ Settings written (idempotent; a timestamped backup is created first):
   * TreeView: SyncSelection/SyncView/PreSelection/RecomputeOnDrop/TreeActiveAutoExpand=False,
     AutoRevealSelectedSubElement=True (reveal object row + set active entity on 3D sub-element
     selection, restore tree state on deselect)
-  * View: EnablePreselection=False (hover preselection disabled; large load-time win)
+  * View: EnablePreselection=False (hover preselection disabled; large load-time win),
+    SelectWholeObjectOnSubElement=True (3D click on face/edge/vertex selects whole Body/Part;
+    Alt+click keeps atomic sub-element selection, commands with a selection gate fall back)
   * LiteTools: AutoCollapseLargeDocs=True, LargeDocThreshold=1000, FreezeLargeDocRecompute=True
 
 Usage:
@@ -126,6 +128,7 @@ def apply_config(cfg_path, backup=True):
     view = ensure_group(prefs, "View")
     set_bool(view, "EnablePreselection", False)
     set_bool(view, "EnableSelection", True)
+    set_bool(view, "SelectWholeObjectOnSubElement", True)
 
     lite = ensure_group(prefs, "LiteTools")
     set_bool(lite, "AutoCollapseLargeDocs", True)

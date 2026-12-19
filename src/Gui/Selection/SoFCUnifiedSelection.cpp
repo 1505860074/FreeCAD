@@ -79,7 +79,9 @@
 #include <App/Document.h>
 #include <App/GeoFeature.h>
 #include <App/ElementNamingUtils.h>
+#include <App/Link.h>
 #include <Base/Tools.h>
+#include <Base/Type.h>
 #include <Base/UnitsApi.h>
 
 #include "SoFCUnifiedSelection.h"
@@ -812,28 +814,153 @@ bool SoFCUnifiedSelection::setPreselect(
     return highlighted;
 }
 
-bool SoFCUnifiedSelection::setSelection(const std::vector<PickedInfo>& infos, bool ctrlDown)
+namespace
+{
+
+bool isDatumOr2DObject(const App::DocumentObject* obj)
+{
+    if (!obj) {
+        return false;
+    }
+
+    static const char* const excludedTypes[] = {
+        "App::DatumElement",
+        "App::LocalCoordinateSystem",
+        "Part::Datum",
+        "Part::Part2DObject",
+    };
+    for (const char* typeName : excludedTypes) {
+        const Base::Type type = Base::Type::fromName(typeName);
+        if (!type.isBad() && obj->isDerivedFrom(type)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+}  // namespace
+
+App::DocumentObject* SoFCUnifiedSelection::resolveWholeObjectTarget(const PickedInfo& info)
+{
+    if (!info.vpd) {
+        return nullptr;
+    }
+    App::DocumentObject* top = info.vpd->getObject();
+    if (!top || !top->isAttachedToDocument() || !top->getDocument()) {
+        return nullptr;
+    }
+
+    const auto& element = info.element;
+    const char* subElement = Data::findElementName(element.c_str());
+    if (!subElement || !subElement[0]) {
+        return nullptr;
+    }
+
+    const std::string prefix(element.c_str(), subElement - element.c_str());
+    auto chain = top->getSubObjectList(prefix.c_str());
+    std::size_t expectedSize = 1;
+    for (char c : prefix) {
+        if (c == '.') {
+            ++expectedSize;
+        }
+    }
+    if (chain.size() != expectedSize) {
+        return nullptr;
+    }
+    for (const auto* obj : chain) {
+        if (!obj || !obj->isAttachedToDocument()) {
+            return nullptr;
+        }
+    }
+
+    App::DocumentObject* leaf = chain.back();
+    if (isDatumOr2DObject(leaf)) {
+        // Keep datum and sketch sub-elements as atomic selections instead of
+        // climbing up to the owning Body.
+        return nullptr;
+    }
+
+    // A link exposes another object's geometry as its own complete object.
+    // Select the outermost link wrapper rather than the linked internal object.
+    for (App::DocumentObject* obj : chain) {
+        if (obj->getExtensionByType<App::LinkBaseExtension>(true)) {
+            return obj;
+        }
+    }
+
+    const Base::Type bodyType = Base::Type::fromName("PartDesign::Body");
+    if (!bodyType.isBad()) {
+        for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+            if ((*it)->isDerivedFrom(bodyType)) {
+                return *it;
+            }
+        }
+    }
+
+    const Base::Type partFeatureType = Base::Type::fromName("Part::Feature");
+    if (!partFeatureType.isBad() && leaf->isDerivedFrom(partFeatureType)) {
+        return leaf;
+    }
+
+    return nullptr;
+}
+
+bool SoFCUnifiedSelection::setSelection(
+    const std::vector<PickedInfo>& infos,
+    bool ctrlDown,
+    bool altDown
+)
 {
     if (infos.empty() || !infos[0].vpd) {
         return false;
     }
 
+    const auto& info = infos[0];
+    auto vpd = info.vpd;
+    if (!vpd || !vpd->getObject() || !vpd->getObject()->isAttachedToDocument()
+        || !vpd->getObject()->getDocument()) {
+        return false;
+    }
+
+    const bool allowWholeObject = !altDown
+        && ViewParams::instance()->getSelectWholeObjectOnSubElement();
+    auto getWholeObjectTarget = [allowWholeObject](const PickedInfo& picked)
+        -> App::DocumentObject* {
+        if (!allowWholeObject || !picked.vpd) {
+            return nullptr;
+        }
+        App::DocumentObject* obj = picked.vpd->getObject();
+        if (!obj || !obj->isAttachedToDocument() || !obj->getDocument()) {
+            return nullptr;
+        }
+        if (Gui::Selection().hasSelectionGate(obj->getDocument())) {
+            return nullptr;
+        }
+        return resolveWholeObjectTarget(picked);
+    };
+
     std::vector<SelectionSingleton::SelObj> sels;
     if (infos.size() > 1) {
-        for (auto& info : infos) {
-            if (!info.vpd) {
+        for (const auto& picked : infos) {
+            if (!picked.vpd) {
+                continue;
+            }
+            App::DocumentObject* pickedObj = picked.vpd->getObject();
+            if (!pickedObj || !pickedObj->isAttachedToDocument() || !pickedObj->getDocument()) {
                 continue;
             }
 
+            App::DocumentObject* target = getWholeObjectTarget(picked);
+            App::DocumentObject* selObj = target ? target : pickedObj;
             SelectionSingleton::SelObj sel;
             sel.pResolvedObject = nullptr;
-            sel.pObject = info.vpd->getObject();
-            sel.pDoc = sel.pObject->getDocument();
+            sel.pObject = selObj;
+            sel.pDoc = selObj->getDocument();
             sel.DocName = sel.pDoc->getName();
-            sel.FeatName = sel.pObject->getNameInDocument();
-            sel.TypeName = sel.pObject->getTypeId().getName();
-            sel.SubName = info.element.c_str();
-            const auto& pt = info.pp->getPoint();
+            sel.FeatName = selObj->getNameInDocument();
+            sel.TypeName = selObj->getTypeId().getName();
+            sel.SubName = target ? "" : picked.element.c_str();
+            const auto& pt = picked.pp->getPoint();
             sel.x = pt[0];
             sel.y = pt[1];
             sel.z = pt[2];
@@ -841,16 +968,87 @@ bool SoFCUnifiedSelection::setSelection(const std::vector<PickedInfo>& infos, bo
         }
     }
 
-    const auto& info = infos[0];
-    auto vpd = info.vpd;
-    if (!vpd) {
-        return false;
-    }
-    if (!vpd->getObject()->isAttachedToDocument()) {
-        return false;
-    }
     const char* objname = vpd->getObject()->getNameInDocument();
     const char* docname = vpd->getObject()->getDocument()->getName();
+    const SoPickedPoint* pp = info.pp;
+    const auto& pt = pp->getPoint();
+    auto preselectionMode = static_cast<SelectionModes>(this->preselectionMode.getValue());
+    static char buf[513];
+
+    if (App::DocumentObject* wholeTarget = getWholeObjectTarget(info)) {
+        const char* targetDocName = wholeTarget->getDocument()->getName();
+        const char* targetName = wholeTarget->getNameInDocument();
+        if (ctrlDown) {
+            if (Gui::Selection().isSelected(
+                    targetDocName,
+                    targetName,
+                    nullptr,
+                    ResolveMode::NoResolve
+                )) {
+                Gui::Selection().rmvSelection(targetDocName, targetName, nullptr, &sels);
+                return true;
+            }
+
+            ViewProviderWeakPtrT guard(vpd);
+            bool ok = Gui::Selection().addSelection(
+                targetDocName,
+                targetName,
+                nullptr,
+                pt[0],
+                pt[1],
+                pt[2],
+                &sels,
+                true,
+                Gui::SelectionChanges::PickedPoint::Valid
+            );
+            if (guard.expired()) {
+                return false;
+            }
+            if (ok && preselectionMode == OFF) {
+                snprintf(
+                    buf,
+                    512,
+                    "Selected: %s.%s (%g, %g, %g)",
+                    targetDocName,
+                    targetName,
+                    fabs(pt[0]) > 1e-7 ? pt[0] : 0.0,
+                    fabs(pt[1]) > 1e-7 ? pt[1] : 0.0,
+                    fabs(pt[2]) > 1e-7 ? pt[2] : 0.0
+                );
+                getMainWindow()->showMessage(QString::fromLatin1(buf));
+            }
+            return true;
+        }
+
+        FC_TRACE("clearing selection");
+        Gui::Selection().clearSelection();
+        FC_TRACE("add whole object selection");
+        Gui::Selection().addSelection(
+            targetDocName,
+            targetName,
+            nullptr,
+            pt[0],
+            pt[1],
+            pt[2],
+            &sels,
+            true,
+            Gui::SelectionChanges::PickedPoint::Valid
+        );
+        if (preselectionMode == OFF) {
+            snprintf(
+                buf,
+                512,
+                "Selected: %s.%s (%g, %g, %g)",
+                targetDocName,
+                targetName,
+                fabs(pt[0]) > 1e-7 ? pt[0] : 0.0,
+                fabs(pt[1]) > 1e-7 ? pt[1] : 0.0,
+                fabs(pt[2]) > 1e-7 ? pt[2] : 0.0
+            );
+            getMainWindow()->showMessage(QString::fromLatin1(buf));
+        }
+        return true;
+    }
 
     auto getFullSubElementName = [vpd](std::string& subName) {
         App::ElementNamePair elementName;
@@ -862,14 +1060,10 @@ bool SoFCUnifiedSelection::setSelection(const std::vector<PickedInfo>& infos, bo
         }
     };
 
-    const SoPickedPoint* pp = info.pp;
     const SoDetail* det = pp->getDetail();
     SoDetail* detNext = nullptr;
     auto pPath = Gui::toFullPath(pp->getPath());
-    const auto& pt = pp->getPoint();
     SoSelectionElementAction::Type type = SoSelectionElementAction::None;
-    auto preselectionMode = static_cast<SelectionModes>(this->preselectionMode.getValue());
-    static char buf[513];
     auto subName = info.element;
     if (ctrlDown) {
         if (Gui::Selection().isSelected(docname, objname, info.element.c_str(), ResolveMode::NoResolve)) {
@@ -1043,7 +1237,7 @@ void SoFCUnifiedSelection::handleEvent(SoHandleEventAction* action)
             bool greedySel = Gui::Selection().getSelectionStyle()
                 == Gui::SelectionSingleton::SelectionStyle::GreedySelection;
             greedySel = greedySel || event->wasCtrlDown();
-            if (setSelection(infos, greedySel) || greedySel) {
+            if (setSelection(infos, greedySel, event->wasAltDown()) || greedySel) {
                 action->setHandled();
             }
         }  // mouse release

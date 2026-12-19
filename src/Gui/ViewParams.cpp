@@ -191,6 +191,15 @@ void ViewParams::setup()
     );
 
     static_assert(
+        Base::is_getter<decltype(&ViewParams::getSelectWholeObjectOnSubElement), Bool::value_type>,
+        "Mismatching signature"
+    );
+    static_assert(
+        Base::is_setter<decltype(&ViewParams::setSelectWholeObjectOnSubElement), Bool::value_type>,
+        "Mismatching signature"
+    );
+
+    static_assert(
         Base::is_getter<decltype(&ViewParams::getPropertyViewTimer), Unsigned::value_type>,
         "Mismatching signature"
     );
@@ -397,6 +406,7 @@ void ViewParams::setup()
     addParameter("CoinCycleCheck", Bool {true});
     addParameter("EnablePropertyViewForInactiveDocument", Bool {true});
     addParameter("ShowSelectionBoundingBox", Bool {false});
+    addParameter("SelectWholeObjectOnSubElement", Bool {true});
     addParameter("PropertyViewTimer", Unsigned {100});
     addParameter("AxisXColor", Unsigned {0xCC3333FF});
     addParameter("AxisYColor", Unsigned {0x33CC33FF});
@@ -613,6 +623,16 @@ bool ViewParams::getShowSelectionBoundingBox() const
 void ViewParams::setShowSelectionBoundingBox(bool v)
 {
     setValue("ShowSelectionBoundingBox", v);
+}
+
+bool ViewParams::getSelectWholeObjectOnSubElement() const
+{
+    return getValue<bool>("SelectWholeObjectOnSubElement");
+}
+
+void ViewParams::setSelectWholeObjectOnSubElement(bool v)
+{
+    setValue("SelectWholeObjectOnSubElement", v);
 }
 
 unsigned long ViewParams::getPropertyViewTimer() const

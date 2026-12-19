@@ -45,6 +45,10 @@ class SoDetail;
 class SbBox3f;
 class SbMatrix;
 
+namespace App
+{
+class DocumentObject;
+}
 
 namespace Gui
 {
@@ -153,7 +157,8 @@ private:
         float y,
         float z
     );
-    bool setSelection(const std::vector<PickedInfo>&, bool ctrlDown = false);
+    static App::DocumentObject* resolveWholeObjectTarget(const PickedInfo&);
+    bool setSelection(const std::vector<PickedInfo>&, bool ctrlDown = false, bool altDown = false);
 
     std::vector<PickedInfo> getPickedList(SoHandleEventAction* action, bool singlePick) const;
 

@@ -218,6 +218,7 @@ def apply_config(cfg_path, args):
     view = ensure_group(prefs, "View")
     set_bool(view, "EnablePreselection", False)
     set_bool(view, "EnableSelection", True)
+    set_bool(view, "SelectWholeObjectOnSubElement", True)
 
     main_window = ensure_group(prefs, "MainWindow")
     remove_param(main_window, "QuickMeasureEnabled")

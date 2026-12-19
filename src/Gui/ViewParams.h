@@ -89,6 +89,9 @@ public:
     bool getShowSelectionBoundingBox() const;
     void setShowSelectionBoundingBox(bool);
 
+    bool getSelectWholeObjectOnSubElement() const;
+    void setSelectWholeObjectOnSubElement(bool);
+
     unsigned long getPropertyViewTimer() const;
     void setPropertyViewTimer(unsigned long);
 
