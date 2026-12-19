@@ -64,6 +64,7 @@
 #include "MouseSelection.h"
 #include "Navigation/NavigationAnimator.h"
 #include "Navigation/NavigationAnimation.h"
+#include "Navigation/RotationCenterResolver.h"
 #include "Selection.h"
 #include "SoFullPathHelper.h"
 #include "View3DInventorViewer.h"
@@ -456,6 +457,8 @@ void NavigationStyle::initialize()
     this->spinincrement = SbRotation::identity();
     this->rotationCenterFound = false;
     this->rotationCenterIsScenePointAtCursor = false;
+    this->rotationCenterFromSelection = false;
+    this->selectionRotationCenterResolver = std::make_unique<RotationCenterResolver>();
 
     // FIXME: use a smaller sphere than the default one to have a larger
     // area close to the borders that gives us "z-axis rotation"?
@@ -515,6 +518,7 @@ void NavigationStyle::initialize()
 
 void NavigationStyle::finalize()
 {
+    this->selectionRotationCenterResolver.reset();
     delete this->spinprojector;
     delete[] this->log.position;
     delete[] this->log.time;
@@ -619,6 +623,7 @@ void NavigationStyle::lookAtPoint(const SbVec3f& position)
     translateCamera(position - viewer->getFocalPoint());
     this->rotationCenter = position;
     this->rotationCenterFound = true;
+    this->rotationCenterFromSelection = false;
 }
 
 SoCamera* NavigationStyle::getCamera() const
@@ -1202,9 +1207,10 @@ void NavigationStyle::setRotationCenter(const SbVec3f& cnt)
 {
     this->rotationCenter = cnt;
     this->rotationCenterFound = true;
+    this->rotationCenterFromSelection = false;
 
     const auto camera = getCamera();
-    if (camera->isOfType(SoPerspectiveCamera::getClassTypeId())) {
+    if (camera && camera->isOfType(SoPerspectiveCamera::getClassTypeId())) {
         SbVec3f direction;
         camera->orientation.getValue().multVec(SbVec3f(0, 0, -1), direction);
 
@@ -1216,6 +1222,29 @@ void NavigationStyle::setRotationCenter(const SbVec3f& cnt)
         // center with a perspective camera
         camera->focalDistance.setValue(rotationCenterDepth);
     }
+}
+
+bool NavigationStyle::applySelectionRotationCenter(bool forceRefresh)
+{
+    if (!viewer || !selectionRotationCenterResolver || !getCamera()) {
+        this->rotationCenterFromSelection = false;
+        return false;
+    }
+
+    SbVec3f selectionCenter;
+    if (!selectionRotationCenterResolver->resolveSelectionCenter(
+            viewer,
+            selectionCenter,
+            forceRefresh
+        )) {
+        this->rotationCenterFromSelection = false;
+        return false;
+    }
+
+    setRotationCenter(selectionCenter);
+    this->rotationCenterFromSelection = true;
+    this->rotationCenterIsScenePointAtCursor = false;
+    return true;
 }
 
 /** Uses the sphere sheet projector to map the mouse position onto
@@ -1556,6 +1585,14 @@ void NavigationStyle::saveCursorPosition(const SoEvent* const ev)
     this->globalPos.setValue(QCursor::pos().x(), QCursor::pos().y());
     this->localPos = ev->getPosition();
     rotationCenterIsScenePointAtCursor = false;
+
+    const bool hadSelectionCenter = rotationCenterFromSelection;
+    if (applySelectionRotationCenter()) {
+        return;
+    }
+    if (hadSelectionCenter) {
+        rotationCenterFound = false;
+    }
 
     // mode is WindowCenter
     if (!this->rotationCenterMode) {
@@ -2390,6 +2427,20 @@ SbBool NavigationStyle::processMotionEvent(const SoMotion3Event* const ev)
         return false;
     }
 
+    // SpaceMouse events arrive continuously. Refresh the selection pivot at the beginning
+    // of a motion burst or after the selection observer invalidated the cached result.
+    const SbTime now = SbTime::getTimeOfDay();
+    const bool refreshSelectionCenter
+        = !lastMotionEventTime || (now - *lastMotionEventTime).getValue() > 0.2;
+    lastMotionEventTime = now;
+
+    const bool hadSelectionCenter = rotationCenterFromSelection;
+    const bool selectionCenterApplied
+        = applySelectionRotationCenter(refreshSelectionCenter);
+    if (!selectionCenterApplied && hadSelectionCenter) {
+        rotationCenterFound = false;
+    }
+
     SbViewVolume volume(camera->getViewVolume());
     SbVec3f center(volume.getSightPoint(camera->focalDistance.getValue()));
     float scale(volume.getWorldToScreenScale(center, 1.0));
@@ -2406,7 +2457,11 @@ SbBool NavigationStyle::processMotionEvent(const SoMotion3Event* const ev)
     // Use the active navigation rotation center mode for SpaceMouse rotations
     SbVec3f motionRotationCenter;
     bool useMotionRotationCenter = false;
-    if (this->rotationCenterMode & NavigationStyle::RotationCenterMode::BoundingBoxCenter) {
+    if (selectionCenterApplied && rotationCenterFound) {
+        motionRotationCenter = this->rotationCenter;
+        useMotionRotationCenter = true;
+    }
+    else if (this->rotationCenterMode & NavigationStyle::RotationCenterMode::BoundingBoxCenter) {
         useMotionRotationCenter = getObjectBoundingBoxCenter(motionRotationCenter);
     }
     else if (this->rotationCenterMode && this->rotationCenterFound) {

@@ -532,7 +532,7 @@ Turntable: the part will be rotated around the Z-axis (with constrained axes).
          </size>
         </property>
         <property name="toolTip">
-         <string>Rotations in 3D will use current cursor position as center for rotation</string>
+         <string>Rotations in 3D use the center of the selected object or face when there is a selection; otherwise the selected rotation mode is used</string>
         </property>
         <property name="currentIndex">
          <number>0</number>
