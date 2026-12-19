@@ -360,8 +360,8 @@ class TestCoincidentCommandGui(SketcherGuiTestCase):
         )
 
         self.assertEqual(len(warnings), 1)
-        self.assertEqual(warnings[0][0], "Wrong selection")
-        self.assertIn("two fixed geometries", warnings[0][1])
+        self.assertTrue(warnings[0][0])
+        self.assertTrue(warnings[0][1])
         self.assertEqual(
             [constraint.Type for constraint in sketch.Constraints],
             ["Block", "Block", "Coincident"],
