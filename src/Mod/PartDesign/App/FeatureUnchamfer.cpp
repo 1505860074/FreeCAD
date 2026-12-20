@@ -36,11 +36,17 @@
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepAlgoAPI_Cut.hxx>
-#include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
+#include <BRepBuilderAPI_MakePolygon.hxx>
+#include <BRepBuilderAPI_MakeSolid.hxx>
+#include <BRepBuilderAPI_Sewing.hxx>
+#include <BRepCheck_Analyzer.hxx>
 #include <BRepClass3d_SolidClassifier.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepGProp.hxx>
+#include <BRepLib.hxx>
+#include <BRepPrimAPI_MakeRevol.hxx>
 #include <BRep_Tool.hxx>
 #include <GProp_GProps.hxx>
 #include <GeomAPI_IntSS.hxx>
@@ -49,6 +55,8 @@
 #include <Geom_Curve.hxx>
 #include <Geom_Line.hxx>
 #include <Geom_Surface.hxx>
+#include <gp_Ax1.hxx>
+#include <gp_Circ.hxx>
 #include <Precision.hxx>
 #include <Standard_Failure.hxx>
 #include <TopExp.hxx>
@@ -57,7 +65,9 @@
 #include <TopoDS_Edge.hxx>
 #include <TopoDS_Face.hxx>
 #include <TopoDS_Shape.hxx>
+#include <TopoDS_Shell.hxx>
 #include <TopoDS_Solid.hxx>
+#include <TopoDS_Wire.hxx>
 #include <TopTools_IndexedDataMapOfShapeListOfShape.hxx>
 #include <TopTools_IndexedMapOfShape.hxx>
 #include <TopTools_ListOfShape.hxx>
@@ -109,6 +119,11 @@ struct ChamferFaceInfo
     double angle1 = 0.0;
     double angle2 = 0.0;
     int sides = 0;
+    // Side faces selected by the geometric analysis, used by the explicit
+    // reconstruction path. Zero means that no suitable pair was found.
+    int sideNeighborA = 0;
+    int sideNeighborB = 0;
+    Handle(Geom_Curve) originalCurve;
 };
 
 struct NeighborInfo
@@ -155,6 +170,15 @@ inline gp_XYZ scale(const gp_XYZ& a, double f)
 inline double dot(const gp_XYZ& a, const gp_XYZ& b)
 {
     return a.X() * b.X() + a.Y() * b.Y() + a.Z() * b.Z();
+}
+
+inline gp_XYZ cross(const gp_XYZ& a, const gp_XYZ& b)
+{
+    return gp_XYZ(
+        a.Y() * b.Z() - a.Z() * b.Y(),
+        a.Z() * b.X() - a.X() * b.Z(),
+        a.X() * b.Y() - a.Y() * b.X()
+    );
 }
 
 inline double modulus(const gp_XYZ& a)
@@ -234,6 +258,31 @@ bool faceOutwardNormalAtPoint(const TopoDS_Face& face, const gp_Pnt& point, gp_X
 {
     try {
         BRepAdaptor_Surface adapt(face, Standard_False);
+        const GeomAbs_SurfaceType surfaceType = adapt.GetType();
+        if (surfaceType == GeomAbs_Plane) {
+            gp_Dir direction = adapt.Plane().Axis().Direction();
+            if (face.Orientation() == TopAbs_REVERSED) {
+                direction.Reverse();
+            }
+            normal = direction.XYZ();
+            return true;
+        }
+        if (surfaceType == GeomAbs_Cylinder) {
+            const gp_Cylinder cylinder = adapt.Cylinder();
+            const gp_XYZ axis = cylinder.Axis().Direction().XYZ();
+            const gp_XYZ radial = sub(toXYZ(point), cylinder.Location().XYZ());
+            gp_XYZ perpendicular = sub(radial, scale(axis, dot(radial, axis)));
+            const double length = modulus(perpendicular);
+            if (length <= Precision::Confusion()) {
+                return false;
+            }
+            perpendicular = scale(perpendicular, 1.0 / length);
+            if (face.Orientation() == TopAbs_REVERSED) {
+                perpendicular = scale(perpendicular, -1.0);
+            }
+            normal = perpendicular;
+            return true;
+        }
         Handle(Geom_Surface) surface = adapt.GeomSurfaceTransformed();
         if (surface.IsNull()) {
             return false;
@@ -261,6 +310,50 @@ bool faceOutwardNormalAtPoint(const TopoDS_Face& face, const gp_Pnt& point, gp_X
     }
 }
 
+bool facePlane(const TopoDS_Face& face, gp_Pln& plane)
+{
+    try {
+        BRepAdaptor_Surface adapt(face, Standard_False);
+        if (adapt.GetType() != GeomAbs_Plane) {
+            return false;
+        }
+        plane = adapt.Plane();
+        return true;
+    }
+    catch (const Standard_Failure&) {
+        return false;
+    }
+}
+
+bool intersectPlanes(
+    const gp_Pln& planeA,
+    const gp_Pln& planeB,
+    gp_Pnt& point,
+    gp_Dir& direction
+)
+{
+    const gp_XYZ normalA = planeA.Axis().Direction().XYZ();
+    const gp_XYZ normalB = planeB.Axis().Direction().XYZ();
+    const gp_XYZ lineDirection = cross(normalA, normalB);
+    const double norm = modulus(lineDirection);
+    if (norm <= Precision::Confusion()) {
+        return false;
+    }
+    const double distanceA = dot(normalA, planeA.Location().XYZ());
+    const double distanceB = dot(normalB, planeB.Location().XYZ());
+    const gp_XYZ linePoint = scale(
+        add(
+            scale(cross(normalB, lineDirection), distanceA),
+            scale(cross(lineDirection, normalA), distanceB)
+        ),
+        1.0 / (norm * norm)
+    );
+    const gp_XYZ unitDirection = scale(lineDirection, 1.0 / norm);
+    point = toPnt(linePoint);
+    direction = gp_Dir(unitDirection.X(), unitDirection.Y(), unitDirection.Z());
+    return true;
+}
+
 bool intersectFaceSurfaces(
     const TopoDS_Face& faceA,
     const TopoDS_Face& faceB,
@@ -270,6 +363,15 @@ bool intersectFaceSurfaces(
     try {
         BRepAdaptor_Surface adaptA(faceA, Standard_False);
         BRepAdaptor_Surface adaptB(faceB, Standard_False);
+        if (adaptA.GetType() == GeomAbs_Plane && adaptB.GetType() == GeomAbs_Plane) {
+            gp_Pnt linePoint;
+            gp_Dir lineDirection;
+            if (!intersectPlanes(adaptA.Plane(), adaptB.Plane(), linePoint, lineDirection)) {
+                return false;
+            }
+            curves.emplace_back(new Geom_Line(gp_Lin(linePoint, lineDirection)));
+            return true;
+        }
         Handle(Geom_Surface) surfaceA = adaptA.GeomSurfaceTransformed();
         Handle(Geom_Surface) surfaceB = adaptB.GeomSurfaceTransformed();
         if (surfaceA.IsNull() || surfaceB.IsNull()) {
@@ -300,13 +402,6 @@ gp_Pnt edgeMidPoint(const TopoDS_Edge& edge)
     return curve.Value(0.5 * (first + last));
 }
 
-double edgeLength(const TopoDS_Edge& edge)
-{
-    GProp_GProps props;
-    BRepGProp::LinearProperties(edge, props);
-    return props.Mass();
-}
-
 bool edgeLineInfo(const TopoDS_Edge& edge, gp_XYZ& point, gp_XYZ& direction, double& length)
 {
     BRepAdaptor_Curve curve(edge);
@@ -324,7 +419,7 @@ bool edgeLineInfo(const TopoDS_Edge& edge, gp_XYZ& point, gp_XYZ& direction, dou
     }
     direction = scale(dir, 1.0 / mag);
     point = scale(add(toXYZ(p1), toXYZ(p2)), 0.5);
-    length = edgeLength(edge);
+    length = mag;
     return true;
 }
 
@@ -366,19 +461,80 @@ bool hasCurvedEdge(const std::vector<TopoDS_Edge>& edges)
     return false;
 }
 
-bool pointInsideSolid(const TopoDS_Shape& solid, const gp_Pnt& point)
+class SolidPointClassifier
 {
-    if (solid.IsNull()) {
-        return false;
+public:
+    explicit SolidPointClassifier(const TopoDS_Shape& solid)
+    {
+        if (solid.IsNull()) {
+            return;
+        }
+        try {
+            classifier.Load(solid);
+            loaded = true;
+        }
+        catch (const Standard_Failure&) {
+            loaded = false;
+        }
+    }
+
+    bool isInside(const gp_Pnt& point)
+    {
+        if (!loaded) {
+            return false;
+        }
+        try {
+            classifier.Perform(point, Precision::Confusion());
+            return classifier.State() == TopAbs_IN;
+        }
+        catch (const Standard_Failure&) {
+            return false;
+        }
+    }
+
+private:
+    BRepClass3d_SolidClassifier classifier;
+    bool loaded = false;
+};
+
+double shapeVolume(const TopoDS_Shape& shape)
+{
+    if (shape.IsNull()) {
+        return 0.0;
     }
     try {
-        BRepClass3d_SolidClassifier classifier(solid);
-        classifier.Perform(point, Precision::Confusion());
-        return classifier.State() == TopAbs_IN;
+        GProp_GProps props;
+        BRepGProp::VolumeProperties(shape, props);
+        return props.Mass();
+    }
+    catch (const Standard_Failure&) {
+        return 0.0;
+    }
+}
+
+bool edgeCircleInfo(const TopoDS_Edge& edge, gp_Circ& circle)
+{
+    try {
+        BRepAdaptor_Curve curve(edge);
+        if (curve.GetType() != GeomAbs_Circle) {
+            return false;
+        }
+        circle = curve.Circle();
+        return circle.Radius() > Precision::Confusion();
     }
     catch (const Standard_Failure&) {
         return false;
     }
+}
+
+bool edgeCircleRadius(const TopoDS_Edge& edge, double& radius)
+{
+    gp_Circ circle;
+    if (!edgeCircleInfo(edge, circle)) {
+        return false;
+    }
+    radius = circle.Radius();
+    return true;
 }
 
 FaceTopology buildTopology(const TopoDS_Shape& shape)
@@ -603,6 +759,7 @@ bool analyzePlanarChamfer(
     const FaceTopology& topology,
     int faceIndex,
     const TopoDS_Face& face,
+    SolidPointClassifier& pointClassifier,
     ChamferFaceInfo& out
 )
 {
@@ -658,7 +815,7 @@ bool analyzePlanarChamfer(
                 }
 
                 const gp_XYZ foot = lineFoot(pointA, linePoint, lineDir);
-                if (pointInsideSolid(topology.solid, toPnt(foot))) {
+                if (pointClassifier.isInside(toPnt(foot))) {
                     continue;
                 }
 
@@ -687,6 +844,8 @@ bool analyzePlanarChamfer(
                     best.angle1 = angleA;
                     best.angle2 = angleB;
                     best.sides = 2;
+                    best.sideNeighborA = sideA.index;
+                    best.sideNeighborB = sideB.index;
                     bestScore = score;
                     haveBest = true;
                 }
@@ -769,6 +928,7 @@ bool analyzeConicalChamfer(
     const FaceTopology& topology,
     int faceIndex,
     const TopoDS_Face& face,
+    SolidPointClassifier& pointClassifier,
     ChamferFaceInfo& out
 )
 {
@@ -824,8 +984,40 @@ bool analyzeConicalChamfer(
                     continue;
                 }
                 const gp_Pnt samplePoint = edgeMidPoint(originalEdge);
-                if (pointInsideSolid(topology.solid, samplePoint)) {
+                if (pointClassifier.isInside(samplePoint)) {
                     continue;
+                }
+
+                // A real chamfer face lies between the two side faces and its boundary
+                // curves are offsets of their intersection curve. Compare circular radii so
+                // that partial arcs (common for filleted corners) are handled as well. This
+                // rejects ordinary conical faces that merely happen to have two curved
+                // neighbours.
+                double originalRadius = 0.0;
+                if (edgeCircleRadius(originalEdge, originalRadius)) {
+                    bool sideRadiiKnown = true;
+                    double longestSideRadius = 0.0;
+                    const NeighborInfo* radiusSides[2] = {&sideA, &sideB};
+                    for (const NeighborInfo* side : radiusSides) {
+                        double sideRadius = 0.0;
+                        bool foundRadius = false;
+                        for (const auto& edge : side->edges) {
+                            double radius = 0.0;
+                            if (edgeCircleRadius(edge, radius)) {
+                                sideRadius = std::max(sideRadius, radius);
+                                foundRadius = true;
+                            }
+                        }
+                        if (!foundRadius) {
+                            sideRadiiKnown = false;
+                            break;
+                        }
+                        longestSideRadius = std::max(longestSideRadius, sideRadius);
+                    }
+                    if (sideRadiiKnown && longestSideRadius > Precision::Confusion()
+                        && originalRadius > 1.5 * longestSideRadius) {
+                        continue;
+                    }
                 }
 
                 double distances[2] = {0.0, 0.0};
@@ -882,6 +1074,9 @@ bool analyzeConicalChamfer(
                     best.angle1 = angleA;
                     best.angle2 = angleB;
                     best.sides = 2;
+                    best.sideNeighborA = sideA.index;
+                    best.sideNeighborB = sideB.index;
+                    best.originalCurve = curve;
                     bestScore = score;
                     haveBest = true;
                 }
@@ -895,6 +1090,646 @@ bool analyzeConicalChamfer(
     classifyPairGeometry(best);
     out = best;
     return true;
+}
+
+std::vector<TopoDS_Edge> sharedEdges(
+    const FaceTopology& topology,
+    int faceIndex,
+    int neighborIndex
+)
+{
+    std::vector<TopoDS_Edge> result;
+    const auto it = topology.adjacency.find(faceIndex);
+    if (it == topology.adjacency.end()) {
+        return result;
+    }
+    for (const auto& entry : it->second) {
+        if (entry.first != neighborIndex) {
+            continue;
+        }
+        const TopoDS_Edge& edge = entry.second;
+        if (std::none_of(result.begin(), result.end(), [&edge](const TopoDS_Edge& existing) {
+                return existing.IsSame(edge);
+            })) {
+            result.push_back(edge);
+        }
+    }
+    return result;
+}
+
+std::vector<TopoDS_Edge> faceBoundaryEdges(const TopoDS_Face& face)
+{
+    std::vector<TopoDS_Edge> result;
+    for (TopExp_Explorer explorer(face, TopAbs_EDGE); explorer.More(); explorer.Next()) {
+        const TopoDS_Edge edge = TopoDS::Edge(explorer.Current());
+        if (std::none_of(result.begin(), result.end(), [&edge](const TopoDS_Edge& existing) {
+                return existing.IsSame(edge);
+            })) {
+            result.push_back(edge);
+        }
+    }
+    return result;
+}
+
+bool lineEdgeEndpoints(const TopoDS_Edge& edge, gp_Pnt& p1, gp_Pnt& p2)
+{
+    try {
+        BRepAdaptor_Curve curve(edge);
+        if (curve.GetType() != GeomAbs_Line) {
+            return false;
+        }
+        p1 = curve.Value(curve.FirstParameter());
+        p2 = curve.Value(curve.LastParameter());
+        return p1.Distance(p2) > Precision::Confusion();
+    }
+    catch (const Standard_Failure&) {
+        return false;
+    }
+}
+
+bool makePolygonFace(const std::vector<gp_Pnt>& points, TopoDS_Face& face)
+{
+    if (points.size() < 3) {
+        return false;
+    }
+    try {
+        BRepBuilderAPI_MakePolygon polygon;
+        for (const auto& point : points) {
+            polygon.Add(point);
+        }
+        polygon.Add(points.front());
+        if (!polygon.IsDone()) {
+            return false;
+        }
+        BRepBuilderAPI_MakeFace faceMaker(polygon.Wire());
+        if (!faceMaker.IsDone()) {
+            return false;
+        }
+        face = faceMaker.Face();
+        return !face.IsNull();
+    }
+    catch (const Standard_Failure&) {
+        return false;
+    }
+}
+
+bool makePolyhedronSolid(
+    const std::vector<std::vector<gp_Pnt>>& facePoints,
+    TopoDS_Solid& solid
+)
+{
+    try {
+        BRepBuilderAPI_Sewing sewing;
+        sewing.SetTolerance(Precision::Confusion());
+        for (const auto& points : facePoints) {
+            TopoDS_Face face;
+            if (!makePolygonFace(points, face)) {
+                return false;
+            }
+            sewing.Add(face);
+        }
+        sewing.Perform();
+        const TopoDS_Shape sewed = sewing.SewedShape();
+        if (sewed.IsNull()) {
+            return false;
+        }
+
+        BRepBuilderAPI_MakeSolid solidMaker;
+        int shellCount = 0;
+        if (sewed.ShapeType() == TopAbs_SHELL) {
+            solidMaker.Add(TopoDS::Shell(sewed));
+            shellCount = 1;
+        }
+        else {
+            for (TopExp_Explorer explorer(sewed, TopAbs_SHELL); explorer.More();
+                 explorer.Next()) {
+                ++shellCount;
+                if (shellCount > 1) {
+                    return false;
+                }
+                solidMaker.Add(TopoDS::Shell(explorer.Current()));
+            }
+        }
+        if (shellCount != 1 || !solidMaker.IsDone()) {
+            return false;
+        }
+        TopoDS_Solid built = solidMaker.Solid();
+        if (built.IsNull() || !BRepLib::OrientClosedSolid(built)) {
+            return false;
+        }
+        BRepCheck_Analyzer analyzer(built);
+        if (!analyzer.IsValid()) {
+            return false;
+        }
+        solid = built;
+        return true;
+    }
+    catch (const Standard_Failure&) {
+        return false;
+    }
+}
+
+bool makeRadialBasis(const gp_Dir& axis, gp_XYZ& u, gp_XYZ& v)
+{
+    const gp_XYZ axisXYZ = axis.XYZ();
+    gp_XYZ reference(1.0, 0.0, 0.0);
+    if (std::abs(dot(axisXYZ, reference)) > 0.9) {
+        reference = gp_XYZ(0.0, 1.0, 0.0);
+    }
+    u = sub(reference, scale(axisXYZ, dot(reference, axisXYZ)));
+    double length = modulus(u);
+    if (length <= Precision::Confusion()) {
+        reference = gp_XYZ(0.0, 0.0, 1.0);
+        u = sub(reference, scale(axisXYZ, dot(reference, axisXYZ)));
+        length = modulus(u);
+    }
+    if (length <= Precision::Confusion()) {
+        return false;
+    }
+    u = scale(u, 1.0 / length);
+    v = cross(axisXYZ, u);
+    return true;
+}
+
+double normalizeAngle(double angle)
+{
+    const double twoPi = 2.0 * kPi;
+    double result = std::fmod(angle, twoPi);
+    if (result < 0.0) {
+        result += twoPi;
+    }
+    return result;
+}
+
+double angleOfPoint(
+    const gp_Pnt& point,
+    const gp_Pnt& center,
+    const gp_Dir& axis,
+    const gp_XYZ& u,
+    const gp_XYZ& v
+)
+{
+    const gp_XYZ delta = sub(point.XYZ(), center.XYZ());
+    const gp_XYZ axisXYZ = axis.XYZ();
+    const gp_XYZ perpendicular = sub(delta, scale(axisXYZ, dot(delta, axisXYZ)));
+    return normalizeAngle(std::atan2(dot(perpendicular, v), dot(perpendicular, u)));
+}
+
+bool circularEdgeSpan(
+    const TopoDS_Edge& edge,
+    const gp_Pnt& center,
+    const gp_Dir& axis,
+    const gp_XYZ& u,
+    const gp_XYZ& v,
+    double& startAngle,
+    double& spanAngle,
+    bool& fullCircle
+)
+{
+    try {
+        BRepAdaptor_Curve curve(edge);
+        if (curve.GetType() != GeomAbs_Circle) {
+            return false;
+        }
+        const double twoPi = 2.0 * kPi;
+        const double first = curve.FirstParameter();
+        const double last = curve.LastParameter();
+        const gp_Pnt p1 = curve.Value(first);
+        const gp_Pnt p2 = curve.Value(last);
+        const gp_Pnt pm = curve.Value(0.5 * (first + last));
+        const double a1 = angleOfPoint(p1, center, axis, u, v);
+        const double a2 = angleOfPoint(p2, center, axis, u, v);
+        const double am = angleOfPoint(pm, center, axis, u, v);
+        fullCircle = p1.Distance(p2) <= Precision::Confusion() * 10.0
+                     && std::abs(last - first) >= twoPi - 1e-5;
+        if (fullCircle) {
+            startAngle = a1;
+            spanAngle = twoPi;
+            return true;
+        }
+        const double ccwEnd = normalizeAngle(a2 - a1);
+        const double ccwMid = normalizeAngle(am - a1);
+        if (ccwMid <= ccwEnd + 1e-5) {
+            startAngle = a1;
+            spanAngle = ccwEnd;
+        }
+        else {
+            startAngle = a2;
+            spanAngle = normalizeAngle(a1 - a2);
+        }
+        return spanAngle > Precision::Angular();
+    }
+    catch (const Standard_Failure&) {
+        return false;
+    }
+}
+
+bool buildPlanarChamferWedge(
+    const FaceTopology& topology,
+    int faceIndex,
+    const ChamferFaceInfo& info,
+    TopoDS_Solid& wedge
+)
+{
+    if (info.sideNeighborA <= 0 || info.sideNeighborB <= 0) {
+        return false;
+    }
+    const TopoDS_Face face = TopoDS::Face(topology.faces.FindKey(faceIndex));
+    const TopoDS_Face sideA = TopoDS::Face(topology.faces.FindKey(info.sideNeighborA));
+    const TopoDS_Face sideB = TopoDS::Face(topology.faces.FindKey(info.sideNeighborB));
+    gp_Pln planeA;
+    gp_Pln planeB;
+    if (!facePlane(sideA, planeA) || !facePlane(sideB, planeB)) {
+        return false;
+    }
+    gp_Pnt linePoint;
+    gp_Dir lineDirection;
+    if (!intersectPlanes(planeA, planeB, linePoint, lineDirection)) {
+        return false;
+    }
+
+    const std::vector<TopoDS_Edge> sharedA = sharedEdges(topology, faceIndex, info.sideNeighborA);
+    const std::vector<TopoDS_Edge> sharedB = sharedEdges(topology, faceIndex, info.sideNeighborB);
+    if (sharedA.size() != 1 || sharedB.size() != 1) {
+        return false;
+    }
+    const TopoDS_Edge sideEdgeA = sharedA.front();
+    const TopoDS_Edge sideEdgeB = sharedB.front();
+    gp_Pnt sideAEnds[2];
+    gp_Pnt sideBEnds[2];
+    if (!lineEdgeEndpoints(sideEdgeA, sideAEnds[0], sideAEnds[1])
+        || !lineEdgeEndpoints(sideEdgeB, sideBEnds[0], sideBEnds[1])) {
+        return false;
+    }
+
+    const std::vector<TopoDS_Edge> boundary = faceBoundaryEdges(face);
+    if (boundary.size() != 4) {
+        return false;
+    }
+    std::vector<TopoDS_Edge> endEdges;
+    for (const auto& edge : boundary) {
+        if (edge.IsSame(sideEdgeA) || edge.IsSame(sideEdgeB)) {
+            continue;
+        }
+        endEdges.push_back(edge);
+    }
+    if (endEdges.size() != 2) {
+        return false;
+    }
+
+    const double closeTolerance = Precision::Confusion() * 10.0;
+    const auto samePoint = [closeTolerance](const gp_Pnt& a, const gp_Pnt& b) {
+        return a.Distance(b) <= closeTolerance;
+    };
+    const auto endpointIndex = [&samePoint](const gp_Pnt& point, const gp_Pnt ends[2]) {
+        if (samePoint(point, ends[0])) {
+            return 0;
+        }
+        if (samePoint(point, ends[1])) {
+            return 1;
+        }
+        return -1;
+    };
+
+    struct EndInfo
+    {
+        gp_Pnt qa;
+        gp_Pnt qb;
+        gp_Pnt origin;
+    };
+    EndInfo ends[2];
+    bool usedA[2] = {false, false};
+    bool usedB[2] = {false, false};
+    const auto adjIt = topology.adjacency.find(faceIndex);
+    if (adjIt == topology.adjacency.end()) {
+        return false;
+    }
+
+    for (int i = 0; i < 2; ++i) {
+        const TopoDS_Edge& endEdge = endEdges[i];
+        gp_Pnt edgeStart;
+        gp_Pnt edgeEnd;
+        if (!lineEdgeEndpoints(endEdge, edgeStart, edgeEnd)) {
+            return false;
+        }
+        const int startA = endpointIndex(edgeStart, sideAEnds);
+        const int endA = endpointIndex(edgeEnd, sideAEnds);
+        const int startB = endpointIndex(edgeStart, sideBEnds);
+        const int endB = endpointIndex(edgeEnd, sideBEnds);
+        int indexA = -1;
+        int indexB = -1;
+        if (startA >= 0 && endB >= 0) {
+            indexA = startA;
+            indexB = endB;
+        }
+        else if (endA >= 0 && startB >= 0) {
+            indexA = endA;
+            indexB = startB;
+        }
+        else {
+            return false;
+        }
+        if (usedA[indexA] || usedB[indexB]) {
+            return false;
+        }
+        usedA[indexA] = true;
+        usedB[indexB] = true;
+        ends[i].qa = sideAEnds[indexA];
+        ends[i].qb = sideBEnds[indexB];
+
+        int endNeighbor = 0;
+        for (const auto& entry : adjIt->second) {
+            if (!entry.second.IsSame(endEdge)) {
+                continue;
+            }
+            if (entry.first == info.sideNeighborA || entry.first == info.sideNeighborB) {
+                continue;
+            }
+            if (endNeighbor == 0) {
+                endNeighbor = entry.first;
+            }
+            else if (endNeighbor != entry.first) {
+                return false;
+            }
+        }
+        if (endNeighbor <= 0) {
+            return false;
+        }
+        gp_Pln endPlane;
+        if (!facePlane(TopoDS::Face(topology.faces.FindKey(endNeighbor)), endPlane)) {
+            return false;
+        }
+        const gp_XYZ normal = endPlane.Axis().Direction().XYZ();
+        const double planeDistance = dot(normal, endPlane.Location().XYZ());
+        const double denominator = dot(normal, lineDirection.XYZ());
+        if (std::abs(denominator) <= Precision::Confusion()) {
+            return false;
+        }
+        const double t = (planeDistance - dot(normal, linePoint.XYZ())) / denominator;
+        ends[i].origin = toPnt(add(linePoint.XYZ(), scale(lineDirection.XYZ(), t)));
+    }
+    if (!usedA[0] || !usedA[1] || !usedB[0] || !usedB[1]) {
+        return false;
+    }
+
+    const std::vector<std::vector<gp_Pnt>> wedgeFaces = {
+        {ends[0].qa, ends[1].qa, ends[1].qb, ends[0].qb},
+        {ends[0].origin, ends[1].origin, ends[1].qa, ends[0].qa},
+        {ends[0].qb, ends[1].qb, ends[1].origin, ends[0].origin},
+        {ends[0].qa, ends[0].qb, ends[0].origin},
+        {ends[1].qb, ends[1].qa, ends[1].origin},
+    };
+    if (!makePolyhedronSolid(wedgeFaces, wedge)) {
+        return false;
+    }
+    return shapeVolume(wedge) > Precision::Confusion();
+}
+
+bool buildConicalChamferWedge(
+    const FaceTopology& topology,
+    int faceIndex,
+    const ChamferFaceInfo& info,
+    TopoDS_Solid& wedge
+)
+{
+    if (info.sideNeighborA <= 0 || info.sideNeighborB <= 0 || info.originalCurve.IsNull()) {
+        return false;
+    }
+    const TopoDS_Face face = TopoDS::Face(topology.faces.FindKey(faceIndex));
+    BRepAdaptor_Surface faceAdaptor(face, Standard_False);
+    if (faceAdaptor.GetType() != GeomAbs_Cone) {
+        return false;
+    }
+    TopoDS_Edge originalEdge;
+    try {
+        BRepBuilderAPI_MakeEdge edgeMaker(info.originalCurve);
+        if (!edgeMaker.IsDone()) {
+            return false;
+        }
+        originalEdge = edgeMaker.Edge();
+    }
+    catch (const Standard_Failure&) {
+        return false;
+    }
+    gp_Circ originalCircle;
+    if (!edgeCircleInfo(originalEdge, originalCircle)) {
+        return false;
+    }
+    const gp_Dir axis = originalCircle.Axis().Direction();
+    if (std::abs(dot(axis.XYZ(), faceAdaptor.Cone().Axis().Direction().XYZ())) < 1.0 - 1e-6) {
+        return false;
+    }
+    const gp_Pnt center = originalCircle.Location();
+
+    const std::vector<TopoDS_Edge> sharedA = sharedEdges(topology, faceIndex, info.sideNeighborA);
+    const std::vector<TopoDS_Edge> sharedB = sharedEdges(topology, faceIndex, info.sideNeighborB);
+    TopoDS_Edge sideEdgeA;
+    TopoDS_Edge sideEdgeB;
+    gp_Circ sideCircleA;
+    gp_Circ sideCircleB;
+    bool foundA = false;
+    bool foundB = false;
+    for (const auto& edge : sharedA) {
+        gp_Circ circle;
+        if (edgeCircleInfo(edge, circle)) {
+            if (foundA) {
+                return false;
+            }
+            sideEdgeA = edge;
+            sideCircleA = circle;
+            foundA = true;
+        }
+    }
+    for (const auto& edge : sharedB) {
+        gp_Circ circle;
+        if (edgeCircleInfo(edge, circle)) {
+            if (foundB) {
+                return false;
+            }
+            sideEdgeB = edge;
+            sideCircleB = circle;
+            foundB = true;
+        }
+    }
+    if (!foundA || !foundB) {
+        return false;
+    }
+
+    const double axisTolerance = 1e-4 * std::max(1.0, originalCircle.Radius());
+    const auto centerOnAxis = [&axis, &center, axisTolerance](const gp_Pnt& candidate) {
+        const gp_XYZ delta = sub(candidate.XYZ(), center.XYZ());
+        const gp_XYZ axial = scale(axis.XYZ(), dot(delta, axis.XYZ()));
+        return modulus(sub(delta, axial)) <= axisTolerance;
+    };
+    if (!centerOnAxis(sideCircleA.Location()) || !centerOnAxis(sideCircleB.Location())
+        || std::abs(dot(sideCircleA.Axis().Direction().XYZ(), axis.XYZ())) < 1.0 - 1e-6
+        || std::abs(dot(sideCircleB.Axis().Direction().XYZ(), axis.XYZ())) < 1.0 - 1e-6) {
+        return false;
+    }
+
+    gp_XYZ u;
+    gp_XYZ v;
+    if (!makeRadialBasis(axis, u, v)) {
+        return false;
+    }
+    double startA = 0.0;
+    double spanA = 0.0;
+    double startB = 0.0;
+    double spanB = 0.0;
+    bool fullA = false;
+    bool fullB = false;
+    if (!circularEdgeSpan(sideEdgeA, center, axis, u, v, startA, spanA, fullA)
+        || !circularEdgeSpan(sideEdgeB, center, axis, u, v, startB, spanB, fullB)) {
+        return false;
+    }
+    double startAngle = 0.0;
+    double sweepAngle = 0.0;
+    if (fullA && fullB) {
+        sweepAngle = 2.0 * kPi;
+    }
+    else {
+        if (fullA != fullB) {
+            return false;
+        }
+        double startDiff = normalizeAngle(startA - startB);
+        startDiff = std::min(startDiff, 2.0 * kPi - startDiff);
+        if (startDiff > 1e-3 || std::abs(spanA - spanB) > 1e-3) {
+            return false;
+        }
+        startAngle = startA;
+        sweepAngle = spanA;
+    }
+    if (sweepAngle <= Precision::Angular() || sweepAngle > 2.0 * kPi + 1e-5) {
+        return false;
+    }
+    sweepAngle = std::min(sweepAngle, 2.0 * kPi);
+
+    const gp_XYZ radial = add(scale(u, std::cos(startAngle)), scale(v, std::sin(startAngle)));
+    const auto circlePoint = [&radial](const gp_Circ& circle) {
+        return toPnt(add(circle.Location().XYZ(), scale(radial, circle.Radius())));
+    };
+    TopoDS_Face profile;
+    if (!makePolygonFace(
+            {circlePoint(originalCircle), circlePoint(sideCircleA), circlePoint(sideCircleB)},
+            profile
+        )) {
+        return false;
+    }
+
+    const gp_Ax1 revolutionAxis(center, axis);
+    BRepPrimAPI_MakeRevol revMaker(profile, revolutionAxis, sweepAngle);
+    if (!revMaker.IsDone()) {
+        return false;
+    }
+    const TopoDS_Shape revolved = revMaker.Shape();
+    if (revolved.IsNull()) {
+        return false;
+    }
+    TopoDS_Solid built;
+    if (revolved.ShapeType() == TopAbs_SOLID) {
+        built = TopoDS::Solid(revolved);
+    }
+    else {
+        TopExp_Explorer solidExplorer(revolved, TopAbs_SOLID);
+        if (!solidExplorer.More()) {
+            return false;
+        }
+        built = TopoDS::Solid(solidExplorer.Current());
+        solidExplorer.Next();
+        if (solidExplorer.More()) {
+            return false;
+        }
+    }
+    if (built.IsNull() || !BRepLib::OrientClosedSolid(built)) {
+        return false;
+    }
+    BRepCheck_Analyzer analyzer(built);
+    if (!analyzer.IsValid() || shapeVolume(built) <= Precision::Confusion()) {
+        return false;
+    }
+    wedge = built;
+    return true;
+}
+
+bool combineWedgeWithBase(
+    const Part::TopoShape& baseShape,
+    const TopoDS_Solid& wedgeSolid,
+    SolidPointClassifier& pointClassifier,
+    Part::TopoShape& result
+)
+{
+    const double wedgeVolume = shapeVolume(wedgeSolid);
+    if (wedgeVolume <= Precision::Confusion()) {
+        return false;
+    }
+    GProp_GProps props;
+    BRepGProp::VolumeProperties(wedgeSolid, props);
+    const gp_Pnt centroid = props.CentreOfMass();
+    const bool wedgeInside = pointClassifier.isInside(centroid);
+
+    Part::TopoShape wedgeShape(0);
+    wedgeShape.setShape(wedgeSolid);
+    try {
+        if (wedgeInside) {
+            result = baseShape.makeElementCut(wedgeShape);
+        }
+        else {
+            result = baseShape.makeElementFuse(wedgeShape);
+        }
+    }
+    catch (const Base::Exception&) {
+        return false;
+    }
+    catch (const Standard_Failure&) {
+        return false;
+    }
+    if (result.isNull() || !result.isValid() || result.countSubShapes(TopAbs_SOLID) != 1) {
+        return false;
+    }
+
+    const double baseVolume = shapeVolume(baseShape.getShape());
+    const double resultVolume = shapeVolume(result.getShape());
+    const double expectedDelta = wedgeInside ? -wedgeVolume : wedgeVolume;
+    const double tolerance = 1e-7 * std::max({1.0, std::abs(baseVolume), std::abs(wedgeVolume)});
+    return std::abs((resultVolume - baseVolume) - expectedDelta) <= tolerance;
+}
+
+bool tryReconstructChamferFace(
+    const FaceTopology& topology,
+    int faceIndex,
+    const ChamferFaceInfo& info,
+    const Part::TopoShape& baseShape,
+    SolidPointClassifier& pointClassifier,
+    Part::TopoShape& result,
+    TopoDS_Solid& wedgeSolid
+)
+{
+    try {
+        const TopoDS_Face face = TopoDS::Face(topology.faces.FindKey(faceIndex));
+        const GeomAbs_SurfaceType surfaceType = faceSurfaceType(face);
+        TopoDS_Solid wedge;
+        bool built = false;
+        if (surfaceType == GeomAbs_Plane) {
+            built = buildPlanarChamferWedge(topology, faceIndex, info, wedge);
+        }
+        else if (surfaceType == GeomAbs_Cone) {
+            built = buildConicalChamferWedge(topology, faceIndex, info, wedge);
+        }
+        if (!built || !combineWedgeWithBase(baseShape, wedge, pointClassifier, result)) {
+            return false;
+        }
+        wedgeSolid = wedge;
+        return true;
+    }
+    catch (const Base::Exception&) {
+        return false;
+    }
+    catch (const Standard_Failure&) {
+        return false;
+    }
+    catch (...) {
+        return false;
+    }
 }
 
 std::string formatChamferInfo(const ChamferFaceInfo& info)
@@ -994,6 +1829,8 @@ App::DocumentObjectExecReturn* Unchamfer::execute()
         return App::DocumentObject::StdReturn;
     }
 
+    previewToolShape = Part::TopoShape(0);
+
     auto resetDetection = [this]() {
         DetectedType.setValue(0L);
         DetectedSize.setValue(0.0);
@@ -1036,6 +1873,7 @@ App::DocumentObjectExecReturn* Unchamfer::execute()
     try {
         const TopoDS_Shape shape = baseShape.getShape();
         const FaceTopology topology = buildTopology(shape);
+        SolidPointClassifier pointClassifier(topology.solid);
 
         std::vector<int> group;
         for (const auto& selectedFace : selectedFaces) {
@@ -1098,10 +1936,12 @@ App::DocumentObjectExecReturn* Unchamfer::execute()
             bool recognized = false;
             const GeomAbs_SurfaceType surfaceType = faceSurfaceType(face);
             if (surfaceType == GeomAbs_Plane) {
-                recognized = analyzePlanarChamfer(topology, faceIndex, face, info);
+                recognized
+                    = analyzePlanarChamfer(topology, faceIndex, face, pointClassifier, info);
             }
             else if (surfaceType == GeomAbs_Cone) {
-                recognized = analyzeConicalChamfer(topology, faceIndex, face, info);
+                recognized
+                    = analyzeConicalChamfer(topology, faceIndex, face, pointClassifier, info);
             }
             if (!recognized) {
                 resetDetection();
@@ -1146,16 +1986,38 @@ App::DocumentObjectExecReturn* Unchamfer::execute()
         DetectedDetails.setValue(details.str());
 
         Part::TopoShape res(0);
-        res.makeElementDefeaturing(baseShape, facesToRemove);
-        if (res.isNull()) {
-            resetDetection();
-            return new App::DocumentObjectExecReturn(
-                QT_TRANSLATE_NOOP("Exception", "Unchamfer failed: result is null")
+        TopoDS_Solid previewWedge;
+        bool usedExplicitReconstruction = false;
+        if (group.size() == 1 && infos.size() == 1) {
+            usedExplicitReconstruction = tryReconstructChamferFace(
+                topology,
+                group.front(),
+                infos.front(),
+                baseShape,
+                pointClassifier,
+                res,
+                previewWedge
             );
+        }
+        if (!usedExplicitReconstruction) {
+            res.makeElementDefeaturing(baseShape, facesToRemove);
+            if (res.isNull()) {
+                resetDetection();
+                return new App::DocumentObjectExecReturn(
+                    QT_TRANSLATE_NOOP("Exception", "Unchamfer failed: result is null")
+                );
+            }
         }
 
         this->rawShape = res;
         res = refineShapeIfActive(res);
+
+        if (!res.isValid()) {
+            resetDetection();
+            return new App::DocumentObjectExecReturn(
+                QT_TRANSLATE_NOOP("Exception", "Unchamfer failed: result shape is invalid")
+            );
+        }
 
         if (!isSingleSolidRuleSatisfied(res.getShape())) {
             resetDetection();
@@ -1165,6 +2027,21 @@ App::DocumentObjectExecReturn* Unchamfer::execute()
             ));
         }
 
+        const double baseVolume = shapeVolume(baseShape.getShape());
+        const double resultVolume = shapeVolume(res.getShape());
+        const double volumeTolerance
+            = 1e-7 * std::max(1.0, std::max(std::abs(baseVolume), std::abs(resultVolume)));
+        if (std::abs(resultVolume - baseVolume) <= volumeTolerance) {
+            resetDetection();
+            return new App::DocumentObjectExecReturn(QT_TRANSLATE_NOOP(
+                "Exception",
+                "Unchamfer failed: the selected faces did not change the shape"
+            ));
+        }
+
+        if (usedExplicitReconstruction) {
+            previewToolShape.setShape(previewWedge);
+        }
         this->Shape.setValue(getSolid(res));
     }
     catch (const Base::Exception& e) {
@@ -1193,6 +2070,11 @@ void Unchamfer::updatePreviewShape()
         return;
     }
 
+    if (!previewToolShape.isNull()) {
+        PreviewShape.setValue(previewToolShape);
+        return;
+    }
+
     Part::TopoShape baseShape;
     try {
         baseShape = getBaseTopoShape();
@@ -1206,62 +2088,40 @@ void Unchamfer::updatePreviewShape()
     resultShape.setTransform(Base::Matrix4D());
 
     try {
-        // Removed volume: material in base but not in result (e.g. a concave chamfer)
-        BRepAlgoAPI_Cut removedCut;
-        removedCut.SetRunParallel(true);
-        TopTools_ListOfShape args1;
-        TopTools_ListOfShape tools1;
-        args1.Append(baseShape.getShape());
-        tools1.Append(resultShape.getShape());
-        removedCut.SetArguments(args1);
-        removedCut.SetTools(tools1);
-        removedCut.Build();
-
-        // Added volume: material in result but not in base (e.g. a regular chamfer)
-        BRepAlgoAPI_Cut addedCut;
-        addedCut.SetRunParallel(true);
-        TopTools_ListOfShape args2;
-        TopTools_ListOfShape tools2;
-        args2.Append(resultShape.getShape());
-        tools2.Append(baseShape.getShape());
-        addedCut.SetArguments(args2);
-        addedCut.SetTools(tools2);
-        addedCut.Build();
-
-        const bool hasRemoved = removedCut.IsDone() && !removedCut.Shape().IsNull();
-        const bool hasAdded = addedCut.IsDone() && !addedCut.Shape().IsNull();
-
-        if (!hasRemoved && !hasAdded) {
+        const double baseVolume = shapeVolume(baseShape.getShape());
+        const double resultVolume = shapeVolume(resultShape.getShape());
+        const double tolerance
+            = 1e-7 * std::max(1.0, std::max(std::abs(baseVolume), std::abs(resultVolume)));
+        if (std::abs(resultVolume - baseVolume) <= tolerance) {
             PreviewShape.setValue(TopoDS_Shape());
             return;
         }
 
-        TopoDS_Shape previewShape;
-        if (hasRemoved && hasAdded) {
-            BRepAlgoAPI_Fuse fuse;
-            fuse.SetRunParallel(true);
-            TopTools_ListOfShape fuseArgs;
-            TopTools_ListOfShape fuseTools;
-            fuseArgs.Append(removedCut.Shape());
-            fuseTools.Append(addedCut.Shape());
-            fuse.SetArguments(fuseArgs);
-            fuse.SetTools(fuseTools);
-            fuse.Build();
-            if (!fuse.IsDone() || fuse.Shape().IsNull()) {
-                previewShape = removedCut.Shape();
-            }
-            else {
-                previewShape = fuse.Shape();
-            }
-        }
-        else if (hasRemoved) {
-            previewShape = removedCut.Shape();
+        // Restoring a chamfer only adds (or only removes) material, so the sign of the
+        // volume change identifies which single cut produces the preview. This avoids the
+        // second full-shape boolean operation (and the fuse) previously done on every
+        // preview update.
+        BRepAlgoAPI_Cut previewCut;
+        previewCut.SetRunParallel(true);
+        TopTools_ListOfShape args;
+        TopTools_ListOfShape tools;
+        if (resultVolume > baseVolume) {
+            args.Append(resultShape.getShape());
+            tools.Append(baseShape.getShape());
         }
         else {
-            previewShape = addedCut.Shape();
+            args.Append(baseShape.getShape());
+            tools.Append(resultShape.getShape());
+        }
+        previewCut.SetArguments(args);
+        previewCut.SetTools(tools);
+        previewCut.Build();
+        if (!previewCut.IsDone() || previewCut.Shape().IsNull()) {
+            PreviewShape.setValue(TopoDS_Shape());
+            return;
         }
 
-        PreviewShape.setValue(Part::TopoShape(previewShape));
+        PreviewShape.setValue(Part::TopoShape(previewCut.Shape()));
     }
     catch (...) {
         PreviewShape.setValue(TopoDS_Shape());

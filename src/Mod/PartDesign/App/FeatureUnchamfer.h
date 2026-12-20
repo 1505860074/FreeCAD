@@ -58,6 +58,10 @@ public:
     {
         return "PartDesignGui::ViewProviderUnchamfer";
     }
+
+private:
+    /// Tool wedge built by the explicit reconstruction path, used for a lightweight preview.
+    Part::TopoShape previewToolShape;
 };
 
 }  // namespace PartDesign
