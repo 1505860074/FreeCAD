@@ -1876,7 +1876,7 @@ TopoShape Unchamfer::refineShapeIfActive(
         const TopoDS_Shape& unified = unifier.Shape();
         const Handle(BRepTools_History) history = unifier.History();
         Base::Console().message(
-            "Unchamfer dbg: unify %.3fs type=%d history=%d\n",
+            "Unchamfer dbg: unify {:.4f}s type={} history={}\n",
             std::chrono::duration<double>(tUnify - tStart).count(),
             static_cast<int>(unified.IsNull() ? TopAbs_SHAPE : unified.ShapeType()),
             history.IsNull() ? 0 : 1
@@ -1903,7 +1903,7 @@ TopoShape Unchamfer::refineShapeIfActive(
             }
             const auto tCheck = std::chrono::steady_clock::now();
             Base::Console().message(
-                "Unchamfer dbg: map %.3fs check %.3fs valid=%d solids=%d vol %.4f -> %.4f\n",
+                "Unchamfer dbg: map {:.4f}s check {:.4f}s valid={} solids={} vol {:.4f} -> {:.4f}\n",
                 std::chrono::duration<double>(tMap - tUnify).count(),
                 std::chrono::duration<double>(tCheck - tMap).count(),
                 refined.isValid() ? 1 : 0,
