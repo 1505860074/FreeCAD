@@ -24,6 +24,7 @@
 
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <iomanip>
 #include <limits>
@@ -75,6 +76,7 @@
 #include <TopTools_ListOfShape.hxx>
 
 
+#include <Base/Console.h>
 #include <Base/Exception.h>
 #include <Mod/Part/App/TopoShape.h>
 #include <Mod/Part/App/TopoShapeOpCode.h>
@@ -1866,11 +1868,19 @@ TopoShape Unchamfer::refineShapeIfActive(
         return oldShape;
     }
 
+    const auto tStart = std::chrono::steady_clock::now();
     try {
         ShapeUpgrade_UnifySameDomain unifier(oldShape.getShape(), true, true, false);
         unifier.Build();
+        const auto tUnify = std::chrono::steady_clock::now();
         const TopoDS_Shape& unified = unifier.Shape();
         const Handle(BRepTools_History) history = unifier.History();
+        Base::Console().message(
+            "Unchamfer dbg: unify %.3fs type=%d history=%d\n",
+            std::chrono::duration<double>(tUnify - tStart).count(),
+            static_cast<int>(unified.IsNull() ? TopAbs_SHAPE : unified.ShapeType()),
+            history.IsNull() ? 0 : 1
+        );
         if (!unified.IsNull() && unified.ShapeType() == TopAbs_SOLID && !history.IsNull()) {
             TopoShape refined(0, oldShape.Hasher);
             HistoryShapeMapper mapper(history);
@@ -1880,6 +1890,7 @@ TopoShape Unchamfer::refineShapeIfActive(
                 {oldShape},
                 Part::OpCodes::Refine
             );
+            const auto tMap = std::chrono::steady_clock::now();
             refined.fixSolidOrientation();
 
             const double oldVolume = shapeVolume(oldShape.getShape());
@@ -1890,6 +1901,16 @@ TopoShape Unchamfer::refineShapeIfActive(
             for (TopExp_Explorer it(refined.getShape(), TopAbs_SOLID); it.More(); it.Next()) {
                 ++solidCount;
             }
+            const auto tCheck = std::chrono::steady_clock::now();
+            Base::Console().message(
+                "Unchamfer dbg: map %.3fs check %.3fs valid=%d solids=%d vol %.4f -> %.4f\n",
+                std::chrono::duration<double>(tMap - tUnify).count(),
+                std::chrono::duration<double>(tCheck - tMap).count(),
+                refined.isValid() ? 1 : 0,
+                solidCount,
+                oldVolume,
+                newVolume
+            );
             if (refined.isValid() && solidCount == 1
                 && std::abs(newVolume - oldVolume) <= tolerance) {
                 return refined;
