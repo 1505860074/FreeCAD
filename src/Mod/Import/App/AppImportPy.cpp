@@ -124,13 +124,14 @@ private:
         PyObject* importHidden = Py_None;
         PyObject* merge = Py_None;
         PyObject* useLinkGroup = Py_None;
+        PyObject* createBody = Py_None;
         int mode = -1;
-        static const std::array<const char*, 7>
-            kwd_list {"name", "docName", "importHidden", "merge", "useLinkGroup", "mode", nullptr};
+        static const std::array<const char*, 8>
+            kwd_list {"name", "docName", "importHidden", "merge", "useLinkGroup", "mode", "createBody", nullptr};
         if (!Base::Wrapped_ParseTupleAndKeywords(
                 args.ptr(),
                 kwds.ptr(),
-                "et|sO!O!O!i",
+                "et|sO!O!O!iO!",
                 kwd_list,
                 "utf-8",
                 &Name,
@@ -141,7 +142,9 @@ private:
                 &merge,
                 &PyBool_Type,
                 &useLinkGroup,
-                &mode
+                &mode,
+                &PyBool_Type,
+                &createBody
             )) {
             throw Py::Exception();
         }
@@ -208,6 +211,9 @@ private:
             }
             if (useLinkGroup != Py_None) {
                 ocaf.setUseLinkGroup(Base::asBoolean(useLinkGroup));
+            }
+            if (createBody != Py_None) {
+                ocaf.setCreateBody(Base::asBoolean(createBody));
             }
             if (mode >= 0) {
                 ocaf.setMode(mode);

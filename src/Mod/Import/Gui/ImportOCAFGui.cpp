@@ -78,6 +78,23 @@ void ImportOCAFGui::applyEdgeColors(Part::Feature* part, const std::vector<Base:
     }
 }
 
+void ImportOCAFGui::applyBodyBaseVisuals(Part::Feature* source, Part::Feature* featureBase)
+{
+    auto* srcVp = dynamic_cast<PartGui::ViewProviderPartExt*>(
+        Gui::Application::Instance->getViewProvider(source)
+    );
+    auto* dstVp = dynamic_cast<PartGui::ViewProviderPartExt*>(
+        Gui::Application::Instance->getViewProvider(featureBase)
+    );
+    if (!srcVp || !dstVp) {
+        return;
+    }
+    dstVp->ShapeAppearance.Paste(srcVp->ShapeAppearance);
+    dstVp->LineColor.Paste(srcVp->LineColor);
+    dstVp->PointColor.Paste(srcVp->PointColor);
+    dstVp->Transparency.Paste(srcVp->Transparency);
+}
+
 void ImportOCAFGui::applyLinkColor(App::DocumentObject* obj, int index, Base::Color color)
 {
     auto vp = dynamic_cast<Gui::ViewProviderLink*>(Gui::Application::Instance->getViewProvider(obj));

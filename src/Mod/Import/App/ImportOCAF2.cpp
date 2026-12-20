@@ -97,6 +97,7 @@ ImportOCAFOptions ImportOCAF2::customImportOptions()
     ImportOCAFOptions defaultOptions;
     defaultOptions.merge = settings.getReadShapeCompoundMode();
     defaultOptions.useLinkGroup = settings.getUseLinkGroup();
+    defaultOptions.createBody = settings.getCreateBody();
     defaultOptions.useBaseName = settings.getUseBaseName();
     defaultOptions.importHidden = settings.getImportHiddenObject();
     defaultOptions.reduceObjects = settings.getReduceObjects();
@@ -506,6 +507,7 @@ App::DocumentObject* ImportOCAF2::loadShapes()
     if (!options.useLinkGroup) {
         ImportLegacy legacy(*this);
         legacy.setMerge(options.merge);
+        legacy.setCreateBody(options.createBody);
         legacy.loadShapes();
         return nullptr;
     }

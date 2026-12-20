@@ -91,6 +91,9 @@ public:
     void setUseLinkGroup(bool);
     bool getUseLinkGroup() const;
 
+    void setCreateBody(bool);
+    bool getCreateBody() const;
+
     void setUseBaseName(bool);
     bool getUseBaseName() const;
 

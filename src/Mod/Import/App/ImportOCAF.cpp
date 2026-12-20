@@ -45,10 +45,15 @@
 
 #include <App/Application.h>
 #include <App/Document.h>
+#include <App/GeoFeatureGroupExtension.h>
 #include <Base/Console.h>
+#include <Base/Exception.h>
+#include <Base/Interpreter.h>
 #include <Base/Parameter.h>
 #include <Mod/Part/App/FeatureCompound.h>
 #include <Mod/Part/App/ShapeMapHasher.h>
+#include <Mod/PartDesign/App/Body.h>
+#include <Mod/PartDesign/App/FeatureBase.h>
 
 #include "ImportOCAF.h"
 #include "Tools.h"
@@ -106,13 +111,87 @@ void ImportOCAF::loadShapes()
 {
     std::vector<App::DocumentObject*> lValue;
     myRefShapes.clear();
+    importedShapes.clear();
     loadShapes(pDoc->Main(), TopLoc_Location(), default_name, "", false, lValue);
     lValue.clear();
+    if (createBody) {
+        createBodies();
+    }
 }
 
 void ImportOCAF::setMerge(bool merge)
 {
     this->merge = merge;
+}
+
+void ImportOCAF::setCreateBody(bool enable)
+{
+    createBody = enable;
+}
+
+void ImportOCAF::createBodies()
+{
+    if (importedShapes.empty()) {
+        return;
+    }
+
+    try {
+        Base::Interpreter().runString("import PartDesign");
+    }
+    catch (const Base::Exception& e) {
+        Base::Console().warning(
+            "Import: PartDesign module unavailable, skipping Body creation: %s\n",
+            e.what()
+        );
+        return;
+    }
+
+    bool created = false;
+    for (Part::Feature* source : importedShapes) {
+        if (!source || !source->isAttachedToDocument()) {
+            continue;
+        }
+        const std::string name = doc->getUniqueObjectName(
+            std::string("Body_") + source->getNameInDocument()
+        );
+        auto* body = doc->addObject<PartDesign::Body>(name.c_str());
+        if (!body) {
+            continue;
+        }
+        const std::string label = std::string(source->Label.getValue()) + "_Body";
+        body->Label.setValue(label.c_str());
+
+        auto* parent = App::GeoFeatureGroupExtension::getGroupOfObject(source);
+        if (auto* part = dynamic_cast<App::Part*>(parent)) {
+            part->addObject(body);
+        }
+
+        body->BaseFeature.setValue(source);
+        body->Visibility.setValue(source->Visibility.getValue());
+        source->Visibility.setValue(false);
+
+        PartDesign::FeatureBase* featureBase = nullptr;
+        for (auto* child : body->Group.getValues()) {
+            if (child && child->isDerivedFrom<PartDesign::FeatureBase>()) {
+                featureBase = static_cast<PartDesign::FeatureBase*>(child);
+                break;
+            }
+        }
+        if (featureBase) {
+            applyBodyBaseVisuals(source, featureBase);
+        }
+        created = true;
+    }
+
+    if (created) {
+        const int failed = doc->recompute();
+        if (failed) {
+            Base::Console().warning(
+                "Import: %d object(s) failed to recompute after creating PartDesign bodies\n",
+                failed
+            );
+        }
+    }
 }
 
 void ImportOCAF::loadShapes(
@@ -340,6 +419,7 @@ void ImportOCAF::createShape(
 
                 part->Label.setValue(name);
                 lValue.push_back(part);
+                importedShapes.push_back(part);
 
                 loadColors(part, aShape);
             }
@@ -391,6 +471,7 @@ void ImportOCAF::createShape(
 
     part->Label.setValue(name);
     lvalue.push_back(part);
+    importedShapes.push_back(part);
 
     loadColors(part, aShape);
 }

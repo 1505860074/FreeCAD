@@ -242,6 +242,16 @@ bool ImportExportSettings::getUseLinkGroup() const
     return pGroup->GetBool("UseLinkGroup", false);
 }
 
+void ImportExportSettings::setCreateBody(bool on)
+{
+    pGroup->SetBool("CreateBody", on);
+}
+
+bool ImportExportSettings::getCreateBody() const
+{
+    return pGroup->GetBool("CreateBody", true);
+}
+
 void ImportExportSettings::setUseBaseName(bool on)
 {
     pGroup->SetBool("UseBaseName", on);

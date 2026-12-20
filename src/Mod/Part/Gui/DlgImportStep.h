@@ -39,6 +39,7 @@ struct StepImportSettings
 {
     bool merge = false;
     bool useLinkGroup = false;
+    bool createBody = true;
     bool useBaseName = true;
     bool importHidden = true;
     bool reduceObjects = false;

@@ -64,6 +64,7 @@ struct ImportExport ImportOCAFOptions
     Base::Color defaultEdgeColor;
     bool merge = false;
     bool useLinkGroup = false;
+    bool createBody = true;
     bool useBaseName = true;
     bool importHidden = true;
     bool reduceObjects = false;
@@ -86,6 +87,10 @@ public:
         options.merge = enable;
     }
     void setUseLinkGroup(bool enable);
+    void setCreateBody(bool enable)
+    {
+        options.createBody = enable;
+    }
     void setBaseName(bool enable)
     {
         options.useBaseName = enable;
@@ -183,6 +188,8 @@ private:
     {}
     virtual void applyLinkColor(App::DocumentObject*, int /*index*/, Base::Color)
     {}
+    virtual void applyBodyBaseVisuals(Part::Feature*, Part::Feature*)
+    {}
 
 private:
     class ImportLegacy: public ImportOCAF
@@ -197,6 +204,11 @@ private:
         void applyColors(Part::Feature* part, const std::vector<Base::Color>& colors) override
         {
             myParent.applyFaceColors(part, colors);
+        }
+
+        void applyBodyBaseVisuals(Part::Feature* source, Part::Feature* featureBase) override
+        {
+            myParent.applyBodyBaseVisuals(source, featureBase);
         }
 
         ImportOCAF2& myParent;

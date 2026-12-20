@@ -60,6 +60,7 @@ public:
     virtual ~ImportOCAF();
     void loadShapes();
     void setMerge(bool);
+    void setCreateBody(bool);
 
 private:
     void loadShapes(
@@ -86,6 +87,9 @@ private:
     void loadColors(Part::Feature* part, const TopoDS_Shape& aShape);
     virtual void applyColors(Part::Feature*, const std::vector<Base::Color>&)
     {}
+    virtual void applyBodyBaseVisuals(Part::Feature*, Part::Feature*)
+    {}
+    void createBodies();
     static void tryPlacementFromLoc(App::GeoFeature*, const TopLoc_Location&);
     static void tryPlacementFromMatrix(App::GeoFeature*, const Base::Matrix4D&);
 
@@ -95,7 +99,9 @@ private:
     Handle(XCAFDoc_ShapeTool) aShapeTool;
     Handle(XCAFDoc_ColorTool) aColorTool;
     bool merge {true};
+    bool createBody {true};
     std::string default_name;
     std::set<int> myRefShapes;
+    std::vector<Part::Feature*> importedShapes;
 };
 }  // namespace Import

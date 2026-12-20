@@ -167,6 +167,7 @@ private:
             auto stepSettings = dlg.getSettings();
             options.setItem("merge", Py::Boolean(stepSettings.merge));
             options.setItem("useLinkGroup", Py::Boolean(stepSettings.useLinkGroup));
+            options.setItem("createBody", Py::Boolean(stepSettings.createBody));
             options.setItem("useBaseName", Py::Boolean(stepSettings.useBaseName));
             options.setItem("importHidden", Py::Boolean(stepSettings.importHidden));
             options.setItem("reduceObjects", Py::Boolean(stepSettings.reduceObjects));
@@ -267,6 +268,11 @@ private:
                     if (options.hasKey("useLinkGroup")) {
                         ocaf.setUseLinkGroup(
                             static_cast<bool>(Py::Boolean(options.getItem("useLinkGroup")))
+                        );
+                    }
+                    if (options.hasKey("createBody")) {
+                        ocaf.setCreateBody(
+                            static_cast<bool>(Py::Boolean(options.getItem("createBody")))
                         );
                     }
                     if (options.hasKey("useBaseName")) {
