@@ -116,11 +116,11 @@ void AssemblyLink::onChanged(const App::Property* prop)
         return;
     }
 
-    if (prop == &LinkedObject && App::Part::isStrictAssemblyMode()) {
+    if (prop == &LinkedObject && !App::Part::isLegacyModel(getDocument())) {
         if (App::DocumentObject* linked = LinkedObject.getValue()) {
             if (!linked->isDerivedFrom<AssemblyObject>() && !linked->isDerivedFrom<AssemblyLink>()) {
                 Base::Console().error(
-                    "Strict assembly mode: sub-assembly instance '{}' must reference an "
+                    "Part/assembly model: sub-assembly instance '{}' must reference an "
                     "Assembly::AssemblyObject, not '{}' ({}).\n",
                     getFullName(),
                     linked->getFullName(),
@@ -128,7 +128,7 @@ void AssemblyLink::onChanged(const App::Property* prop)
                 );
                 LinkedObject.setValue(nullptr);
                 throw Base::RuntimeError(
-                    "Strict assembly mode: invalid AssemblyLink target in '" + getFullName() + "'"
+                    "Part/assembly model: invalid AssemblyLink target in '" + getFullName() + "'"
                 );
             }
         }

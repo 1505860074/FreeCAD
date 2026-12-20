@@ -249,7 +249,7 @@ bool Document::undo(const int id)
         mUndoTransactions.pop_back();
     }
 
-    Part::refreshStrictPlacementStates(this, false);
+    Part::refreshPlacementStates(this, false);
 
     for (const auto& obj : d->objectArray) {
         if (obj->testStatus(ObjectStatus::PendingTransactionUpdate)) {
@@ -301,7 +301,7 @@ bool Document::redo(const int id)
         mRedoTransactions.pop_back();
     }
 
-    Part::refreshStrictPlacementStates(this, false);
+    Part::refreshPlacementStates(this, false);
 
     for (const auto& obj : d->objectArray) {
         if (obj->testStatus(ObjectStatus::PendingTransactionUpdate)) {
@@ -3763,9 +3763,9 @@ void Document::_removeObject(DocumentObject* pcObject, RemoveObjectOptions optio
     d->objectMap.erase(pos);
 
     if (pcObject->isDerivedFrom<App::Link>()) {
-        // Deleting a legacy shared definition's last Link releases the strict
-        // fixed-identity lock on its plain part definition.
-        Part::refreshStrictPlacementStates(this, false);
+        // Deleting a legacy shared definition's last Link releases the fixed-identity
+        // placement lock on its plain part definition.
+        Part::refreshPlacementStates(this, false);
     }
 }
 

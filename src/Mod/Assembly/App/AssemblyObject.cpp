@@ -106,7 +106,7 @@ bool isDerivedFromTypeName(const App::DocumentObject* obj, std::string_view type
     return !type.isBad() && obj->isDerivedFrom(type);
 }
 
-bool isStrictSystemObject(const App::DocumentObject* obj)
+bool isAssemblySystemObject(const App::DocumentObject* obj)
 {
     return isDerivedFromTypeName(obj, "Assembly::JointGroup")
         || isDerivedFromTypeName(obj, "Assembly::ViewGroup")
@@ -291,14 +291,11 @@ AssemblyObject::AssemblyObject()
 {
     mbdAssembly->externalSystem->freecadAssemblyObject = this;
 
-    // Base App::Part locks the placement for part definitions. An assembly root is locked
-    // too, but a nested sub-assembly instance needs an editable local placement (resolved
-    // when it is added to a parent assembly).
-    Placement.setReadOnly(false);
-    if (App::Part::isStrictAssemblyMode()) {
-        Placement.setReadOnly(true);
-        strictRootPlacementLocked = true;
-    }
+    // An assembly root has a fixed identity placement. A nested sub-assembly instance
+    // needs an editable local placement, which is unlocked when it is added to a parent
+    // assembly.
+    Placement.setReadOnly(true);
+    rootPlacementLocked = true;
 
     lastDoF = numberOfComponents() * 6;
     signalSolverUpdate();
@@ -347,12 +344,12 @@ bool AssemblyObject::allowObject(App::DocumentObject* obj)
     if (!obj) {
         return false;
     }
-    if (!App::Part::isStrictAssemblyMode()) {
+    if (App::Part::isLegacyModel(getDocument())) {
         return App::Part::allowObject(obj);
     }
 
     // Assembly implementation groups and geometry-free helper objects.
-    if (isStrictSystemObject(obj)) {
+    if (isAssemblySystemObject(obj)) {
         return true;
     }
 
@@ -371,7 +368,7 @@ bool AssemblyObject::allowObject(App::DocumentObject* obj)
     }
 
     // Copy-based assemblies store independent plain App::Part copies directly. The part's
-    // own strict validator still restricts its contents to solid entities only.
+    // own validator still restricts its contents to solid entities only.
     if (std::string_view(obj->getTypeId().getName()) == "App::Part") {
         return obj != this;
     }
@@ -398,9 +395,9 @@ bool AssemblyObject::allowObject(App::DocumentObject* obj)
     return false;
 }
 
-bool AssemblyObject::validateStrictGroup(bool reportOnly)
+bool AssemblyObject::validateContents(bool reportOnly)
 {
-    if (!App::Part::isStrictAssemblyMode()) {
+    if (App::Part::isLegacyModel(getDocument())) {
         return true;
     }
 
@@ -424,10 +421,10 @@ bool AssemblyObject::validateStrictGroup(bool reportOnly)
     for (auto* obj : invalid) {
         if (obj) {
             Base::Console().error(
-                "Strict assembly mode: assembly '{}' cannot directly contain '{}' ({}). "
+                "Part/assembly model: assembly '{}' cannot directly contain '{}' ({}). "
                 "Assemblies may contain plain App::Part copies, legacy App::Link instances "
                 "to plain App::Part definitions, or sub-assembly instances; geometry must be "
-                "placed inside a part. Run the old-model conversion tool to rebuild this model.\n",
+                "placed inside a part. Run the legacy model conversion tool to rebuild this model.\n",
                 getFullName(),
                 obj->getFullName(),
                 obj->getTypeId().getName()
@@ -448,13 +445,13 @@ bool AssemblyObject::validateStrictGroup(bool reportOnly)
         Group.setValues(kept);
     }
     throw Base::RuntimeError(
-        "Strict assembly mode: invalid object in assembly '" + getFullName() + "'"
+        "Part/assembly model: invalid object in assembly '" + getFullName() + "'"
     );
 }
 
-void AssemblyObject::refreshStrictState(bool resetPlacement)
+void AssemblyObject::refreshState(bool resetPlacement)
 {
-    if (!App::Part::isStrictAssemblyMode()) {
+    if (App::Part::isLegacyModel(getDocument())) {
         return;
     }
 
@@ -463,11 +460,11 @@ void AssemblyObject::refreshStrictState(bool resetPlacement)
         if (!Placement.isReadOnly()) {
             Placement.setReadOnly(true);
         }
-        strictRootPlacementLocked = true;
+        rootPlacementLocked = true;
         if (!Placement.getValue().isIdentity(1e-12)) {
             if (resetPlacement && !isRestoring()) {
                 Base::Console().warning(
-                    "Strict assembly mode: root assembly '{}' has a fixed identity origin; "
+                    "Part/assembly model: root assembly '{}' has a fixed identity origin; "
                     "resetting Placement.\n",
                     getFullName()
                 );
@@ -477,38 +474,41 @@ void AssemblyObject::refreshStrictState(bool resetPlacement)
     }
     else {
         // Sub-assembly instances store their Placement relative to the parent assembly.
-        // Only clear the lock strict mode put on the root; never clear a lock that came
-        // from a grounded joint or another user action.
-        if (strictRootPlacementLocked && Placement.isReadOnly()) {
+        // Only clear the automatic lock on the root; never clear a lock that came from a
+        // grounded joint or another user action.
+        if (rootPlacementLocked && Placement.isReadOnly()) {
             Placement.setReadOnly(false);
         }
-        strictRootPlacementLocked = false;
+        rootPlacementLocked = false;
     }
 
     for (auto* obj : Group.getValues()) {
         if (auto* subAssembly = freecad_cast<AssemblyObject*>(obj)) {
-            subAssembly->refreshStrictState(resetPlacement);
+            subAssembly->refreshState(resetPlacement);
         }
         else if (auto* part = freecad_cast<App::Part*>(obj)) {
-            part->refreshStrictPlacementState(false);
+            part->refreshPlacementState(false);
         }
     }
 }
 
 void AssemblyObject::onChanged(const App::Property* prop)
 {
+    const bool legacyModel = App::Part::isLegacyModel(getDocument());
     if (prop == &Group) {
-        if (!isRestoring() && getDocument()
+        if (!legacyModel && !isRestoring() && getDocument()
             && !getDocument()->testStatus(App::Document::Restoring)
             && !getDocument()->testStatus(App::Document::Importing)) {
-            validateStrictGroup(false);
+            validateContents(false);
         }
-        for (auto* obj : Group.getValues()) {
-            if (auto* subAssembly = freecad_cast<AssemblyObject*>(obj)) {
-                subAssembly->refreshStrictState(false);
-            }
-            else if (auto* part = freecad_cast<App::Part*>(obj)) {
-                part->refreshStrictPlacementState(false);
+        if (!legacyModel) {
+            for (auto* obj : Group.getValues()) {
+                if (auto* subAssembly = freecad_cast<AssemblyObject*>(obj)) {
+                    subAssembly->refreshState(false);
+                }
+                else if (auto* part = freecad_cast<App::Part*>(obj)) {
+                    part->refreshPlacementState(false);
+                }
             }
         }
         for (auto* obj : getInList()) {
@@ -519,11 +519,11 @@ void AssemblyObject::onChanged(const App::Property* prop)
         updateSolveStatus();
     }
     else if (prop == &Placement) {
-        if (App::Part::isStrictAssemblyMode() && !isRestoring() && isRootAssembly()) {
+        if (!legacyModel && !isRestoring() && isRootAssembly()) {
             Placement.setReadOnly(true);
             if (!Placement.getValue().isIdentity(1e-12)) {
                 Base::Console().warning(
-                    "Strict assembly mode: root assembly '{}' has a fixed identity origin; "
+                    "Part/assembly model: root assembly '{}' has a fixed identity origin; "
                     "ignoring Placement change.\n",
                     getFullName()
                 );
@@ -537,8 +537,11 @@ void AssemblyObject::onChanged(const App::Property* prop)
 void AssemblyObject::onDocumentRestored()
 {
     App::Part::onDocumentRestored();
-    const bool ok = validateStrictGroup(true);
-    refreshStrictState(true);
+    if (App::Part::isLegacyModel(getDocument())) {
+        return;
+    }
+    const bool ok = validateContents(true);
+    refreshState(true);
     if (ok) {
         setStatus(App::ObjectStatus::Error, false);
     }

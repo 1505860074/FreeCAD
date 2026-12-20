@@ -764,17 +764,10 @@ def removeObjsAndChilds(objs):
 
 
 # This function returns all the objects within the argument that can move:
-# - Part::Features (outside of parts)
-# - App::parts
-# - App::Links to Part::Features or App::parts.
-# It does not include Part::Features that are within App::Parts.
+# - App::Part copies and directly nested sub-assemblies
+# - legacy App::Link instances to App::Parts
+# It does not include entities that are within App::Parts.
 # It includes things inside Groups.
-def _isStrictAssemblyMode():
-    return App.ParamGet("User parameter:BaseApp/Preferences/Mod/Part").GetBool(
-        "StrictAssembly", True
-    )
-
-
 def getMovablePartsWithin(group, partsAsSolid=False):
     children = []
     if isLinkGroup(group):
@@ -792,46 +785,21 @@ def getSubMovingParts(obj, partsAsSolid):
     if obj is None or isSuppressedLinkElement(obj):
         return []
 
-    if _isStrictAssemblyMode():
-        # In strict mode an assembly level moves its own direct component copies.
-        # A copied plain App::Part is one rigid movable component; never flatten its entities.
-        if obj.TypeId == "App::Part":
-            return [obj]
-        if obj.isDerivedFrom("Assembly::AssemblyObject"):
-            return [obj]
-        if obj.isDerivedFrom("Assembly::AssemblyLink"):
-            return [obj] if obj.isRigid() else []
-        if isLink(obj):
-            linked_obj = obj.getLinkedObject()
-            if linked_obj is not None and linked_obj.isDerivedFrom("App::Part"):
-                return [obj]
-            return []
-        if obj.TypeId == "App::DocumentObjectGroup":
-            return getMovablePartsWithin(obj)
-        return []
-
-    if isLinkArray(obj) or obj.isDerivedFrom("Part::Feature"):
+    # An assembly level moves its own direct component copies. A copied plain App::Part
+    # is one rigid movable component; never flatten its entities.
+    if obj.TypeId == "App::Part":
         return [obj]
-
-    elif obj.isDerivedFrom("App::Part"):
-        objs = []
-        if not partsAsSolid:
-            objs = getMovablePartsWithin(obj)
-        objs.append(obj)
-        return objs
-
-    elif isLinkGroup(obj) or obj.TypeId == "App::DocumentObjectGroup":
-        return getMovablePartsWithin(obj)
-
+    if obj.isDerivedFrom("Assembly::AssemblyObject"):
+        return [obj]
+    if obj.isDerivedFrom("Assembly::AssemblyLink"):
+        return [obj] if obj.isRigid() else []
     if isLink(obj):
         linked_obj = obj.getLinkedObject()
-        if (
-            linked_obj.isDerivedFrom("App::Part")
-            or linked_obj.isDerivedFrom("Part::Feature")
-            or isLinkArray(linked_obj)
-        ):
+        if linked_obj is not None and linked_obj.isDerivedFrom("App::Part"):
             return [obj]
-
+        return []
+    if obj.TypeId == "App::DocumentObjectGroup":
+        return getMovablePartsWithin(obj)
     return []
 
 

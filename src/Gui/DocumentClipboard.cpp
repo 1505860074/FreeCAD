@@ -118,8 +118,8 @@ void makePlacementEditable(App::DocumentObject* obj)
         return;
     }
     if (auto* prop = obj->getPlacementProperty(); prop && prop->isReadOnly()) {
-        // A copied legacy definition may carry the persisted strict-mode lock of the
-        // source definition. The new independent copy owns its placement.
+        // A copied legacy definition may carry an automatic read-only lock from the source
+        // definition. The new independent copy owns its placement.
         prop->setReadOnly(false);
     }
 }
@@ -342,7 +342,7 @@ bool addToContainer(App::DocumentObject* container, App::DocumentObject* child, 
     }
     if (!part->allowObject(child)) {
         message = std::string("Target '") + container->getFullName() + "' cannot contain '"
-            + child->getFullName() + "' in the current strict assembly model";
+            + child->getFullName() + "' in the current part/assembly model";
         return false;
     }
     const auto added = part->addObject(child);
@@ -405,7 +405,7 @@ PreparedCopy prepareCopySelection(const std::vector<App::DocumentObject*>& selec
                     kind = ObjectKind::Part;
                     // Preserve the visible instance placement when the part is pasted as a copy.
                     // The instance world transform includes the link placement and the linked
-                    // definition's own placement (the latter is identity in strict legacy models).
+                    // definition's own placement (the latter is identity for legacy linked parts).
                     world = worldPlacementOf(raw) * currentPlacementOf(linked);
                 }
             }

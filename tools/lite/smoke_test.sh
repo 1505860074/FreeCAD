@@ -28,7 +28,7 @@ echo "logs:   $LOG_DIR"
 
 step "version" "$PREFIX/bin/FreeCADCmd" --version
 step "install checks" python3 "$TESTS/check_install.py"
-step "strict model validation" "$PREFIX/bin/FreeCADCmd" "$TESTS/validate_strict.py"
+step "model validation" "$PREFIX/bin/FreeCADCmd" "$TESTS/validate_model.py"
 step "headless validation" "$PREFIX/bin/FreeCADCmd" "$TESTS/validate_headless.py"
 step "GUI validation" xvfb-run -a "$PREFIX/bin/FreeCAD" "$TESTS/validate_gui.py"
 step "macro validation" xvfb-run -a "$PREFIX/bin/FreeCAD" "$TESTS/validate_macros.py"
@@ -53,7 +53,7 @@ fi
 
 echo
 echo "Logs:"
-for f in /tmp/opencode/validate_strict.log /tmp/opencode/validate_lite_headless.log \
+for f in /tmp/opencode/validate_model.log /tmp/opencode/validate_lite_headless.log \
          /tmp/opencode/validate_lite_gui.log /tmp/opencode/test_lite_macros_gui.log \
          /tmp/opencode/validate_templates.log; do
     [[ -f "$f" ]] && echo "  $f"

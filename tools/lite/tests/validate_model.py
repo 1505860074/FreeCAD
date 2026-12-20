@@ -2,7 +2,7 @@
 import traceback
 import FreeCAD as App
 
-log = open('/tmp/opencode/validate_strict.log', 'w')
+log = open('/tmp/opencode/validate_model.log', 'w')
 def L(*a):
     print(*a, file=log); log.flush()
 
@@ -15,12 +15,17 @@ def check(cond, msg):
 
 
 try:
+    import LegacyAssemblyConverter
     import StrictAssembly
-    L('StrictAssembly:', StrictAssembly.__file__)
-    pref = App.ParamGet('User parameter:BaseApp/Preferences/Mod/Part')
-    check(pref.GetBool('StrictAssembly', True), 'strict mode default is true')
+    L('LegacyAssemblyConverter:', LegacyAssemblyConverter.__file__)
+    check(hasattr(LegacyAssemblyConverter, 'convert_document'), 'converter API available')
+    check(
+        StrictAssembly.convert_document is LegacyAssemblyConverter.convert_document,
+        'StrictAssembly compatibility alias delegates to LegacyAssemblyConverter',
+    )
+    check(not hasattr(LegacyAssemblyConverter, 'set_strict_mode'), 'no runtime mode switch')
 
-    d = App.newDocument('StrictAudit')
+    d = App.newDocument('ModelAudit')
     try:
         part = d.addObject('App::Part', 'PartDef')
         box = d.addObject('Part::Box', 'Box')
@@ -35,9 +40,9 @@ try:
         nested = d.addObject('App::Part', 'NestedPart')
         try:
             part.Group = [box, nested]
-            check(False, 'part definition rejects nested App::Part')
+            check(False, 'part rejects nested App::Part')
         except Exception:
-            check(True, 'part definition rejects nested App::Part')
+            check(True, 'part rejects nested App::Part')
         check(nested not in part.Group, 'invalid nested part is filtered out')
 
         asm = d.addObject('Assembly::AssemblyObject', 'Root')
@@ -80,9 +85,9 @@ try:
         arr.LinkedObject = part
         try:
             arr.ElementCount = 2
-            check(False, 'LinkArray is rejected in strict assembly')
+            check(False, 'LinkArray is rejected in assembly')
         except Exception:
-            check(True, 'LinkArray is rejected in strict assembly')
+            check(True, 'LinkArray is rejected in assembly')
         check(arr.ElementCount == 0, 'invalid LinkArray ElementCount is rolled back')
 
         arr.LinkedObject = None
@@ -91,7 +96,7 @@ try:
               'deleting the last legacy Link unlocks the root part')
     finally:
         App.closeDocument(d.Name)
-    L('STRICT', 'PASS' if ok else 'FAIL')
+    L('MODEL', 'PASS' if ok else 'FAIL')
 except Exception:
     ok = False
     L('ERROR:', traceback.format_exc())

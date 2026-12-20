@@ -23,19 +23,13 @@ import FreeCAD as App
 import Part
 
 
-PREF_PATH = "User parameter:BaseApp/Preferences/Mod/Part"
-
-
 def _move(x=0.0, y=0.0, z=0.0):
     return App.Placement(App.Vector(x, y, z), App.Rotation())
 
 
-class TestStrictPartAssemblyModel(unittest.TestCase):
+class TestPartAssemblyModel(unittest.TestCase):
     def setUp(self):
-        self.prefs = App.ParamGet(PREF_PATH)
-        self._old_strict = self.prefs.GetBool("StrictAssembly", True)
-        self.prefs.SetBool("StrictAssembly", True)
-        doc_name = "StrictModel_" + self._testMethodName
+        doc_name = "PartAssemblyModel_" + self._testMethodName
         if doc_name in App.listDocuments():
             App.closeDocument(doc_name)
         self.doc = App.newDocument(doc_name)
@@ -43,7 +37,6 @@ class TestStrictPartAssemblyModel(unittest.TestCase):
     def tearDown(self):
         if self.doc:
             App.closeDocument(self.doc.Name)
-        self.prefs.SetBool("StrictAssembly", self._old_strict)
 
     def _make_part_definition(self, name="PartDef", local_x=0.0, with_body=False):
         part = self.doc.addObject("App::Part", name)
@@ -104,7 +97,7 @@ class TestStrictPartAssemblyModel(unittest.TestCase):
         instance.Placement = _move(5, 0, 0)
         self.assertAlmostEqual(instance.Placement.Base.x, 5.0)
 
-        # Clearing the Link releases the strict compatibility lock again.
+        # Clearing the Link releases the compatibility lock again.
         instance.LinkedObject = None
         self.assertNotIn("ReadOnly", part.getPropertyStatus("Placement"))
         part.Placement = _move(1, 2, 3)
@@ -142,12 +135,15 @@ class TestStrictPartAssemblyModel(unittest.TestCase):
             link.LinkedObject = box_bad
         self.assertIsNone(link.LinkedObject)
 
-        # Link arrays are rejected in strict mode.
+        # Link arrays are rejected in assemblies.
         array = root.newObject("App::Link", "ArrayLink")
         array.LinkedObject = part
         with self.assertRaises(Exception):
             array.ElementCount = 2
         self.assertEqual(array.ElementCount, 0)
+        with self.assertRaises(Exception):
+            root.newObject("Part::LinkArrayLinear", "PatternArray")
+        self.assertNotIn("PatternArray", [o.Name for o in root.Group])
 
         # A Link to a plain App::Part definition remains supported for legacy models.
         instance = root.newObject("App::Link", "PartInstance")
@@ -210,49 +206,57 @@ class TestStrictPartAssemblyModel(unittest.TestCase):
     def test_legacy_document_is_not_silently_repaired_on_load(self):
         import tempfile
 
-        # Build a legacy model with strict mode disabled: an App::Part container with a
-        # non-identity placement containing a nested part, plus an assembly holding a
-        # link to bare geometry (illegal in the strict model).
-        self.prefs.SetBool("StrictAssembly", False)
-        legacy = self.doc
-        part = legacy.addObject("App::Part", "LegacyPart")
-        part.Placement = _move(3, 4, 5)
-        nested = legacy.addObject("App::Part", "NestedLegacyPart")
-        part.addObject(nested)
-        box = legacy.addObject("Part::Box", "LegacyBox")
-        nested.addObject(box)
-        asm = legacy.addObject("Assembly::AssemblyObject", "LegacyAsm")
-        bad_link = asm.newObject("App::Link", "BareGeometryLink")
-        bad_link.LinkedObject = box
-        self.doc = None
-        with tempfile.TemporaryDirectory() as temp_dir:
-            path = os.path.join(temp_dir, "legacy_strict.FCStd")
-            legacy.saveAs(path)
-            App.closeDocument(legacy.Name)
+        # Build a legacy model with the internal migration bypass: an App::Part container
+        # with a non-identity placement containing a nested part, plus an assembly holding
+        # a link to bare geometry (invalid under the unified model).
+        doc_name = "LegacyFixture_" + self._testMethodName
+        if doc_name in App.listDocuments():
+            App.closeDocument(doc_name)
+        legacy = App.newDocument(doc_name, legacy=True)
+        try:
+            part = legacy.addObject("App::Part", "LegacyPart")
+            part.Placement = _move(3, 4, 5)
+            nested = legacy.addObject("App::Part", "NestedLegacyPart")
+            part.addObject(nested)
+            box = legacy.addObject("Part::Box", "LegacyBox")
+            nested.addObject(box)
+            asm = legacy.addObject("Assembly::AssemblyObject", "LegacyAsm")
+            bad_link = asm.newObject("App::Link", "BareGeometryLink")
+            bad_link.LinkedObject = box
+            with tempfile.TemporaryDirectory() as temp_dir:
+                path = os.path.join(temp_dir, "legacy_model.FCStd")
+                legacy.saveAs(path)
+                App.closeDocument(legacy.Name)
+                legacy = None
 
-            self.prefs.SetBool("StrictAssembly", True)
-            reopened = App.openDocument(path)
-            try:
-                loaded_part = reopened.getObject("LegacyPart")
-                loaded_nested = reopened.getObject("NestedLegacyPart")
-                loaded_asm = reopened.getObject("LegacyAsm")
-                loaded_link = reopened.getObject("BareGeometryLink")
-                # Invalid children stay in place (reported as Error), never silently filtered.
-                self.assertIn(loaded_nested.Name, [o.Name for o in loaded_part.Group])
-                self.assertIn(loaded_link.Name, [o.Name for o in loaded_asm.Group])
-                self.assertIn("Invalid", loaded_part.State)
-                self.assertIn("Invalid", loaded_asm.State)
-                # An independent part (not referenced by a Link) keeps its editable placement.
-                self.assertTrue(loaded_part.Placement.isSame(_move(3, 4, 5), 1e-9))
-                self.assertNotIn("ReadOnly", loaded_part.getPropertyStatus("Placement"))
-            finally:
-                App.closeDocument(reopened.Name)
-        # Non-strict mode keeps legacy App::Part placement editable.
-        self.prefs.SetBool("StrictAssembly", False)
-        self.doc = App.newDocument("LegacyEditable")
-        legacy_part = self.doc.addObject("App::Part", "EditablePart")
-        legacy_part.Placement = _move(7, 0, 0)
-        self.assertAlmostEqual(legacy_part.Placement.Base.x, 7.0)
+                reopened = App.openDocument(path)
+                try:
+                    loaded_part = reopened.getObject("LegacyPart")
+                    loaded_nested = reopened.getObject("NestedLegacyPart")
+                    loaded_asm = reopened.getObject("LegacyAsm")
+                    loaded_link = reopened.getObject("BareGeometryLink")
+                    # Invalid children stay in place (reported as Error), never silently filtered.
+                    self.assertIn(loaded_nested.Name, [o.Name for o in loaded_part.Group])
+                    self.assertIn(loaded_link.Name, [o.Name for o in loaded_asm.Group])
+                    self.assertIn("Invalid", loaded_part.State)
+                    self.assertIn("Invalid", loaded_asm.State)
+                    # An independent part (not referenced by a Link) keeps its editable placement.
+                    self.assertTrue(loaded_part.Placement.isSame(_move(3, 4, 5), 1e-9))
+                    self.assertNotIn("ReadOnly", loaded_part.getPropertyStatus("Placement"))
+                finally:
+                    App.closeDocument(reopened.Name)
+
+                # Opening the source with the migration bypass preserves legacy state.
+                preserved = App.openDocument(path, legacy=True)
+                try:
+                    preserved_part = preserved.getObject("LegacyPart")
+                    self.assertTrue(preserved_part.Placement.isSame(_move(3, 4, 5), 1e-9))
+                    self.assertNotIn("Invalid", preserved_part.State)
+                finally:
+                    App.closeDocument(preserved.Name)
+        finally:
+            if legacy is not None and legacy.Name in App.listDocuments():
+                App.closeDocument(legacy.Name)
 
     def test_direct_part_copies_world_chain_and_movable_components(self):
         import UtilsAssembly

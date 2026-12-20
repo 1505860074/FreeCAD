@@ -66,8 +66,12 @@ extra = [m for m in mods if m not in expected]
 missing_mods = [m for m in expected if m not in mods]
 check(not extra, "no unexpected Mod directories: " + repr(extra))
 check(not missing_mods, "all expected Mod directories present")
-for rel in ("Mod/Assembly/StrictAssembly.py", "Mod/Assembly/AssemblyTests/TestStrictModel.py"):
-    check(os.path.isfile(os.path.join(PREFIX, rel)), "installed strict file: " + rel)
+for rel in (
+    "Mod/Assembly/LegacyAssemblyConverter.py",
+    "Mod/Assembly/StrictAssembly.py",
+    "Mod/Assembly/AssemblyTests/TestPartAssemblyModel.py",
+):
+    check(os.path.isfile(os.path.join(PREFIX, rel)), "installed model file: " + rel)
 print("MODS:", mods)
 total_bytes = 0
 for r, _d, fs in os.walk(PREFIX):

@@ -129,16 +129,28 @@ def loadFile(path: str, doc: str = "", module: str = "", /) -> None:
     matches, an exception is raised.
     """
 
-def open(name: str, hidden: bool = False, temporary: bool = False) -> Document:
+def open(
+    name: str,
+    hidden: bool = False,
+    temporary: bool = False,
+    legacy: bool = False,
+) -> Document:
     """Open a document file and return the created document; see ``openDocument``."""
 
-def openDocument(name: str, hidden: bool = False, temporary: bool = False) -> Document:
+def openDocument(
+    name: str,
+    hidden: bool = False,
+    temporary: bool = False,
+    legacy: bool = False,
+) -> Document:
     """Create a document, load an existing project file, and return it.
 
     ``hidden`` suppresses creation of the document 3D view. ``temporary`` hides
-    the document in the tree view. An I/O exception is raised when the file does
-    not exist or cannot be loaded. Non-file restore failures may leave the
-    created document open for recovery.
+    the document in the tree view. ``legacy`` is reserved for legacy model
+    migration and tests: it bypasses unified model validation and placement
+    normalization while the document is restored. An I/O exception is raised
+    when the file does not exist or cannot be loaded. Non-file restore failures
+    may leave the created document open for recovery.
     """
 
 def newDocument(
@@ -146,13 +158,16 @@ def newDocument(
     label: str | None = None,
     hidden: bool = False,
     temp: bool = False,
+    legacy: bool = False,
 ) -> Document:
     """Create and return a new document.
 
     ``name`` is the internal document name and is made unique automatically.
     ``label`` is the optional user-changeable label. ``hidden`` suppresses
     creation of the document 3D view. ``temp`` marks the document as temporary
-    so it is not saved.
+    so it is not saved. ``legacy`` is reserved for legacy model migration and
+    tests: it bypasses unified model validation and placement normalization
+    while the document is built.
     """
 
 def closeDocument(document: str | Document, /) -> None:

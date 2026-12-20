@@ -123,17 +123,26 @@ PyObject* ApplicationPy::sOpenDocument(PyObject* /*self*/, PyObject* args, PyObj
     char* Name {};
     PyObject* hidden = Py_False;
     PyObject* temporary = Py_False;
-    static const std::array<const char*, 4> kwlist {"name", "hidden", "temporary", nullptr};
+    PyObject* legacy = Py_False;
+    static const std::array<const char*, 5> kwlist {
+        "name",
+        "hidden",
+        "temporary",
+        "legacy",
+        nullptr
+    };
     if (!Base::Wrapped_ParseTupleAndKeywords(args,
                                              kwd,
-                                             "et|O!O!",
+                                             "et|O!O!O!",
                                              kwlist,
                                              "utf-8",
                                              &Name,
                                              &PyBool_Type,
                                              &hidden,
                                              &PyBool_Type,
-                                             &temporary)) {
+                                             &temporary,
+                                             &PyBool_Type,
+                                             &legacy)) {
         return nullptr;
     }
     std::string EncodedName = std::string(Name);
@@ -141,7 +150,8 @@ PyObject* ApplicationPy::sOpenDocument(PyObject* /*self*/, PyObject* args, PyObj
     try {
         DocumentInitFlags initFlags {
             .createView = !Base::asBoolean(hidden),
-            .temporary = Base::asBoolean(temporary)
+            .temporary = Base::asBoolean(temporary),
+            .legacyModel = Base::asBoolean(legacy)
         };
 
         // return new document
@@ -166,10 +176,18 @@ PyObject* ApplicationPy::sNewDocument(PyObject* /*self*/, PyObject* args, PyObje
     char* usrName = nullptr;
     PyObject* hidden = Py_False;
     PyObject* temp = Py_False;
-    static const std::array<const char*, 5> kwlist {"name", "label", "hidden", "temp", nullptr};
+    PyObject* legacy = Py_False;
+    static const std::array<const char*, 6> kwlist {
+        "name",
+        "label",
+        "hidden",
+        "temp",
+        "legacy",
+        nullptr
+    };
     if (!Base::Wrapped_ParseTupleAndKeywords(args,
                                              kwd,
-                                             "|etetO!O!",
+                                             "|etetO!O!O!",
                                              kwlist,
                                              "utf-8",
                                              &docName,
@@ -178,7 +196,9 @@ PyObject* ApplicationPy::sNewDocument(PyObject* /*self*/, PyObject* args, PyObje
                                              &PyBool_Type,
                                              &hidden,
                                              &PyBool_Type,
-                                             &temp)) {
+                                             &temp,
+                                             &PyBool_Type,
+                                             &legacy)) {
         return nullptr;
     }
 
@@ -186,7 +206,8 @@ PyObject* ApplicationPy::sNewDocument(PyObject* /*self*/, PyObject* args, PyObje
     {
         DocumentInitFlags initFlags {
             .createView = !Base::asBoolean(hidden),
-            .temporary = Base::asBoolean(temp)
+            .temporary = Base::asBoolean(temp),
+            .legacyModel = Base::asBoolean(legacy)
         };
         App::Document* doc = GetApplication().newDocument(docName,
                                                           usrName,

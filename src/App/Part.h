@@ -89,19 +89,19 @@ public:
                                    const char* TypeName,
                                    App::Property* prop) override;
 
-    /// Strict part/assembly mode: plain parts may only contain solid entity objects
+    /// Unified part/assembly model: plain parts may only contain solid entity objects
     /// (no nested parts/containers/links). Independent parts have an editable placement;
-    /// a root-level part still referenced by an App::Link keeps the legacy fixed identity
+    /// a root-level part still referenced by a legacy App::Link keeps the fixed identity
     /// definition origin for compatibility.
-    static bool isStrictAssemblyMode();
+    static bool isLegacyModel(const App::Document* doc);
 
     bool allowObject(DocumentObject* obj) override;
     void onChanged(const App::Property* prop) override;
     void onDocumentRestored() override;
-    /// Refresh the strict-mode placement lock/unlock state of this plain part.
-    void refreshStrictPlacementState(bool resetPlacement = false);
+    /// Refresh the placement lock/unlock state of this plain part.
+    void refreshPlacementState(bool resetPlacement = false);
     /// Refresh all plain parts in @p doc (used when Link references change).
-    static void refreshStrictPlacementStates(App::Document* doc, bool resetPlacement = false);
+    static void refreshPlacementStates(App::Document* doc, bool resetPlacement = false);
 
     /**
      * Returns the part which contains this object.
@@ -114,12 +114,12 @@ public:
     PyObject* getPyObject() override;
 
 private:
-    bool isStrictPartDefinition() const;
+    bool isPartDefinition() const;
     bool isReferencedByLink() const;
     bool isInsideAssembly() const;
-    bool shouldLockStrictPlacement() const;
-    bool validateStrictGroup(bool reportOnly = false);
-    bool strictDefinitionPlacementLocked {false};
+    bool shouldLockPlacement() const;
+    bool validateContents(bool reportOnly = false);
+    bool definitionPlacementLocked {false};
 };
 
 // using PartPython = App::FeaturePythonT<Part>;

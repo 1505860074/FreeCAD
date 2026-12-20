@@ -140,7 +140,10 @@ public:
         /// Whether a recompute is necessary on restore for migration purposes.
         RecomputeOnRestore = 13,
         /// Whether the local coordinate system of older versions should be migrated.
-        MigrateLCS = 14
+        MigrateLCS = 14,
+        /// Whether unified part/assembly model validation and placement normalization are
+        /// bypassed while restoring or building a legacy document for migration.
+        LegacyModel = 15
     };
     // clang-format on
 

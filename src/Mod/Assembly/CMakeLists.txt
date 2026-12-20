@@ -38,6 +38,7 @@ set(Assembly_Scripts
     AssemblyImport.py
     SoSwitchMarker.py
     UtilsAssembly.py
+    LegacyAssemblyConverter.py
     StrictAssembly.py
 )
 
@@ -63,7 +64,7 @@ SET(AssemblyTests_SRCS
     AssemblyTests/TestCommandCreateView.py
     AssemblyTests/TestCommandInsertLink.py
     AssemblyTests/TestSimulationExport.py
-    AssemblyTests/TestStrictModel.py
+    AssemblyTests/TestPartAssemblyModel.py
     AssemblyTests/mocks/__init__.py
     AssemblyTests/mocks/MockGui.py
 )

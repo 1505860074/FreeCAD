@@ -2735,10 +2735,11 @@ Base::Placement Link::getPlacementOf(const std::string& sub, DocumentObject* tar
 
 void Link::onChanged(const Property* prop)
 {
-    // In strict assembly mode links placed directly in an assembly must reference a plain
-    // App::Part definition and must not be link groups/arrays.  A link is created empty and
-    // configured right afterwards, so an empty link is allowed transiently.
-    if (!isRestoring() && (prop == &LinkedObject || prop == &ElementCount)) {
+    const bool legacyModel = Part::isLegacyModel(getDocument());
+    // Links placed directly in an assembly must reference a plain App::Part definition and
+    // must not be link groups/arrays. A link is created empty and configured right
+    // afterwards, so an empty link is allowed transiently.
+    if (!isRestoring() && !legacyModel && (prop == &LinkedObject || prop == &ElementCount)) {
         if (auto* groupObj = GeoFeatureGroupExtension::getGroupOfObject(this)) {
             if (groupObj != this) {
                 auto* groupExt = groupObj->getExtensionByType<GroupExtension>(true, true);
@@ -2750,25 +2751,25 @@ void Link::onChanged(const Property* prop)
                         ElementCount.setValue(0);
                     }
                     Base::Console().error(
-                        "Strict assembly mode: link '{}' in assembly '{}' must reference an "
+                        "Part/assembly model: link '{}' in assembly '{}' must reference an "
                         "App::Part definition and cannot be a link array/group.\n",
                         getFullName(),
                         groupObj->getFullName()
                     );
                     throw Base::RuntimeError(
-                        "Strict assembly mode: invalid link in assembly '" + groupObj->getFullName()
+                        "Part/assembly model: invalid link in assembly '" + groupObj->getFullName()
                         + "'"
                     );
                 }
             }
         }
     }
-    if (prop == &LinkedObject && getDocument() && !isRestoring()
+    if (prop == &LinkedObject && getDocument() && !isRestoring() && !legacyModel
         && !getDocument()->testStatus(Document::Restoring)
         && !getDocument()->testStatus(Document::Importing)) {
-        // Refresh the strict-mode placement lock of both the previous and the new linked part.
-        // A part that becomes shared through a Link returns to the fixed identity definition origin.
-        Part::refreshStrictPlacementStates(getDocument(), true);
+        // Refresh the placement lock of both the previous and the new linked part. A part
+        // that becomes shared through a legacy Link returns to the fixed identity origin.
+        Part::refreshPlacementStates(getDocument(), true);
     }
     DocumentObject::onChanged(prop);
 }

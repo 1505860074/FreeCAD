@@ -685,7 +685,6 @@ App::DocumentObject* getMovingPartFromSel(
     names.insert(names.begin(), obj->getNameInDocument());
 
     bool assemblyPassed = false;
-    const bool strict = App::Part::isStrictAssemblyMode();
 
     for (const auto& objName : names) {
         obj = doc->getObject(objName.c_str());
@@ -715,9 +714,9 @@ App::DocumentObject* getMovingPartFromSel(
             continue;
         }
 
-        if (strict && obj->isDerivedFrom<App::Link>()) {
-            // A part instance is moved as a whole. Never descend into the referenced part
-            // definition (and never move one of its internal entities from an assembly).
+        if (obj->isDerivedFrom<App::Link>()) {
+            // A legacy part instance is moved as a whole. Never descend into the referenced
+            // part definition (and never move one of its internal entities from an assembly).
             return obj;
         }
 

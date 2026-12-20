@@ -95,7 +95,7 @@ tools/lite/smoke_test.sh
 - `朱雀_参数化模板.FCStd`：同上，草图宽度/长度关联参数表
 - `朱雀_装配体模板.FCStd`：根 `Assembly::AssemblyObject`（Identity）+ `App::Link` 引用顶层 `App::Part` 定义
 
-三个模板均为严格模型；`make_templates.py` 和 `tools/lite/templates/` 保持一致。独立零件模板的 `PartDef` Placement 可编辑；装配体模板仍使用旧 `App::Link` 实例，其引用的顶层 `PartDef` 保持 Identity 只读兼容锁定。运行环境默认启用严格模式，并安装 `Mod/Assembly/StrictAssembly.py`。
+三个模板均遵循当前零件/装配模型；`make_templates.py` 和 `tools/lite/templates/` 保持一致。独立零件模板的 `PartDef` Placement 可编辑；装配体模板仍使用旧 `App::Link` 实例，其引用的顶层 `PartDef` 保持 Identity 只读兼容锁定。运行环境安装 `Mod/Assembly/LegacyAssemblyConverter.py`，并保留 `Mod/Assembly/StrictAssembly.py` 作为旧脚本的兼容别名。
 
 ## 回滚
 

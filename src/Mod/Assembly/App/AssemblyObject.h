@@ -90,11 +90,12 @@ public:
     void onChanged(const App::Property* prop) override;
     void onDocumentRestored() override;
 
-    /// Strict assembly mode: assembly objects only contain references, placements and
-    /// assembly system objects.  Part definitions may not be placed directly.
+    /// Unified part/assembly model: assemblies only contain part copies, legacy linked
+    /// part instances, sub-assemblies and assembly system objects. Geometry must live in
+    /// a part and cannot be placed directly in an assembly.
     bool allowObject(App::DocumentObject* obj) override;
     bool isRootAssembly() const;
-    void refreshStrictState(bool resetPlacement = true);
+    void refreshState(bool resetPlacement = true);
     /* Solve the assembly. It will update first the joints, solve, update placements of the parts
     and redraw the joints Args : enableRedo : This store initial positions to enable undo while
     being in an active transaction (joint creation).*/
@@ -267,7 +268,7 @@ public:
     fastsignals::signal<void()> signalSolverUpdate;
 
 private:
-    bool validateStrictGroup(bool reportOnly = false);
+    bool validateContents(bool reportOnly = false);
     void rebuildRigidClusters();
     App::DocumentObject* getRigidRepresentative(App::DocumentObject* part) const;
     const std::vector<App::DocumentObject*>* getRigidMembers(App::DocumentObject* part) const;
@@ -291,9 +292,9 @@ private:
 
     // True while solve() is running; breaks the solve()/updateSolveStatus() cycle.
     bool solveInProgress {false};
-    // Tracks the read-only Placement enforced by strict mode on a root assembly, so
-    // unrelated locks (for example a grounded joint) are not cleared when refreshing.
-    bool strictRootPlacementLocked {false};
+    // Tracks the read-only Placement enforced on a root assembly, so unrelated locks
+    // (for example a grounded joint) are not cleared when refreshing.
+    bool rootPlacementLocked {false};
 
     int lastDoF;
     bool lastHasConflict;

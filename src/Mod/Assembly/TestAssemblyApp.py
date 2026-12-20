@@ -22,8 +22,8 @@
 import TestApp
 
 from AssemblyTests.TestCore import TestCore
-from AssemblyTests.TestStrictModel import TestStrictPartAssemblyModel
+from AssemblyTests.TestPartAssemblyModel import TestPartAssemblyModel
 
 # Use the modules so that code checkers don't complain (flake8)
 True if TestCore else False
-True if TestStrictPartAssemblyModel else False
+True if TestPartAssemblyModel else False
