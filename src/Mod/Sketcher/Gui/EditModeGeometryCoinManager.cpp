@@ -115,6 +115,13 @@ void EditModeGeometryCoinManager::processGeometry(const GeoListFacade& geolistfa
 
     gcconv.convert(geolistfacade);
 
+    if (drawingParameters.highlightOpenProfiles) {
+        analysisResults.openProfile = Sketcher::OpenProfileAnalyzer::analyze(geolistfacade);
+    }
+    else {
+        analysisResults.openProfile = {};
+    }
+
     // set cross coordinates
     editModeScenegraphNodes.RootCrossHSet->numVertices.set1Value(0, 2);
     editModeScenegraphNodes.RootCrossVSet->numVertices.set1Value(0, 2);
@@ -471,11 +478,15 @@ void EditModeGeometryCoinManager::updateGeometryColor(
 
                 auto* obj = viewProvider.getSketchObject();
                 bool isGroupMember = GeoId >= 0 && obj->isInGroup(GeoId, false);
+                const int elementGeoId = GeoId;
                 if (isGroupMember) {
                     // We use the same color as group handle.
                     GeoId = obj->getGroupHandleIfInGroup(GeoId);
                 }
 
+                const auto& openCurveGeoIds = analysisResults.openProfile.openCurveGeoIds;
+                const bool openProfileCurve
+                    = openCurveGeoIds.find(elementGeoId) != openCurveGeoIds.end();
                 bool selected = ViewProviderSketchCoinAttorney::isCurveSelected(viewProvider, GeoId);
                 // if a grouped edge is preselected we still want it to be shown
                 preselected = preselected ? true : (preselectcurve == GeoId);
@@ -549,7 +560,10 @@ void EditModeGeometryCoinManager::updateGeometryColor(
                         }
                     }
                     else {
-                        if (sketchFullyConstrained) {
+                        if (openProfileCurve) {
+                            color[i] = drawingParameters.OpenProfileColor;
+                        }
+                        else if (sketchFullyConstrained) {
                             color[i] = drawingParameters.FullyConstrainedColor;
                         }
                         else if (constrainedElement) {

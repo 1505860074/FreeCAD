@@ -76,6 +76,8 @@ SET(Features_SRCS
     SketchObjectOperations.cpp
     SketchAnalysis.h
     SketchAnalysis.cpp
+    OpenProfileAnalysis.h
+    OpenProfileAnalysis.cpp
     Analyse.h
     PythonConverter.cpp
     PythonConverter.h

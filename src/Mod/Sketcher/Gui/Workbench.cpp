@@ -643,6 +643,7 @@ inline void SketcherAddWorkbenchVisual<Gui::MenuItem>(Gui::MenuItem& visual)
            << "Sketcher_SelectConflictingConstraints"
            << "Separator"
            << "Sketcher_ArcOverlay"
+           << "Sketcher_OpenProfileHighlight"
            << "Sketcher_RestoreInternalAlignmentGeometry"
            << "Sketcher_SwitchVirtualSpace"
            << "Sketcher_CompBSplineShowHideGeometryInformation"
@@ -659,6 +660,7 @@ inline void SketcherAddWorkbenchVisual<Gui::ToolBarItem>(Gui::ToolBarItem& visua
            << "Sketcher_SelectElementsAssociatedWithConstraints"
            << "Separator"
            << "Sketcher_ArcOverlay"
+           << "Sketcher_OpenProfileHighlight"
            << "Sketcher_CompBSplineShowHideGeometryInformation"
            << "Sketcher_RestoreInternalAlignmentGeometry"
            << "Sketcher_SwitchVirtualSpace";

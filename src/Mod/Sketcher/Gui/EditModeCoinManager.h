@@ -148,6 +148,7 @@ class SketcherGuiExport EditModeCoinManager
         void updateAxisTransparencyParameter(const std::string& parametername);
         void updateOccludedAxisTransparencyParameter(const std::string& parametername);
         void updateConstraintPresentationParameters(const std::string& parametername);
+        void updateOpenProfileParameters(const std::string& parametername);
         void updateWidth(int& width, const std::string& parametername, int def);
         void updatePattern(unsigned int& pattern, const std::string& pname, unsigned int def);
         void updateColor(SbColor& sbcolor, const std::string& parametername);
@@ -352,6 +353,9 @@ private:
 
     // This function populates the coin nodes with the information of the current geometry
     void processGeometry(const GeoListFacade& geolistfacade);
+
+    // This function updates the overlay markers of open profile endpoints
+    void updateOpenProfileOverlay();
 
     // This function populates the geometry information layer of coin. It requires the analysis
     // information gathered during the processGeometry step, so it is not possible to run both in

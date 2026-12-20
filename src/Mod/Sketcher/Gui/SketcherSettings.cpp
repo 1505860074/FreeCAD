@@ -496,6 +496,7 @@ void SketcherSettingsDisplay::saveSettings()
     ui->checkBoxShowDimensionalName->onSave();
     ui->prefDimensionalStringFormat->onSave();
     ui->checkBoxShowDirectionalAutoConstraintHints->onSave();
+    ui->highlightOpenProfiles->onSave();
     ui->checkBoxTVHideDependent->onSave();
     ui->checkBoxTVShowLinks->onSave();
     ui->checkBoxTVShowSupport->onSave();
@@ -526,6 +527,7 @@ void SketcherSettingsDisplay::loadSettings()
     ui->checkBoxShowDimensionalName->onRestore();
     ui->prefDimensionalStringFormat->onRestore();
     ui->checkBoxShowDirectionalAutoConstraintHints->onRestore();
+    ui->highlightOpenProfiles->onRestore();
     ui->checkBoxTVHideDependent->onRestore();
     ui->checkBoxTVShowLinks->onRestore();
     ui->checkBoxTVShowSupport->onRestore();
@@ -760,6 +762,7 @@ void SketcherSettingsAppearance::saveSettings()
     ui->ExternalDefiningColor->onSave();
     ui->InvalidSketchColor->onSave();
     ui->FullyConstrainedColor->onSave();
+    ui->OpenProfileColor->onSave();
     ui->InternalAlignedGeoColor->onSave();
     ui->FullyConstraintElementColor->onSave();
     ui->FullyConstraintConstructionElementColor->onSave();
@@ -837,6 +840,7 @@ void SketcherSettingsAppearance::loadSettings()
     ui->ExternalDefiningColor->onRestore();
     ui->InvalidSketchColor->onRestore();
     ui->FullyConstrainedColor->onRestore();
+    ui->OpenProfileColor->onRestore();
     ui->InternalAlignedGeoColor->onRestore();
     ui->FullyConstraintElementColor->onRestore();
     ui->FullyConstraintConstructionElementColor->onRestore();
