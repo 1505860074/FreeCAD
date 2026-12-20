@@ -42,6 +42,7 @@
 #include <Gui/ViewParams.h>
 #include <Gui/Inventor/SmSwitchboard.h>
 #include <Mod/Sketcher/App/GeoList.h>
+#include <Mod/Sketcher/App/OpenProfileAnalysis.h>
 
 #include "ViewProviderSketchGeometryExtension.h"
 
@@ -100,6 +101,7 @@ struct DrawingParameters
     /** @name Rendering Coin Colors **/
     //@{
     static SbColor InformationColor;                       // Information Overlay Color
+    static SbColor OpenProfileColor;                       // Color for unclosed profile curves and open endpoints
     static SbColor GridLineColor;                          // Color used for inactive hint lines
     static SbColor CrossColorH;                            // Color for the Horizontal Axis
     static SbColor CrossColorV;                            // Color for the Vertical Axis
@@ -163,6 +165,9 @@ struct DrawingParameters
                                                                          // constraints lines
     unsigned int AxisLinePattern = 0b1111111111111111;                   // pattern of axis lines
     //@}
+
+    /// Whether open endpoints and unclosed profile curves are highlighted while editing
+    bool highlightOpenProfiles = true;
 
     DrawingParameters()
     {
@@ -368,6 +373,7 @@ struct AnalysisResults
     float boundingBoxMagnitudeOrder = 0;  // used for grid extension
     std::vector<int> bsplineGeoIds;       // used for information overlay
     std::vector<int> arcGeoIds;
+    Sketcher::OpenProfileResult openProfile;  // open endpoints and unclosed profile curves
 };
 
 /** @brief      Struct adapted to store the parameters necessary to create and update
@@ -511,6 +517,13 @@ struct EditModeScenegraphNodes
     //@{
     SoGroup* infoGroup;
     SoDrawStyle* InformationDrawStyle;
+    //@}
+
+    /** @name Open profile highlighting overlay nodes */
+    //@{
+    SoMaterial* OpenProfileMaterial;
+    SoCoordinate3* OpenProfileCoordinate;
+    SoMarkerSet* OpenProfileMarkerSet;
     //@}
 };
 

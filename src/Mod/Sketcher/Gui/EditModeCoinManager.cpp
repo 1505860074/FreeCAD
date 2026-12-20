@@ -530,6 +530,8 @@ void EditModeCoinManager::ParameterObserver::initParameters()
          [this](const std::string& param) { updateConstraintPresentationParameters(param); }},
         {"DimensionalStringFormat",
          [this](const std::string& param) { updateConstraintPresentationParameters(param); }},
+        {"HighlightOpenProfiles",
+         [this](const std::string& param) { updateOpenProfileParameters(param); }},
         {"ViewScalingFactor", [this](const std::string&) { Client.updateElementSizeParameters(); }},
         {"MarkerSize", [this](const std::string&) { Client.updateElementSizeParameters(); }},
         {"EditSketcherFontName", [this](const std::string&) { Client.updateElementSizeParameters(); }},
@@ -680,6 +682,10 @@ void EditModeCoinManager::ParameterObserver::initParameters()
          [this, drawingParameters = Client.drawingParameters](const std::string& param) {
              updateColor(drawingParameters.InformationColor, param);
          }},
+        {"OpenProfileColor",
+         [this, drawingParameters = Client.drawingParameters](const std::string& param) {
+             updateColor(drawingParameters.OpenProfileColor, param);
+         }},
         {"GridLineColor",
          [this, drawingParameters = Client.drawingParameters](const std::string& param) {
              updateSketcherGridColor(drawingParameters.GridLineColor, param);
@@ -778,6 +784,17 @@ void EditModeCoinManager::ParameterObserver::updateConstraintPresentationParamet
     Client.constraintParameters.sDimensionalStringFormat = QString::fromStdString(
         hGrpskg->GetASCII("DimensionalStringFormat", "%N = %V")
     );
+}
+
+void EditModeCoinManager::ParameterObserver::updateOpenProfileParameters(
+    const std::string& parametername
+)
+{
+    ParameterGrp::handle hGrp = App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/Mod/Sketcher/General"
+    );
+
+    Client.drawingParameters.highlightOpenProfiles = hGrp->GetBool(parametername.c_str(), true);
 }
 
 template<EditModeCoinManager::ParameterObserver::OverlayVisibilityParameter visibilityparameter>
@@ -1607,11 +1624,43 @@ void EditModeCoinManager::processGeometryConstraintsInformationOverlay(
 
     pEditModeGeometryCoinManager->processGeometry(geolistfacade);
 
+    updateOpenProfileOverlay();
+
     updateOverlayParameters();
 
     processGeometryInformationOverlay(geolistfacade);
 
     pEditModeConstraintCoinManager->processConstraints(geolistfacade);
+}
+
+void EditModeCoinManager::updateOpenProfileOverlay()
+{
+    if (!editModeScenegraphNodes.OpenProfileMaterial
+        || !editModeScenegraphNodes.OpenProfileCoordinate
+        || !editModeScenegraphNodes.OpenProfileMarkerSet) {
+        return;
+    }
+
+    const auto& openVertices = analysisResults.openProfile.openVertices;
+    const bool visible = drawingParameters.highlightOpenProfiles && !openVertices.empty();
+    const int count = visible ? static_cast<int>(openVertices.size()) : 0;
+
+    editModeScenegraphNodes.OpenProfileCoordinate->point.setNum(count);
+    if (count > 0) {
+        const float z = ViewProviderSketchCoinAttorney::getViewOrientationFactor(viewProvider)
+            * drawingParameters.zHighlight;
+        SbVec3f* coordinates
+            = editModeScenegraphNodes.OpenProfileCoordinate->point.startEditing();
+        for (int i = 0; i < count; ++i) {
+            const Base::Vector3d& point = openVertices[i];
+            coordinates[i].setValue(static_cast<float>(point.x), static_cast<float>(point.y), z);
+        }
+        editModeScenegraphNodes.OpenProfileCoordinate->point.finishEditing();
+    }
+
+    editModeScenegraphNodes.OpenProfileMaterial->diffuseColor.setValue(
+        drawingParameters.OpenProfileColor
+    );
 }
 
 void EditModeCoinManager::updateOverlayParameters()
@@ -2084,6 +2133,36 @@ void EditModeCoinManager::createEditModeInventorNodes()
     editModeScenegraphNodes.ParallelPerpendicularHintSet = new SoLineSet;
     editModeScenegraphNodes.ParallelPerpendicularHintSet->setName("ParallelPerpendicularHintLineSet");
     parallelPerpendicularHintRoot->addChild(editModeScenegraphNodes.ParallelPerpendicularHintSet);
+
+    // Open profile highlighting overlay ++++++++++++++++++++++++++++++++++
+    SoGroup* openProfileRoot = new Gui::SoSkipBoundingGroup;
+    openProfileRoot->setName("OpenProfileOverlayRoot_SkipBBox");
+    editModeScenegraphNodes.EditRoot->addChild(openProfileRoot);
+
+    auto* openProfilePickStyle = new SoPickStyle;
+    openProfilePickStyle->style = SoPickStyle::UNPICKABLE;
+    openProfileRoot->addChild(openProfilePickStyle);
+
+    editModeScenegraphNodes.OpenProfileMaterial = new SoMaterial;
+    editModeScenegraphNodes.OpenProfileMaterial->setName("OpenProfileMaterial");
+    editModeScenegraphNodes.OpenProfileMaterial->diffuseColor.setValue(
+        drawingParameters.OpenProfileColor
+    );
+    openProfileRoot->addChild(editModeScenegraphNodes.OpenProfileMaterial);
+
+    editModeScenegraphNodes.OpenProfileCoordinate = new SoCoordinate3;
+    editModeScenegraphNodes.OpenProfileCoordinate->setName("OpenProfileCoordinate");
+    editModeScenegraphNodes.OpenProfileCoordinate->point.setNum(0);
+    openProfileRoot->addChild(editModeScenegraphNodes.OpenProfileCoordinate);
+
+    editModeScenegraphNodes.OpenProfileMarkerSet = new SoMarkerSet;
+    editModeScenegraphNodes.OpenProfileMarkerSet->setName("OpenProfileMarkerSet");
+    editModeScenegraphNodes.OpenProfileMarkerSet->markerIndex
+        = Gui::Inventor::MarkerBitmaps::getMarkerIndex(
+            "CIRCLE_LINE",
+            drawingParameters.markerSize
+        );
+    openProfileRoot->addChild(editModeScenegraphNodes.OpenProfileMarkerSet);
 }
 
 void EditModeCoinManager::redrawViewProvider()
@@ -2238,6 +2317,22 @@ void EditModeCoinManager::updateInventorNodeSizes()
         * drawingParameters.pixelScalingFactor;
     editModeScenegraphNodes.EditMarkerSet->markerIndex
         = Gui::Inventor::MarkerBitmaps::getMarkerIndex("CIRCLE_LINE", drawingParameters.markerSize);
+
+    if (editModeScenegraphNodes.OpenProfileMarkerSet) {
+        int openProfileMarkerSize = drawingParameters.markerSize;
+        const auto supportedSizes
+            = Gui::Inventor::MarkerBitmaps::getSupportedSizes("CIRCLE_LINE");
+        const auto it = std::ranges::find(supportedSizes, drawingParameters.markerSize);
+        if (it != supportedSizes.end()) {
+            const auto next = std::next(it);
+            if (next != supportedSizes.end()) {
+                openProfileMarkerSize = *next;
+            }
+        }
+        editModeScenegraphNodes.OpenProfileMarkerSet->markerIndex
+            = Gui::Inventor::MarkerBitmaps::getMarkerIndex("CIRCLE_LINE", openProfileMarkerSize);
+    }
+
     editModeScenegraphNodes.ConstraintDrawStyle->lineWidth = 1 * drawingParameters.pixelScalingFactor;
 
     editModeScenegraphNodes.textFont->size.setValue(drawingParameters.coinFontSize);
@@ -2279,6 +2374,11 @@ void EditModeCoinManager::updateInventorPatterns()
 
 void EditModeCoinManager::updateInventorColors()
 {
+    if (editModeScenegraphNodes.OpenProfileMaterial) {
+        editModeScenegraphNodes.OpenProfileMaterial->diffuseColor.setValue(
+            drawingParameters.OpenProfileColor
+        );
+    }
     editModeScenegraphNodes.RootCrossHMaterials->diffuseColor.setValue(drawingParameters.CrossColorH);
     editModeScenegraphNodes.RootCrossHMaterials->transparency.setValue(
         drawingParameters.axisTransparency

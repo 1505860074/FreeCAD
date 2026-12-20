@@ -666,6 +666,25 @@ Defaults to: %N = %V
         </property>
        </widget>
       </item>
+      <item row="21" column="0" colspan="2">
+       <widget class="Gui::PrefCheckBox" name="highlightOpenProfiles">
+        <property name="toolTip">
+         <string>Highlights open endpoints and curves that are not part of a closed profile while editing a sketch</string>
+        </property>
+        <property name="text">
+         <string>Highlight open endpoints and unclosed profiles while editing</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>HighlightOpenProfiles</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/Sketcher/General</cstring>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -914,6 +933,7 @@ Works only when &quot;Restore camera position after editing&quot; is enabled.</s
   <tabstop>checkBoxShowDimensionalName</tabstop>
   <tabstop>prefDimensionalStringFormat</tabstop>
   <tabstop>checkBoxShowDirectionalAutoConstraintHints</tabstop>
+  <tabstop>highlightOpenProfiles</tabstop>
   <tabstop>checkBoxTVHideDependent</tabstop>
   <tabstop>checkBoxTVShowLinks</tabstop>
   <tabstop>checkBoxTVShowSupport</tabstop>

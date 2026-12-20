@@ -846,6 +846,42 @@
          </property>
         </widget>
       </item>
+       <item row="17" column="0">
+        <widget class="QLabel" name="label_openProfileColor">
+         <property name="text">
+          <string>Open profile highlight</string>
+         </property>
+         <property name="buddy">
+          <cstring>OpenProfileColor</cstring>
+         </property>
+        </widget>
+       </item>
+       <item row="17" column="1">
+        <widget class="Gui::PrefColorButton" name="OpenProfileColor">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="toolTip">
+          <string>Color of open endpoints and unclosed profile curves in edit mode</string>
+         </property>
+         <property name="color" stdset="0">
+          <color>
+           <red>255</red>
+           <green>77</green>
+           <blue>77</blue>
+          </color>
+         </property>
+         <property name="prefEntry" stdset="0">
+          <cstring>OpenProfileColor</cstring>
+         </property>
+         <property name="prefPath" stdset="0">
+          <cstring>View</cstring>
+         </property>
+        </widget>
+       </item>
      </layout>
     </widget>
    </item>

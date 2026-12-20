@@ -418,6 +418,37 @@ bool CmdSketcherArcOverlay::isActive()
     return isSketchInEdit(getActiveGuiDocument());
 }
 
+// Show/Hide open profile highlighting
+DEF_STD_CMD_A(CmdSketcherOpenProfileHighlight)
+
+CmdSketcherOpenProfileHighlight::CmdSketcherOpenProfileHighlight()
+    : Command("Sketcher_OpenProfileHighlight")
+{
+    sAppModule = "Sketcher";
+    sGroup = "Sketcher";
+    sMenuText = QT_TR_NOOP("Toggle Open Profile Highlighting");
+    sToolTipText = QT_TR_NOOP(
+        "Toggles highlighting of open endpoints and unclosed profile curves while editing a sketch"
+    );
+    sWhatsThis = "Sketcher_OpenProfileHighlight";
+    sStatusTip = sToolTipText;
+    sPixmap = "Sketcher_OpenProfileHighlight";
+    sAccel = "";
+    eType = ForEdit;
+}
+
+void CmdSketcherOpenProfileHighlight::activated(int iMsg)
+{
+    Q_UNUSED(iMsg);
+
+    ShowRestoreInformationLayer("HighlightOpenProfiles");
+}
+
+bool CmdSketcherOpenProfileHighlight::isActive()
+{
+    return isSketchInEdit(getActiveGuiDocument());
+}
+
 void CreateSketcherCommandsOverlay()
 {
     Gui::CommandManager& rcCmdMgr = Gui::Application::Instance->commandManager();
@@ -429,4 +460,5 @@ void CreateSketcherCommandsOverlay()
     rcCmdMgr.addCommand(new CmdSketcherBSplinePoleWeight());
     rcCmdMgr.addCommand(new CmdSketcherCompBSplineShowHideGeometryInformation());
     rcCmdMgr.addCommand(new CmdSketcherArcOverlay());
+    rcCmdMgr.addCommand(new CmdSketcherOpenProfileHighlight());
 }

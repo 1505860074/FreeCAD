@@ -55,6 +55,7 @@ int GeometryLayerParameters::getSubLayerIndex(const int geoId, const Sketcher::G
 }
 
 SbColor DrawingParameters::InformationColor(0.0f, 1.0f, 0.0f);  // #00FF00 -> (  0,255,  0)
+SbColor DrawingParameters::OpenProfileColor(1.0f, 77.0f / 255.0f, 77.0f / 255.0f);  // #FF4D4D -> (255, 77, 77)
 SbColor DrawingParameters::GridLineColor(0.7f, 0.7f, 0.7f);
 
 namespace
