@@ -9,7 +9,7 @@ def L(*a):
 ok = True
 try:
     L('VERSION:', App.Version())
-    # 1. Open the strict Zhuque assembly and solve it
+    # 1. Open the Zhuque assembly and solve it
     t = time.time()
     doc = App.openDocument('/home/pc/github_repos_private/3d_printer_design/朱雀打印机_V1.0/朱雀V1.0_严格装配体.FCStd')
     elapsed = time.time() - t
@@ -17,10 +17,10 @@ try:
     L('OBJECTS:', len(doc.Objects))
     assert len(doc.Objects) == 6049, 'unexpected object count'
     root = doc.getObject('RootAssembly')
-    assert root is not None and root.TypeId == 'Assembly::AssemblyObject', 'missing strict root assembly'
+    assert root is not None and root.TypeId == 'Assembly::AssemblyObject', 'missing root assembly'
     invalid = [o.Name for o in doc.Objects if 'Invalid' in o.State or 'Error' in o.State]
     assert not invalid, 'invalid objects: %s' % invalid[:5]
-    assert root.solve() == 0, 'strict assembly solve failed'
+    assert root.solve() == 0, 'assembly solve failed'
     App.closeDocument(doc.Name)
 
     # 2. PartDesign + Sketcher smoke test

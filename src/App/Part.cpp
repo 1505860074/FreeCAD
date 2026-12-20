@@ -67,26 +67,20 @@ Part::Part()
 
     GroupExtension::initExtension(this);
 
-    // In strict mode independent plain parts keep an editable placement (copy-based
-    // assemblies and standalone parts). A root-level part still referenced by an
-    // App::Link is locked to the legacy fixed identity origin by refreshStrictPlacementState().
+    // Independent plain parts keep an editable placement (copy-based assemblies and
+    // standalone parts). A root-level part still referenced by a legacy App::Link is
+    // locked to the fixed identity origin by refreshPlacementState().
 }
 
 Part::~Part() = default;
 
-bool Part::isStrictAssemblyMode()
+bool Part::isLegacyModel(const App::Document* doc)
 {
-    auto hGrp = App::GetApplication().GetParameterGroupByPath(
-        "User parameter:BaseApp/Preferences/Mod/Part"
-    );
-    return hGrp->GetBool("StrictAssembly", true);
+    return doc && doc->testStatus(Document::LegacyModel);
 }
 
-bool Part::isStrictPartDefinition() const
+bool Part::isPartDefinition() const
 {
-    if (!isStrictAssemblyMode()) {
-        return false;
-    }
     // Only the plain App::Part is a part container. AssemblyObject and AssemblyLink are
     // independent container/instance types and keep their own placement rules.
     return std::string_view(getTypeId().getName()) == "App::Part";
@@ -117,9 +111,9 @@ bool Part::isInsideAssembly() const
     return !assemblyType.isBad() && group->isDerivedFrom(assemblyType);
 }
 
-bool Part::shouldLockStrictPlacement() const
+bool Part::shouldLockPlacement() const
 {
-    if (!isStrictPartDefinition()) {
+    if (!isPartDefinition()) {
         return false;
     }
     // Parts placed inside an assembly are editable local copies (or legacy containers).
@@ -131,24 +125,24 @@ bool Part::shouldLockStrictPlacement() const
     return isReferencedByLink();
 }
 
-void Part::refreshStrictPlacementState(bool resetPlacement)
+void Part::refreshPlacementState(bool resetPlacement)
 {
-    if (!isStrictPartDefinition()) {
+    if (!isPartDefinition() || isLegacyModel(getDocument())) {
         return;
     }
 
-    const bool lock = shouldLockStrictPlacement();
+    const bool lock = shouldLockPlacement();
     if (lock) {
         if (!Placement.isReadOnly()) {
             Placement.setReadOnly(true);
         }
-        strictDefinitionPlacementLocked = true;
+        definitionPlacementLocked = true;
         if (!Placement.getValue().isIdentity(1e-12)) {
             const bool importing = getDocument()
                 && getDocument()->testStatus(Document::Importing);
             if (resetPlacement && !importing) {
                 Base::Console().warning(
-                    "Strict assembly mode: linked part definition '{}' has a fixed identity "
+                    "Part/assembly model: linked legacy part '{}' has a fixed identity "
                     "origin; resetting Placement.\n",
                     getFullName()
                 );
@@ -157,23 +151,23 @@ void Part::refreshStrictPlacementState(bool resetPlacement)
         }
     }
     else {
-        // Only clear the lock strict mode put on the shared definition; never clear a lock
+        // Only clear the automatic lock on the shared definition; never clear a lock
         // that came from a grounded joint or another user action.
-        if (strictDefinitionPlacementLocked && Placement.isReadOnly()) {
+        if (definitionPlacementLocked && Placement.isReadOnly()) {
             Placement.setReadOnly(false);
         }
-        strictDefinitionPlacementLocked = false;
+        definitionPlacementLocked = false;
     }
 }
 
-void Part::refreshStrictPlacementStates(App::Document* doc, bool resetPlacement)
+void Part::refreshPlacementStates(App::Document* doc, bool resetPlacement)
 {
-    if (!doc) {
+    if (!doc || isLegacyModel(doc)) {
         return;
     }
     for (App::Part* part : doc->getObjectsOfType<App::Part>()) {
         if (part) {
-            part->refreshStrictPlacementState(resetPlacement);
+            part->refreshPlacementState(resetPlacement);
         }
     }
 }
@@ -183,7 +177,7 @@ bool Part::allowObject(DocumentObject* obj)
     if (!obj) {
         return false;
     }
-    if (!isStrictPartDefinition()) {
+    if (!isPartDefinition() || isLegacyModel(getDocument())) {
         return OriginGroupExtension::allowObject(obj);
     }
 
@@ -210,9 +204,9 @@ bool Part::allowObject(DocumentObject* obj)
     return isDerivedFromType("Part::Feature");
 }
 
-bool Part::validateStrictGroup(bool reportOnly)
+bool Part::validateContents(bool reportOnly)
 {
-    if (!isStrictPartDefinition()) {
+    if (!isPartDefinition() || isLegacyModel(getDocument())) {
         return true;
     }
 
@@ -241,9 +235,9 @@ bool Part::validateStrictGroup(bool reportOnly)
     for (auto* obj : invalid) {
         if (obj) {
             Base::Console().error(
-                "Strict assembly mode: part definition '{}' cannot contain '{}' ({}). "
-                "Part definitions may only contain solid entities. "
-                "Run the old-model conversion tool to disassemble and rebuild this model.\n",
+                "Part/assembly model: part '{}' cannot contain '{}' ({}). "
+                "Part containers may only contain solid entities. "
+                "Run the legacy model conversion tool to disassemble and rebuild this model.\n",
                 getFullName(),
                 obj->getFullName(),
                 obj->getTypeId().getName()
@@ -261,25 +255,25 @@ bool Part::validateStrictGroup(bool reportOnly)
         groupProp->setValues(kept);
     }
     throw Base::RuntimeError(
-        "Strict assembly mode: invalid object in part definition '" + getFullName() + "'"
+        "Part/assembly model: invalid object in part '" + getFullName() + "'"
     );
 }
 
 void Part::onChanged(const App::Property* prop)
 {
-    if (isStrictPartDefinition()) {
+    if (isPartDefinition() && !isLegacyModel(getDocument())) {
         const bool restoring = isRestoring() || !getDocument()
             || getDocument()->testStatus(Document::Restoring)
             || getDocument()->testStatus(Document::Importing);
         if (prop == &Placement) {
-            if (shouldLockStrictPlacement()) {
+            if (shouldLockPlacement()) {
                 if (!Placement.isReadOnly()) {
                     Placement.setReadOnly(true);
                 }
-                strictDefinitionPlacementLocked = true;
+                definitionPlacementLocked = true;
                 if (!restoring && !Placement.getValue().isIdentity(1e-12)) {
                     Base::Console().warning(
-                        "Strict assembly mode: linked part definition '{}' has a fixed identity "
+                        "Part/assembly model: linked legacy part '{}' has a fixed identity "
                         "origin; ignoring Placement change.\n",
                         getFullName()
                     );
@@ -287,14 +281,14 @@ void Part::onChanged(const App::Property* prop)
                 }
             }
             else {
-                if (strictDefinitionPlacementLocked && Placement.isReadOnly()) {
+                if (definitionPlacementLocked && Placement.isReadOnly()) {
                     Placement.setReadOnly(false);
                 }
-                strictDefinitionPlacementLocked = false;
+                definitionPlacementLocked = false;
             }
         }
         else if (prop == &Group && !restoring) {
-            validateStrictGroup(false);
+            validateContents(false);
         }
     }
     GeoFeature::onChanged(prop);
@@ -303,18 +297,18 @@ void Part::onChanged(const App::Property* prop)
 void Part::onDocumentRestored()
 {
     GeoFeature::onDocumentRestored();
-    if (isStrictPartDefinition()) {
-        // Older strict builds persisted an automatic ReadOnly status on the Placement of
-        // every plain part. Independent root parts are editable in the copy-based model,
-        // so drop that stale lock unless a legacy Link still shares this definition.
+    if (isPartDefinition() && !isLegacyModel(getDocument())) {
+        // Older builds persisted an automatic ReadOnly status on the Placement of every
+        // plain part. Independent root parts are editable in the copy-based model, so drop
+        // that stale lock unless a legacy Link still shares this definition.
         if (!isInsideAssembly() && !isReferencedByLink()) {
             if (Placement.isReadOnly()) {
                 Placement.setReadOnly(false);
             }
-            strictDefinitionPlacementLocked = false;
+            definitionPlacementLocked = false;
         }
-        refreshStrictPlacementState(true);
-        if (validateStrictGroup(true)) {
+        refreshPlacementState(true);
+        if (validateContents(true)) {
             // clear a stale error marker if the definition is valid
             setStatus(ObjectStatus::Error, false);
         }

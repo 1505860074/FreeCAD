@@ -94,6 +94,9 @@ enum class MessageOption {
 struct DocumentInitFlags {
     bool createView {true}; ///< Whether to hide the document in the tree view.
     bool temporary {false}; ///< Whether the document should be a temporary one.
+    /// Whether the document is created/restored as a legacy model for migration, bypassing
+    /// unified model validation and placement normalization while it is loaded or built.
+    bool legacyModel {false};
 };
 
 /**
