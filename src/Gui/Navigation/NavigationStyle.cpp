@@ -1232,19 +1232,27 @@ bool NavigationStyle::applySelectionRotationCenter(bool forceRefresh)
     }
 
     SbVec3f selectionCenter;
-    if (!selectionRotationCenterResolver->resolveSelectionCenter(
+    if (selectionRotationCenterResolver->resolveSelectionCenter(
             viewer,
             selectionCenter,
             forceRefresh
         )) {
-        this->rotationCenterFromSelection = false;
-        return false;
+        setRotationCenter(selectionCenter);
+        this->rotationCenterFromSelection = true;
+        this->rotationCenterIsScenePointAtCursor = false;
+        return true;
     }
 
-    setRotationCenter(selectionCenter);
-    this->rotationCenterFromSelection = true;
-    this->rotationCenterIsScenePointAtCursor = false;
-    return true;
+    // Clearing the selection must not reset the pivot. Keep the center of the last
+    // selection until another object or element is selected, or the rotation center is
+    // set explicitly through another navigation action.
+    if (this->rotationCenterFromSelection && this->rotationCenterFound) {
+        this->rotationCenterIsScenePointAtCursor = false;
+        return true;
+    }
+
+    this->rotationCenterFromSelection = false;
+    return false;
 }
 
 bool NavigationStyle::hasUsableRotationCenter() const
@@ -1600,12 +1608,8 @@ void NavigationStyle::saveCursorPosition(const SoEvent* const ev)
     this->localPos = ev->getPosition();
     rotationCenterIsScenePointAtCursor = false;
 
-    const bool hadSelectionCenter = rotationCenterFromSelection;
     if (applySelectionRotationCenter()) {
         return;
-    }
-    if (hadSelectionCenter) {
-        rotationCenterFound = false;
     }
 
     // mode is WindowCenter
@@ -2448,12 +2452,8 @@ SbBool NavigationStyle::processMotionEvent(const SoMotion3Event* const ev)
         = !lastMotionEventTime || (now - *lastMotionEventTime).getValue() > 0.2;
     lastMotionEventTime = now;
 
-    const bool hadSelectionCenter = rotationCenterFromSelection;
     const bool selectionCenterApplied
         = applySelectionRotationCenter(refreshSelectionCenter);
-    if (!selectionCenterApplied && hadSelectionCenter) {
-        rotationCenterFound = false;
-    }
 
     SbViewVolume volume(camera->getViewVolume());
     SbVec3f center(volume.getSightPoint(camera->focalDistance.getValue()));
