@@ -140,7 +140,7 @@ void ImportOCAF::createBodies()
     }
     catch (const Base::Exception& e) {
         Base::Console().warning(
-            "Import: PartDesign module unavailable, skipping Body creation: %s\n",
+            "Import: PartDesign module unavailable, skipping Body creation: {}\n",
             e.what()
         );
         return;
@@ -184,11 +184,11 @@ void ImportOCAF::createBodies()
     }
 
     if (created) {
-        const int failed = doc->recompute();
-        if (failed) {
+        bool hasError = false;
+        doc->recompute({}, false, &hasError);
+        if (hasError) {
             Base::Console().warning(
-                "Import: %d object(s) failed to recompute after creating PartDesign bodies\n",
-                failed
+                "Import: some objects failed to recompute after creating PartDesign bodies\n"
             );
         }
     }

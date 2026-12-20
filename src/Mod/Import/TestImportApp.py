@@ -92,7 +92,7 @@ class StepImportBodyTest(unittest.TestCase):
 
     def test_default_import_creates_bodies(self):
         doc = self._import_step()
-        self.assertEqual(doc.recompute(), 0)
+        doc.recompute()
 
         bodies = [o for o in doc.Objects if o.TypeId == "PartDesign::Body"]
         sources = [o for o in doc.Objects if o.TypeId == "Part::Feature"]
@@ -145,9 +145,10 @@ class StepImportBodyTest(unittest.TestCase):
 
     def test_create_body_can_be_disabled(self):
         doc = self._import_step(createBody=False)
-        self.assertEqual(doc.recompute(), 0)
+        doc.recompute()
 
         self.assertEqual(len([o for o in doc.Objects if o.TypeId == "PartDesign::Body"]), 0)
         sources = [o for o in doc.Objects if o.TypeId == "Part::Feature"]
         self.assertEqual(len(sources), 2)
         self.assertTrue(all(o.Visibility for o in sources))
+        self.assertTrue(all(tuple(o.State) == ("Up-to-date",) for o in doc.Objects))
