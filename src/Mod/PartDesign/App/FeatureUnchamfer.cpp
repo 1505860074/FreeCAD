@@ -1886,7 +1886,11 @@ TopoShape Unchamfer::refineShapeIfActive(
             const double newVolume = shapeVolume(refined.getShape());
             const double tolerance = 1e-7
                 * std::max(1.0, std::max(std::abs(oldVolume), std::abs(newVolume)));
-            if (refined.isValid() && isSingleSolidRuleSatisfied(refined.getShape())
+            int solidCount = 0;
+            for (TopExp_Explorer it(refined.getShape(), TopAbs_SOLID); it.More(); it.Next()) {
+                ++solidCount;
+            }
+            if (refined.isValid() && solidCount == 1
                 && std::abs(newVolume - oldVolume) <= tolerance) {
                 return refined;
             }
