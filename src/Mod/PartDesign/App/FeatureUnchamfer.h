@@ -60,6 +60,11 @@ public:
     }
 
 private:
+    TopoShape refineShapeIfActive(
+        const TopoShape& oldShape,
+        const RefineErrorPolicy onError = RefineErrorPolicy::Warn
+    ) const override;
+
     /// Tool wedge built by the explicit reconstruction path, used for a lightweight preview.
     Part::TopoShape previewToolShape;
 };

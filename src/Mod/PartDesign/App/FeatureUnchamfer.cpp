@@ -47,6 +47,7 @@
 #include <BRepGProp.hxx>
 #include <BRepLib.hxx>
 #include <BRepPrimAPI_MakeRevol.hxx>
+#include <BRepTools_History.hxx>
 #include <BRep_Tool.hxx>
 #include <GProp_GProps.hxx>
 #include <GeomAPI_IntSS.hxx>
@@ -58,6 +59,7 @@
 #include <gp_Ax1.hxx>
 #include <gp_Circ.hxx>
 #include <Precision.hxx>
+#include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Failure.hxx>
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
@@ -75,6 +77,7 @@
 
 #include <Base/Exception.h>
 #include <Mod/Part/App/TopoShape.h>
+#include <Mod/Part/App/TopoShapeOpCode.h>
 
 #include "FeatureChamfer.h"
 #include "FeatureUnchamfer.h"
@@ -1760,6 +1763,37 @@ std::string formatChamferInfo(const ChamferFaceInfo& info)
     return stream.str();
 }
 
+/// Maps element names through OCCT's same-domain unification history.
+class HistoryShapeMapper: public Part::TopoShape::Mapper
+{
+public:
+    explicit HistoryShapeMapper(const Handle(BRepTools_History)& history)
+        : history(history)
+    {}
+
+    const std::vector<TopoDS_Shape>& generated(const TopoDS_Shape& shape) const override
+    {
+        return copy(history->Generated(shape));
+    }
+
+    const std::vector<TopoDS_Shape>& modified(const TopoDS_Shape& shape) const override
+    {
+        return copy(history->Modified(shape));
+    }
+
+private:
+    const std::vector<TopoDS_Shape>& copy(const TopTools_ListOfShape& shapes) const
+    {
+        _res.clear();
+        for (TopTools_ListIteratorOfListOfShape it(shapes); it.More(); it.Next()) {
+            _res.push_back(it.Value());
+        }
+        return _res;
+    }
+
+    Handle(BRepTools_History) history;
+};
+
 }  // namespace
 
 
@@ -1821,6 +1855,51 @@ Unchamfer::Unchamfer()
 short Unchamfer::mustExecute() const
 {
     return DressUp::mustExecute();
+}
+
+TopoShape Unchamfer::refineShapeIfActive(
+    const TopoShape& oldShape,
+    const RefineErrorPolicy onError
+) const
+{
+    if (!Refine.getValue() || oldShape.isNull()) {
+        return oldShape;
+    }
+
+    try {
+        ShapeUpgrade_UnifySameDomain unifier(oldShape.getShape(), true, true, false);
+        unifier.Build();
+        const TopoDS_Shape& unified = unifier.Shape();
+        const Handle(BRepTools_History) history = unifier.History();
+        if (!unified.IsNull() && unified.ShapeType() == TopAbs_SOLID && !history.IsNull()) {
+            TopoShape refined(0, oldShape.Hasher);
+            HistoryShapeMapper mapper(history);
+            refined.makeShapeWithElementMap(
+                unified,
+                mapper,
+                {oldShape},
+                Part::OpCodes::Refine
+            );
+            refined.fixSolidOrientation();
+
+            const double oldVolume = shapeVolume(oldShape.getShape());
+            const double newVolume = shapeVolume(refined.getShape());
+            const double tolerance = 1e-7
+                * std::max(1.0, std::max(std::abs(oldVolume), std::abs(newVolume)));
+            if (refined.isValid() && isSingleSolidRuleSatisfied(refined.getShape())
+                && std::abs(newVolume - oldVolume) <= tolerance) {
+                return refined;
+            }
+        }
+    }
+    catch (const Standard_Failure&) {
+        // Fall back to the shared legacy refinement below.
+    }
+    catch (const Base::Exception&) {
+        // Fall back to the shared legacy refinement below.
+    }
+
+    return FeatureRefine::refineShapeIfActive(oldShape, onError);
 }
 
 App::DocumentObjectExecReturn* Unchamfer::execute()

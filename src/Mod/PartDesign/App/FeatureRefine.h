@@ -61,7 +61,7 @@ protected:
      * computation is necessary.
      */
     bool onlyHaveRefined();
-    TopoShape refineShapeIfActive(
+    virtual TopoShape refineShapeIfActive(
         const TopoShape& oldShape,
         const RefineErrorPolicy onError = RefineErrorPolicy::Warn
     ) const;
