@@ -1881,7 +1881,7 @@ TopoShape Unchamfer::refineShapeIfActive(
             static_cast<int>(unified.IsNull() ? TopAbs_SHAPE : unified.ShapeType()),
             history.IsNull() ? 0 : 1
         );
-        if (!unified.IsNull() && unified.ShapeType() == TopAbs_SOLID && !history.IsNull()) {
+        if (!unified.IsNull() && !history.IsNull()) {
             TopoShape refined(0, oldShape.Hasher);
             HistoryShapeMapper mapper(history);
             refined.makeShapeWithElementMap(
