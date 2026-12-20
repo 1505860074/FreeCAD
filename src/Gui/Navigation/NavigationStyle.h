@@ -356,7 +356,12 @@ protected:
     void spin_simplified(SbVec2f curpos, SbVec2f prevpos);
     void moveCursorPosition();
     void saveCursorPosition(const SoEvent* const ev);
-    /** Applies the center of the current selection as rotation center when available. */
+    /**
+     * Applies the center of the current selection as rotation center.
+     *
+     * When the selection is cleared, the center of the last selection is kept until
+     * another selection is made or the rotation center is set explicitly.
+     */
     bool applySelectionRotationCenter(bool forceRefresh = true);
 
     SbVec2f normalizePixelPos(SbVec2s pixpos);
@@ -480,7 +485,7 @@ private:
     SbVec3f rotationCenter;
     SbBool rotationCenterFound;
     SbBool rotationCenterIsScenePointAtCursor;
-    bool rotationCenterFromSelection {false};
+    bool rotationCenterFromSelection {false};  // selection-derived center; kept after clearing
     NavigationStyle::RotationCenterModes rotationCenterMode;
     std::optional<OrbitDragState> orbitDrag;
     float sensitivity;
