@@ -2018,10 +2018,62 @@ void TreeWidget::keyPressEvent(QKeyEvent* event)
     QTreeWidget::keyPressEvent(event);
 }
 
+void TreeWidget::setItemVisibility(DocumentObjectItem* objitem, bool visible)
+{
+    if (!objitem || !objitem->object() || !objitem->object()->canToggleVisibility()) {
+        return;
+    }
+    if (objitem->isVisibleInTree() == visible) {
+        return;
+    }
+
+    // Try the ElementVisible API, if that is not supported set the Visibility property
+    if (!objitem->toggleElementVisibility()) {
+        auto obj = objitem->object()->getObject();
+        if (obj) {
+            obj->Visibility.setValue(visible);
+        }
+    }
+}
+
+void TreeWidget::dragVisibilityTo(QTreeWidgetItem* target)
+{
+    if (!target || !visibilityDragLastItem || target == visibilityDragLastItem) {
+        return;
+    }
+
+    auto applyState = [this](QTreeWidgetItem* item) {
+        if (item->type() == TreeWidget::ObjectType) {
+            setItemVisibility(static_cast<DocumentObjectItem*>(item), visibilityDragTargetState);
+        }
+    };
+
+    const bool movingDown
+        = visualItemRect(target).top() >= visualItemRect(visibilityDragLastItem).top();
+    if (movingDown) {
+        for (auto* item = itemBelow(visibilityDragLastItem); item; item = itemBelow(item)) {
+            applyState(item);
+            if (item == target) {
+                break;
+            }
+        }
+    }
+    else {
+        for (auto* item = itemAbove(visibilityDragLastItem); item; item = itemAbove(item)) {
+            applyState(item);
+            if (item == target) {
+                break;
+            }
+        }
+    }
+    visibilityDragLastItem = target;
+}
+
 void TreeWidget::mousePressEvent(QMouseEvent* event)
 {
     expandIndicatorPressed = false;
     visibilityIconPressed = false;
+    visibilityDragLastItem = nullptr;
     if (isVisibilityIconEnabled()) {
         QTreeWidgetItem* item = itemAt(event->pos());
         if (item && item->type() == TreeWidget::ObjectType && event->button() == Qt::LeftButton) {
@@ -2051,11 +2103,16 @@ void TreeWidget::mousePressEvent(QMouseEvent* event)
 
             // If the visibility icon was clicked, toggle the DocumentObject visibility
             if (iconRect.contains(mousePos)) {
+                const bool wasVisible = objitem->isVisibleInTree();
+
                 // Try the ElementVisible API, if that is not supported toggle the Visibility property
                 if (!objitem->toggleElementVisibility()) {
                     auto obj = objitem->object()->getObject();
                     obj->Visibility.setValue(!obj->Visibility.getValue());
                 }
+                // Dragging from this icon applies the resulting state to every row passed over.
+                visibilityDragTargetState = !wasVisible;
+                visibilityDragLastItem = objitem;
                 visibilityIconDoubleClickTimer.start();
                 visibilityIconPressed = true;
 
@@ -2082,7 +2139,19 @@ void TreeWidget::mousePressEvent(QMouseEvent* event)
 
 void TreeWidget::mouseMoveEvent(QMouseEvent* event)
 {
-    if (expandIndicatorPressed || visibilityIconPressed) {
+    if (visibilityIconPressed) {
+        if (!(event->buttons() & Qt::LeftButton)) {
+            visibilityIconPressed = false;
+            visibilityDragLastItem = nullptr;
+            return;
+        }
+        if (auto* item = itemAt(event->pos())) {
+            dragVisibilityTo(item);
+        }
+        event->accept();
+        return;
+    }
+    if (expandIndicatorPressed) {
         return;
     }
     QTreeWidget::mouseMoveEvent(event);
@@ -2093,6 +2162,7 @@ void TreeWidget::mouseReleaseEvent(QMouseEvent* event)
     expandIndicatorPressed = false;
     if (visibilityIconPressed) {
         visibilityIconPressed = false;
+        visibilityDragLastItem = nullptr;
         event->accept();
         return;
     }
