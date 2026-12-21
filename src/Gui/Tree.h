@@ -202,6 +202,8 @@ protected:
 
 private:
     void _updateStatus(bool delay = true);
+    void setItemVisibility(DocumentObjectItem* item, bool visible);
+    void dragVisibilityTo(QTreeWidgetItem* target);
 
     /// State of an active auto-reveal session started by selecting a sub-element or a whole
     /// object in a 3D view. The tree expands to the selected object, sets its owning Part/Body
@@ -352,6 +354,9 @@ private:
 
     bool expandIndicatorPressed = false;
     bool visibilityIconPressed = false;
+    // Target state for dragging the visibility icon across multiple rows.
+    bool visibilityDragTargetState = false;
+    QTreeWidgetItem* visibilityDragLastItem = nullptr;
 
     static std::unique_ptr<QPixmap> documentPixmap;
     static std::unique_ptr<QPixmap> documentPartialPixmap;
