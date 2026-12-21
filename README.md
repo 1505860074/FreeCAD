@@ -27,7 +27,20 @@ pm tree
 pm task list
 ```
 
-## Ubuntu 编译与运行
+## FreeCAD Lite 构建入口（按系统分开）
+
+精简版 FreeCAD Lite 在 Ubuntu 与 Windows 上使用不同工具链和运行时布局，构建入口分开维护，不保留跨平台混合脚本或旧入口：
+
+| 系统 | 唯一入口 | 详细说明 |
+| --- | --- | --- |
+| Ubuntu | `tools/lite/linux/build_lite.sh` | `tools/lite/linux/README.md` |
+| Windows | `powershell -ExecutionPolicy Bypass -File tools\lite\windows\build_lite.ps1 -LibPack <路径>` | `tools/lite/windows/README.md` |
+
+- 旧的 `tools/lite/build_lite.sh` 已删除，不要依赖旧路径。
+- 共享体检、构建元数据快照和测试工具直接放在 `tools/lite/`，总览见 `tools/lite/README.md`。
+- 下方 `pixi run configure/build/install` 是通用上游构建任务，**不是** FreeCAD Lite 的构建部署流程。
+
+## Ubuntu 编译与运行（pixi 通用构建）
 
 在仓库根目录执行：
 
@@ -43,6 +56,8 @@ pixi run freecad
 ```bash
 pixi run test
 ```
+
+需要构建并部署 Lite 精简版（`/opt/freecad-lite`）时，请使用上表的 `tools/lite/linux/build_lite.sh`。
 
 ## 零件 / 装配模型
 
@@ -166,7 +181,7 @@ msbuild build\lite\ALL_BUILD.vcxproj /m:8 /p:Configuration=Release /nologo /v:m
 
 **4. 脚本（推荐）**
 
-上面的步骤已固化为 `tools/lite/windows/` 下的脚本，细节见 `tools/lite/windows/README.md`：
+上面的步骤已固化为 `tools/lite/windows/` 下的脚本，细节与当前未接入的公共防护说明见 `tools/lite/windows/README.md`（平台总览见 `tools/lite/README.md`）：
 
 ```powershell
 # 配置 + 编译（构建目录 build/lite；CMakeLists / 参数变化时加 -Reconfigure）

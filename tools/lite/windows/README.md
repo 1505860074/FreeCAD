@@ -5,12 +5,12 @@
 ## 脚本
 
 - `build_lite.ps1`：调用 CMake（`--preset release`，VS 2022 生成器）和 MSBuild 编译，构建目录固定为 `<仓库根>/build/lite`（保留增量编译）。
-- `make_lite_install.py`：从 `build/lite` 组装裁剪后的 Lite 运行时（参照 Linux 的 `tools/lite/post_install.py`）：
+- `make_lite_install.py`：从 `build/lite` 组装裁剪后的 Lite 运行时（参照 Linux 的 `tools/lite/linux/post_install.py`）：
   - 保留 FreeCAD 自身二进制和 DLL 导入闭包
   - 去掉 `FREECAD_COPY_LIBPACK_BIN_TO_BUILD=ON` 拷进来的 LibPack 工具链（LLVM/Clang、lldb、qmake/moc/uic、gmsh、swig、VTK、MED/Netgen 等）
   - site-packages 只保留 Lite 模块用到的包（numpy、Pillow、PyYAML、shiboken6，PySide6 只留 15 个 Qt 模块）
   - `--profile`：安装后把 `tools/lite/Mod/LiteTools` 复制到 `<dst>/Mod/LiteTools` 并应用 Lite 用户配置
-- `apply_profile.py`：Windows 版 Lite profile（对应 Linux 的 `tools/lite/apply_profile.py`），写入 `%APPDATA%\FreeCAD\v27-1\user.cfg`（写前备份）：默认工作台 PartDesign、`Document` 保存优化（`CompressionLevel=3`、`SaveBinaryBrep=True`、`SaveThumbnail=False`）、`Mod/Part` 显示精度 `MeshDeviation=0.5` / `MeshAngularDeflection=30`、`View` 关闭 `EnablePreselection`、`TreeView` 关闭同步选择/同步视图/树预选/自动展开并开启 `AutoRevealSelectedSubElement`、`Mod/Sketcher` 关闭 `AutoRecompute`、`LiteTools` 大文档阈值/冻结/折叠开关
+- `apply_profile.py`：Windows 版 Lite profile（对应 Linux 的 `tools/lite/linux/apply_profile.py`），写入 `%APPDATA%\FreeCAD\v27-1\user.cfg`（写前备份）：默认工作台 PartDesign、`Document` 保存优化（`CompressionLevel=3`、`SaveBinaryBrep=True`、`SaveThumbnail=False`）、`Mod/Part` 显示精度 `MeshDeviation=0.5` / `MeshAngularDeflection=30`、`View` 关闭 `EnablePreselection`、`TreeView` 关闭同步选择/同步视图/树预选/自动展开并开启 `AutoRevealSelectedSubElement`、`Mod/Sketcher` 关闭 `AutoRecompute`、`LiteTools` 大文档阈值/冻结/折叠开关
 
 ## 前置条件
 
@@ -67,6 +67,17 @@ python tools\lite\windows\apply_profile.py
 - **未修改形状复用旧条目（源码 `PropertyTopoShape.cpp` + `Base/Writer.cpp` + bundled zipios）**：打开并保存到同一路径时，未修改的 `PropertyPartShape` 形状直接从旧 FCStd 复制原始压缩条目，不再重新执行 OCC BRep 序列化或重新压缩；修改形状/格式变化时自动走完整保存。
 - **默认外观裁剪（源码 `PropertyStandard.cpp`）**：单个默认材质的 `ShapeAppearance` 不再写独立的 JSON/二进制小文件，降低 zip 条目数；自定义外观不受影响。
 - **保存体验（源码 `Document.cpp` + `Gui/Document.cpp` + `Gui/AutoSaver.cpp`）**：保存显示阶段/文件数进度对话框并屏蔽输入与重入；自动保存遇到手动保存延后重试；写失败清理未完成临时文件，重命名失败保留完整临时文件。
+
+## 未做说明（完成后删除）
+
+以下公共防护尚未在 Windows 侧接入，等我在 Windows 本机实现并验证后删除本节：
+
+- 尚未接入 `tools/lite/doctor.py` 的 Windows 体检：CMake/MSBuild/VS 2022/LibPack/CMakeCache/`.tlog` 关键项校验。
+- 尚未接入 `tools/lite/build_cache.py` 的构建元数据快照与 configure 失败恢复。
+- 尚未接入 `tools/lite/test_runner.py` 的 Windows 测试入口。
+- `make_lite_install.py` 之前尚未增加构建产物完整性预检。
+
+平台总览与 Linux 入口见 `tools/lite/README.md` 和 `tools/lite/linux/README.md`。
 
 ## 说明
 

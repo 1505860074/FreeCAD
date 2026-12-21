@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Assemble a pruned "FreeCAD Lite" runtime directory from a LibPack build tree.
 
-Mirrors the pruning intent of tools/lite/post_install.py (Linux, conda prefix),
+Mirrors the pruning intent of tools/lite/linux/post_install.py (Linux, conda prefix),
 adapted to the Windows LibPack build layout (bin/, Mod/, data/, Ext/, doc/):
 
   * keeps FreeCAD's own binaries and the DLL import closure they actually need

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Apply the FreeCAD Lite profile on Windows.
 
-Adapted from tools/lite/apply_profile.py: the Linux version targets
+Adapted from tools/lite/linux/apply_profile.py: the Linux version targets
 ~/.config/FreeCAD/v27-1/user.cfg and /opt/freecad-lite; on Windows FreeCAD
 stores its user configuration in %APPDATA%\\FreeCAD\\v27-1\\user.cfg.
 

@@ -244,7 +244,7 @@ def prune(prefix):
 
 
 def install_module(prefix):
-    src = os.path.join(HERE, "Mod", "LiteTools")
+    src = os.path.normpath(os.path.join(HERE, "..", "Mod", "LiteTools"))
     dst = os.path.join(prefix, "Mod", "LiteTools")
     if not os.path.isdir(src):
         return

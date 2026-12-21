@@ -37,13 +37,13 @@
       "tools"
     ],
     "children_hash": "addf50a79764",
-    "file_count": 8806
+    "file_count": 8810
   },
   "dirs": [
     {
       "path": ".",
       "role": "",
-      "file_count": 8806,
+      "file_count": 8810,
       "summary": "",
       "files": [
         {
@@ -12369,7 +12369,7 @@
     {
       "path": "tools",
       "role": "",
-      "file_count": 52,
+      "file_count": 56,
       "summary": "",
       "files": [],
       "rest": ""
@@ -12458,32 +12458,26 @@
     {
       "path": "tools/lite",
       "role": "",
-      "file_count": 36,
+      "file_count": 40,
       "summary": "",
       "files": [
         {
           "path": "tools/lite/README.md",
           "role": "",
           "core": false,
-          "lines": 104
+          "lines": 49
         },
         {
-          "path": "tools/lite/apply_profile.py",
+          "path": "tools/lite/build_cache.py",
           "role": "",
           "core": true,
-          "lines": 402
+          "lines": 237
         },
         {
-          "path": "tools/lite/build_lite.sh",
+          "path": "tools/lite/doctor.py",
           "role": "",
           "core": true,
-          "lines": 132
-        },
-        {
-          "path": "tools/lite/freecad-openscad-preview",
-          "role": "",
-          "core": false,
-          "lines": 70
+          "lines": 428
         },
         {
           "path": "tools/lite/make_templates.py",
@@ -12492,22 +12486,10 @@
           "lines": 130
         },
         {
-          "path": "tools/lite/post_install.py",
+          "path": "tools/lite/test_runner.py",
           "role": "",
           "core": true,
-          "lines": 269
-        },
-        {
-          "path": "tools/lite/runtime-packages.txt",
-          "role": "",
-          "core": false,
-          "lines": 156
-        },
-        {
-          "path": "tools/lite/smoke_test.sh",
-          "role": "",
-          "core": true,
-          "lines": 62
+          "lines": 150
         }
       ],
       "rest": ""
@@ -12550,6 +12532,102 @@
       "rest": ""
     },
     {
+      "path": "tools/lite/linux",
+      "role": "",
+      "file_count": 13,
+      "summary": "",
+      "files": [
+        {
+          "path": "tools/lite/linux/README.md",
+          "role": "",
+          "core": false,
+          "lines": 135
+        },
+        {
+          "path": "tools/lite/linux/apply_profile.py",
+          "role": "",
+          "core": true,
+          "lines": 403
+        },
+        {
+          "path": "tools/lite/linux/build_lite.sh",
+          "role": "",
+          "core": true,
+          "lines": 168
+        },
+        {
+          "path": "tools/lite/linux/freecad-openscad-preview",
+          "role": "",
+          "core": false,
+          "lines": 70
+        },
+        {
+          "path": "tools/lite/linux/post_install.py",
+          "role": "",
+          "core": true,
+          "lines": 269
+        },
+        {
+          "path": "tools/lite/linux/runtime-packages.txt",
+          "role": "",
+          "core": false,
+          "lines": 156
+        },
+        {
+          "path": "tools/lite/linux/smoke_test.sh",
+          "role": "",
+          "core": true,
+          "lines": 62
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "tools/lite/linux/tests",
+      "role": "",
+      "file_count": 6,
+      "summary": "",
+      "files": [
+        {
+          "path": "tools/lite/linux/tests/check_install.py",
+          "role": "",
+          "core": true,
+          "lines": 83
+        },
+        {
+          "path": "tools/lite/linux/tests/validate_gui.py",
+          "role": "",
+          "core": false,
+          "lines": 222
+        },
+        {
+          "path": "tools/lite/linux/tests/validate_headless.py",
+          "role": "",
+          "core": false,
+          "lines": 78
+        },
+        {
+          "path": "tools/lite/linux/tests/validate_macros.py",
+          "role": "",
+          "core": false,
+          "lines": 183
+        },
+        {
+          "path": "tools/lite/linux/tests/validate_model.py",
+          "role": "",
+          "core": false,
+          "lines": 106
+        },
+        {
+          "path": "tools/lite/linux/tests/validate_templates.py",
+          "role": "",
+          "core": false,
+          "lines": 83
+        }
+      ],
+      "rest": ""
+    },
+    {
       "path": "tools/lite/templates",
       "role": "",
       "file_count": 3,
@@ -12577,51 +12655,6 @@
       "rest": ""
     },
     {
-      "path": "tools/lite/tests",
-      "role": "",
-      "file_count": 6,
-      "summary": "",
-      "files": [
-        {
-          "path": "tools/lite/tests/check_install.py",
-          "role": "",
-          "core": true,
-          "lines": 83
-        },
-        {
-          "path": "tools/lite/tests/validate_gui.py",
-          "role": "",
-          "core": false,
-          "lines": 222
-        },
-        {
-          "path": "tools/lite/tests/validate_headless.py",
-          "role": "",
-          "core": false,
-          "lines": 78
-        },
-        {
-          "path": "tools/lite/tests/validate_macros.py",
-          "role": "",
-          "core": false,
-          "lines": 183
-        },
-        {
-          "path": "tools/lite/tests/validate_model.py",
-          "role": "",
-          "core": false,
-          "lines": 106
-        },
-        {
-          "path": "tools/lite/tests/validate_templates.py",
-          "role": "",
-          "core": false,
-          "lines": 83
-        }
-      ],
-      "rest": ""
-    },
-    {
       "path": "tools/lite/windows",
       "role": "",
       "file_count": 4,
@@ -12631,7 +12664,7 @@
           "path": "tools/lite/windows/README.md",
           "role": "",
           "core": false,
-          "lines": 74
+          "lines": 85
         },
         {
           "path": "tools/lite/windows/apply_profile.py",
@@ -12643,7 +12676,7 @@
           "path": "tools/lite/windows/build_lite.ps1",
           "role": "",
           "core": false,
-          "lines": 82
+          "lines": 85
         },
         {
           "path": "tools/lite/windows/make_lite_install.py",

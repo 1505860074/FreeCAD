@@ -2,6 +2,9 @@
 # (MSVC) + the official LibPack. The build directory is fixed to <repo>/build/lite
 # so incremental builds are preserved between runs.
 #
+# NOTE (未做说明，完成后删除): Windows 侧尚未接入 tools/lite 公共体检/快照/测试工具，
+# 详见 tools/lite/windows/README.md 的“未做说明”一节。
+#
 # Prerequisites (see README.md "Windows 手动编译（LibPack + VS 2022）"):
 #   - VS 2022 Build Tools with the VCTools workload, CMake >= 3.22
 #   - extracted LibPack (directory containing FREECAD_LIBPACK_VERSION)

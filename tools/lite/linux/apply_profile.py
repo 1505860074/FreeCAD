@@ -20,6 +20,7 @@ import time
 import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+LITE_DIR = os.path.normpath(os.path.join(HERE, ".."))
 DEFAULT_CFG = os.path.expanduser("~/.config/FreeCAD/v27-1/user.cfg")
 DEFAULT_MACRO_DIR = os.path.expanduser("~/.local/share/FreeCAD/v27-1/Macro")
 DEFAULT_TEMPLATES_DIR = "/home/pc/github_repos_private/3d_printer_design/templates"
@@ -128,13 +129,13 @@ def backup(cfg_path, macro_dir, backup_dir):
 
 def install_assets(args):
     os.makedirs(args.macro_dir, exist_ok=True)
-    src_macro = os.path.join(HERE, "Macro")
+    src_macro = os.path.join(LITE_DIR, "Macro")
     for fn in sorted(os.listdir(src_macro)):
         if fn.endswith(".FCMacro"):
             shutil.copy2(os.path.join(src_macro, fn), os.path.join(args.macro_dir, fn))
     print("Installed macros to", args.macro_dir)
 
-    src_templates = os.path.join(HERE, "templates")
+    src_templates = os.path.join(LITE_DIR, "templates")
     if os.path.isdir(src_templates):
         os.makedirs(args.templates_dir, exist_ok=True)
         for fn in sorted(os.listdir(src_templates)):
@@ -144,7 +145,7 @@ def install_assets(args):
                     shutil.copy2(os.path.join(src_templates, fn), dst)
                     print("Installed template:", dst)
 
-    src_module = os.path.join(HERE, "Mod", "LiteTools")
+    src_module = os.path.join(LITE_DIR, "Mod", "LiteTools")
     if os.path.isdir(src_module) and args.module_dir:
         os.makedirs(args.module_dir, exist_ok=True)
         for fn in sorted(os.listdir(src_module)):

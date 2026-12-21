@@ -1724,7 +1724,7 @@
       "hash": "b85c4f79ba8b"
     },
     "tools/lite": {
-      "hash": "d955b4f47767"
+      "hash": "89bf413a42b8"
     },
     "tools/lite/Macro": {
       "hash": "356be8eb9320"
@@ -1737,9 +1737,6 @@
     },
     "tools/lite/templates": {
       "hash": "276ec0ab3640"
-    },
-    "tools/lite/tests": {
-      "hash": "f9aa0a8bb803"
     },
     "src/Mod/Tux": {
       "hash": "3cff77aebcb5"
@@ -1755,6 +1752,12 @@
     },
     "tools/lite/windows": {
       "hash": "40793d768e52"
+    },
+    "tools/lite/linux": {
+      "hash": "0a05b5b73982"
+    },
+    "tools/lite/linux/tests": {
+      "hash": "f9aa0a8bb803"
     }
   }
 }
