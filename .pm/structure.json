@@ -5,9 +5,9 @@
     "role": "",
     "lang": {
       "asset": 0.23,
-      "cpp": 0.23,
-      "c": 0.19,
-      "other": 0.12,
+      "cpp": 0.22,
+      "c": 0.18,
+      "other": 0.13,
       "python": 0.11,
       "typescript": 0.07,
       "docs": 0.02,
@@ -20,8 +20,8 @@
       "web": 0.0,
       "toml": 0.0,
       "swift": 0.0,
-      "objc": 0.0,
       "powershell": 0.0,
+      "objc": 0.0,
       "javascript": 0.0
     },
     "summary": "",
@@ -37,13 +37,13 @@
       "tools"
     ],
     "children_hash": "addf50a79764",
-    "file_count": 8610
+    "file_count": 8806
   },
   "dirs": [
     {
       "path": ".",
       "role": "",
-      "file_count": 8610,
+      "file_count": 8806,
       "summary": "",
       "files": [
         {
@@ -1449,7 +1449,7 @@
     {
       "path": "src",
       "role": "",
-      "file_count": 7960,
+      "file_count": 8150,
       "summary": "",
       "files": [
         {
@@ -2733,7 +2733,7 @@
           "path": "src/App/private/DocumentP.h",
           "role": "",
           "core": false,
-          "lines": 174
+          "lines": 178
         }
       ],
       "rest": ""
@@ -2969,17 +2969,17 @@
     {
       "path": "src/Gui",
       "role": "",
-      "file_count": 1814,
+      "file_count": 1820,
       "summary": "",
       "files": [
         {
           "path": "src/Gui/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 1548
+          "lines": 1554
         }
       ],
-      "rest": "其余 467 个：214 个 cpp、206 个 h、25 个 pyi"
+      "rest": "其余 471 个：216 个 cpp、208 个 h、25 个 pyi"
     },
     {
       "path": "src/Gui/3Dconnexion",
@@ -3272,10 +3272,10 @@
     {
       "path": "src/Gui/Navigation",
       "role": "",
-      "file_count": 25,
+      "file_count": 27,
       "summary": "",
       "files": [],
-      "rest": "其余 25 个：17 个 cpp、6 个 h、1 个 md"
+      "rest": "其余 27 个：18 个 cpp、7 个 h、1 个 md"
     },
     {
       "path": "src/Gui/PreferencePackTemplates",
@@ -3876,7 +3876,7 @@
     {
       "path": "src/Mod",
       "role": "",
-      "file_count": 4825,
+      "file_count": 5009,
       "summary": "",
       "files": [
         {
@@ -3889,7 +3889,7 @@
           "path": "src/Mod/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 54
+          "lines": 58
         },
         {
           "path": "src/Mod/__init__.py",
@@ -3909,17 +3909,17 @@
     {
       "path": "src/Mod/Assembly",
       "role": "",
-      "file_count": 162,
+      "file_count": 163,
       "summary": "",
       "files": [
         {
           "path": "src/Mod/Assembly/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 112
+          "lines": 113
         }
       ],
-      "rest": "其余 22 个：20 个 py、1 个 h、1 个 txt"
+      "rest": "其余 23 个：21 个 py、1 个 h、1 个 txt"
     },
     {
       "path": "src/Mod/Assembly/App",
@@ -3973,19 +3973,19 @@
           "path": "src/Mod/Assembly/AssemblyTests/TestCore.py",
           "role": "",
           "core": false,
-          "lines": 734
+          "lines": 398
+        },
+        {
+          "path": "src/Mod/Assembly/AssemblyTests/TestPartAssemblyModel.py",
+          "role": "",
+          "core": false,
+          "lines": 372
         },
         {
           "path": "src/Mod/Assembly/AssemblyTests/TestSimulationExport.py",
           "role": "",
           "core": false,
           "lines": 78
-        },
-        {
-          "path": "src/Mod/Assembly/AssemblyTests/TestStrictModel.py",
-          "role": "",
-          "core": false,
-          "lines": 253
         },
         {
           "path": "src/Mod/Assembly/AssemblyTests/__init__.py",
@@ -4385,7 +4385,7 @@
           "path": "src/Mod/Import/TestImportApp.py",
           "role": "",
           "core": false,
-          "lines": 55
+          "lines": 154
         },
         {
           "path": "src/Mod/Import/TestImportGui.py",
@@ -4418,7 +4418,7 @@
           "path": "src/Mod/Import/App/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 83
+          "lines": 84
         }
       ],
       "rest": "其余 33 个：16 个 cpp、14 个 h、2 个 pyi"
@@ -5607,7 +5607,7 @@
           "path": "src/Mod/Measure/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 33
+          "lines": 34
         },
         {
           "path": "src/Mod/Measure/Init.py",
@@ -5619,7 +5619,7 @@
           "path": "src/Mod/Measure/InitGui.py",
           "role": "",
           "core": false,
-          "lines": 8
+          "lines": 29
         },
         {
           "path": "src/Mod/Measure/MassProperties.py",
@@ -6315,13 +6315,13 @@
           "path": "src/Mod/Part/App/OCAF/ImportExportSettings.cpp",
           "role": "",
           "core": false,
-          "lines": 296
+          "lines": 306
         },
         {
           "path": "src/Mod/Part/App/OCAF/ImportExportSettings.h",
           "role": "",
           "core": false,
-          "lines": 158
+          "lines": 161
         }
       ],
       "rest": ""
@@ -6676,7 +6676,7 @@
     {
       "path": "src/Mod/PartDesign",
       "role": "",
-      "file_count": 476,
+      "file_count": 489,
       "summary": "",
       "files": [
         {
@@ -6691,44 +6691,44 @@
     {
       "path": "src/Mod/PartDesign/App",
       "role": "",
-      "file_count": 91,
+      "file_count": 95,
       "summary": "",
       "files": [
         {
           "path": "src/Mod/PartDesign/App/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 176
+          "lines": 180
         }
       ],
-      "rest": "其余 90 个：45 个 cpp、42 个 h、3 个 pyi"
+      "rest": "其余 94 个：47 个 cpp、44 个 h、3 个 pyi"
     },
     {
       "path": "src/Mod/PartDesign/Gui",
       "role": "",
-      "file_count": 302,
+      "file_count": 310,
       "summary": "",
       "files": [
         {
           "path": "src/Mod/PartDesign/Gui/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 284
+          "lines": 292
         }
       ],
-      "rest": "其余 177 个：76 个 cpp、74 个 h、26 个 ui"
+      "rest": "其余 184 个：79 个 cpp、77 个 h、27 个 ui"
     },
     {
       "path": "src/Mod/PartDesign/Gui/Resources",
       "role": "",
-      "file_count": 124,
+      "file_count": 125,
       "summary": "",
       "files": [
         {
           "path": "src/Mod/PartDesign/Gui/Resources/PartDesign.qrc",
           "role": "",
           "core": false,
-          "lines": 77
+          "lines": 78
         },
         {
           "path": "src/Mod/PartDesign/Gui/Resources/UpdateResources.bat",
@@ -6742,10 +6742,10 @@
     {
       "path": "src/Mod/PartDesign/Gui/Resources/icons",
       "role": "",
-      "file_count": 59,
+      "file_count": 60,
       "summary": "",
       "files": [],
-      "rest": "其余 59 个：59 个 svg"
+      "rest": "其余 60 个：60 个 svg"
     },
     {
       "path": "src/Mod/PartDesign/Gui/Resources/images",
@@ -6766,10 +6766,10 @@
     {
       "path": "src/Mod/PartDesign/PartDesignTests",
       "role": "",
-      "file_count": 32,
+      "file_count": 33,
       "summary": "",
       "files": [],
-      "rest": "其余 30 个：30 个 py"
+      "rest": "其余 31 个：31 个 py"
     },
     {
       "path": "src/Mod/PartDesign/PartDesignTests/Fixtures",
@@ -7184,14 +7184,14 @@
     {
       "path": "src/Mod/Sketcher",
       "role": "",
-      "file_count": 587,
+      "file_count": 597,
       "summary": "",
       "files": [
         {
           "path": "src/Mod/Sketcher/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 88
+          "lines": 90
         },
         {
           "path": "src/Mod/Sketcher/Init.py",
@@ -7227,13 +7227,13 @@
           "path": "src/Mod/Sketcher/TestSketcherApp.py",
           "role": "",
           "core": false,
-          "lines": 36
+          "lines": 37
         },
         {
           "path": "src/Mod/Sketcher/TestSketcherGui.py",
           "role": "",
           "core": false,
-          "lines": 31
+          "lines": 33
         },
         {
           "path": "src/Mod/Sketcher/sketcher.dox",
@@ -7247,17 +7247,17 @@
     {
       "path": "src/Mod/Sketcher/App",
       "role": "",
-      "file_count": 70,
+      "file_count": 72,
       "summary": "",
       "files": [
         {
           "path": "src/Mod/Sketcher/App/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 191
+          "lines": 193
         }
       ],
-      "rest": "其余 58 个：30 个 cpp、18 个 h、10 个 pyi"
+      "rest": "其余 60 个：31 个 cpp、19 个 h、10 个 pyi"
     },
     {
       "path": "src/Mod/Sketcher/App/planegcs",
@@ -7337,29 +7337,29 @@
     {
       "path": "src/Mod/Sketcher/Gui",
       "role": "",
-      "file_count": 483,
+      "file_count": 489,
       "summary": "",
       "files": [
         {
           "path": "src/Mod/Sketcher/Gui/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 228
+          "lines": 230
         }
       ],
-      "rest": "其余 144 个：78 个 h、49 个 cpp、15 个 ui"
+      "rest": "其余 146 个：79 个 h、50 个 cpp、15 个 ui"
     },
     {
       "path": "src/Mod/Sketcher/Gui/Resources",
       "role": "",
-      "file_count": 338,
+      "file_count": 342,
       "summary": "",
       "files": [
         {
           "path": "src/Mod/Sketcher/Gui/Resources/Sketcher.qrc",
           "role": "",
           "core": false,
-          "lines": 309
+          "lines": 313
         },
         {
           "path": "src/Mod/Sketcher/Gui/Resources/UpdateResources.bat",
@@ -7379,7 +7379,7 @@
     {
       "path": "src/Mod/Sketcher/Gui/Resources/icons",
       "role": "",
-      "file_count": 286,
+      "file_count": 290,
       "summary": "",
       "files": [
         {
@@ -7437,83 +7437,10 @@
     {
       "path": "src/Mod/Sketcher/Gui/Resources/icons/general",
       "role": "",
-      "file_count": 12,
+      "file_count": 15,
       "summary": "",
-      "files": [
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_CancelSketch.svg",
-          "role": "",
-          "core": false,
-          "lines": 326
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_EditSketch.svg",
-          "role": "",
-          "core": false,
-          "lines": 85
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_LeaveSketch.svg",
-          "role": "",
-          "core": false,
-          "lines": 291
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_MapSketch.svg",
-          "role": "",
-          "core": false,
-          "lines": 122
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_MergeSketch.svg",
-          "role": "",
-          "core": false,
-          "lines": 91
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_MirrorSketch.svg",
-          "role": "",
-          "core": false,
-          "lines": 70
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_NewSketch.svg",
-          "role": "",
-          "core": false,
-          "lines": 81
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_ReorientSketch.svg",
-          "role": "",
-          "core": false,
-          "lines": 159
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_SwitchVirtualSpace.svg",
-          "role": "",
-          "core": false,
-          "lines": 89
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_ValidateSketch.svg",
-          "role": "",
-          "core": false,
-          "lines": 111
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_ViewSection.svg",
-          "role": "",
-          "core": false,
-          "lines": 98
-        },
-        {
-          "path": "src/Mod/Sketcher/Gui/Resources/icons/general/Sketcher_ViewSketch.svg",
-          "role": "",
-          "core": false,
-          "lines": 90
-        }
-      ],
-      "rest": ""
+      "files": [],
+      "rest": "其余 15 个：15 个 svg"
     },
     {
       "path": "src/Mod/Sketcher/Gui/Resources/icons/geometry",
@@ -7526,7 +7453,7 @@
     {
       "path": "src/Mod/Sketcher/Gui/Resources/icons/overlay",
       "role": "",
-      "file_count": 6,
+      "file_count": 7,
       "summary": "",
       "files": [
         {
@@ -7564,6 +7491,12 @@
           "role": "",
           "core": false,
           "lines": 311
+        },
+        {
+          "path": "src/Mod/Sketcher/Gui/Resources/icons/overlay/Sketcher_OpenProfileHighlight.svg",
+          "role": "",
+          "core": false,
+          "lines": 17
         }
       ],
       "rest": ""
@@ -7673,10 +7606,10 @@
     {
       "path": "src/Mod/Sketcher/SketcherTests",
       "role": "",
-      "file_count": 21,
+      "file_count": 23,
       "summary": "",
       "files": [],
-      "rest": "其余 21 个：20 个 py、1 个 fcstd"
+      "rest": "其余 23 个：22 个 py、1 个 fcstd"
     },
     {
       "path": "src/Mod/Sketcher/Templates",
@@ -10262,6 +10195,82 @@
       "rest": "其余 14 个：13 个 py、1 个 txt、1 个 ui"
     },
     {
+      "path": "src/Mod/Tux",
+      "role": "",
+      "file_count": 160,
+      "summary": "",
+      "files": [
+        {
+          "path": "src/Mod/Tux/CMakeLists.txt",
+          "role": "",
+          "core": true,
+          "lines": 40
+        },
+        {
+          "path": "src/Mod/Tux/InitGui.py",
+          "role": "",
+          "core": false,
+          "lines": 61
+        },
+        {
+          "path": "src/Mod/Tux/NavigationIndicatorGui.py",
+          "role": "",
+          "core": false,
+          "lines": 999
+        },
+        {
+          "path": "src/Mod/Tux/PersistentToolbars.py",
+          "role": "",
+          "core": false,
+          "lines": 92
+        },
+        {
+          "path": "src/Mod/Tux/PersistentToolbarsGui.py",
+          "role": "",
+          "core": false,
+          "lines": 249
+        },
+        {
+          "path": "src/Mod/Tux/tux.dox",
+          "role": "",
+          "core": false,
+          "lines": 23
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "src/Mod/Tux/Resources",
+      "role": "",
+      "file_count": 154,
+      "summary": "",
+      "files": [
+        {
+          "path": "src/Mod/Tux/Resources/Tux.qrc",
+          "role": "",
+          "core": false,
+          "lines": 109
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "src/Mod/Tux/Resources/icons",
+      "role": "",
+      "file_count": 56,
+      "summary": "",
+      "files": [],
+      "rest": "其余 56 个：56 个 svg"
+    },
+    {
+      "path": "src/Mod/Tux/Resources/translations",
+      "role": "",
+      "file_count": 97,
+      "summary": "",
+      "files": [],
+      "rest": "其余 97 个：49 个 ts、48 个 qm"
+    },
+    {
       "path": "src/Tools",
       "role": "",
       "file_count": 184,
@@ -11446,7 +11455,7 @@
     {
       "path": "tests",
       "role": "",
-      "file_count": 284,
+      "file_count": 286,
       "summary": "",
       "files": [
         {
@@ -11467,7 +11476,7 @@
     {
       "path": "tests/src",
       "role": "",
-      "file_count": 244,
+      "file_count": 246,
       "summary": "",
       "files": [
         {
@@ -11524,17 +11533,17 @@
     {
       "path": "tests/src/Gui",
       "role": "",
-      "file_count": 38,
+      "file_count": 39,
       "summary": "",
       "files": [
         {
           "path": "tests/src/Gui/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 51
+          "lines": 52
         }
       ],
-      "rest": "其余 16 个（其中 17 个为测试）：16 个 cpp、1 个 txt"
+      "rest": "其余 17 个（其中 18 个为测试）：17 个 cpp、1 个 txt"
     },
     {
       "path": "tests/src/Gui/Dialogs",
@@ -11607,7 +11616,7 @@
     {
       "path": "tests/src/Mod",
       "role": "",
-      "file_count": 113,
+      "file_count": 114,
       "summary": "",
       "files": [
         {
@@ -12093,7 +12102,7 @@
     {
       "path": "tests/src/Mod/Sketcher",
       "role": "",
-      "file_count": 12,
+      "file_count": 13,
       "summary": "",
       "files": [
         {
@@ -12108,20 +12117,26 @@
     {
       "path": "tests/src/Mod/Sketcher/App",
       "role": "",
-      "file_count": 11,
+      "file_count": 12,
       "summary": "",
       "files": [
         {
           "path": "tests/src/Mod/Sketcher/App/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 12
+          "lines": 13
         },
         {
           "path": "tests/src/Mod/Sketcher/App/Constraint.cpp",
           "role": "",
           "core": false,
           "lines": 588
+        },
+        {
+          "path": "tests/src/Mod/Sketcher/App/OpenProfileAnalysis.cpp",
+          "role": "",
+          "core": false,
+          "lines": 126
         },
         {
           "path": "tests/src/Mod/Sketcher/App/SketchObject.cpp",
@@ -12354,7 +12369,7 @@
     {
       "path": "tools",
       "role": "",
-      "file_count": 48,
+      "file_count": 52,
       "summary": "",
       "files": [],
       "rest": ""
@@ -12443,20 +12458,20 @@
     {
       "path": "tools/lite",
       "role": "",
-      "file_count": 32,
+      "file_count": 36,
       "summary": "",
       "files": [
         {
           "path": "tools/lite/README.md",
           "role": "",
           "core": false,
-          "lines": 103
+          "lines": 104
         },
         {
           "path": "tools/lite/apply_profile.py",
           "role": "",
           "core": true,
-          "lines": 394
+          "lines": 402
         },
         {
           "path": "tools/lite/build_lite.sh",
@@ -12571,7 +12586,7 @@
           "path": "tools/lite/tests/check_install.py",
           "role": "",
           "core": true,
-          "lines": 79
+          "lines": 83
         },
         {
           "path": "tools/lite/tests/validate_gui.py",
@@ -12592,16 +12607,49 @@
           "lines": 183
         },
         {
-          "path": "tools/lite/tests/validate_strict.py",
+          "path": "tools/lite/tests/validate_model.py",
           "role": "",
           "core": false,
-          "lines": 82
+          "lines": 106
         },
         {
           "path": "tools/lite/tests/validate_templates.py",
           "role": "",
           "core": false,
-          "lines": 81
+          "lines": 83
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "tools/lite/windows",
+      "role": "",
+      "file_count": 4,
+      "summary": "",
+      "files": [
+        {
+          "path": "tools/lite/windows/README.md",
+          "role": "",
+          "core": false,
+          "lines": 74
+        },
+        {
+          "path": "tools/lite/windows/apply_profile.py",
+          "role": "",
+          "core": true,
+          "lines": 167
+        },
+        {
+          "path": "tools/lite/windows/build_lite.ps1",
+          "role": "",
+          "core": false,
+          "lines": 82
+        },
+        {
+          "path": "tools/lite/windows/make_lite_install.py",
+          "role": "",
+          "core": true,
+          "lines": 362
         }
       ],
       "rest": ""

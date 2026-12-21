@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <sstream>
 
 #include <QCoreApplication>
 
@@ -2792,6 +2793,73 @@ int SketchObject::autoRemoveRedundants(DeleteOptions options)
     delConstraints(redundants, options);
 
     return redundants.size();
+}
+
+int SketchObject::autoDeactivateRedundants()
+{
+    Base::StateLocker lock(managedoperation, true);
+
+    lastAutoDeactivated.clear();
+
+    if (!lastHasRedundancies || lastHasConflict || lastHasMalformedConstraints || lastDoF < 0) {
+        return 0;
+    }
+
+    const int maxIterations = Constraints.getSize();
+    for (int iteration = 0; iteration < maxIterations && lastHasRedundancies; ++iteration) {
+        const std::vector<Constraint*>& vals = Constraints.getValues();
+        const std::vector<int>& redundants = getLastRedundant();
+
+        // getLastRedundant is base 1, while Constraints is base 0.
+        // Prefer the newest (highest index) active driving constraint that is not
+        // protected by a user-provided name or an expression.
+        int candidate = -1;
+        for (int id : redundants) {
+            int idx = id - 1;
+            if (idx < 0 || idx >= static_cast<int>(vals.size())) {
+                continue;
+            }
+            const Constraint* c = vals[idx];
+            if (!c || !c->isActive || !c->isDriving) {
+                continue;
+            }
+            if (!c->Name.empty() || constraintHasExpression(idx)) {
+                continue;
+            }
+            candidate = std::max(candidate, idx);
+        }
+
+        if (candidate < 0) {
+            break;
+        }
+
+        std::vector<Constraint*> newVals(vals);
+        Constraint* constNew = vals[candidate]->clone();
+        constNew->isActive = false;
+        setOrientation(constNew, false);
+        newVals[candidate] = constNew;
+        Constraints.setValues(std::move(newVals));
+
+        lastAutoDeactivated.push_back(candidate + 1);
+        solve(true);
+    }
+
+    if (!lastAutoDeactivated.empty()) {
+        std::ostringstream ids;
+        for (size_t i = 0; i < lastAutoDeactivated.size(); ++i) {
+            if (i > 0) {
+                ids << ", ";
+            }
+            ids << lastAutoDeactivated[i];
+        }
+        Base::Console().warning(
+            this->getFullLabel(),
+            "Sketch auto-deactivated redundant constraint(s): {}\n",
+            ids.str()
+        );
+    }
+
+    return static_cast<int>(lastAutoDeactivated.size());
 }
 
 int SketchObject::renameConstraint(int GeoId, std::string name)

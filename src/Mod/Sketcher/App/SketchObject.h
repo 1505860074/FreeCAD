@@ -805,6 +805,11 @@ public:
     {
         return lastPartiallyRedundant;
     }
+    /// gets the constraints auto-deactivated as redundant (base 1, for display)
+    inline const std::vector<int>& getLastAutoDeactivated() const
+    {
+        return lastAutoDeactivated;
+    }
     /// gets the redundant constraints of last solver execution
     inline const std::vector<int>& getLastMalformedConstraints() const
     {
@@ -1015,6 +1020,8 @@ public:
     // helper
     /// returns the number of redundant constraints detected
     int autoRemoveRedundants(DeleteOptions options = DeleteOption::UpdateGeometry);
+    /// deactivates the newest redundant constraint(s) (skipping named/expression ones) and re-solves
+    int autoDeactivateRedundants();
 
     int renameConstraint(int GeoId, std::string name);
 
@@ -1221,6 +1228,7 @@ private:
     std::vector<int> lastRedundant;
     std::vector<int> lastPartiallyRedundant;
     std::vector<int> lastMalformedConstraints;
+    std::vector<int> lastAutoDeactivated;
 
     fastsignals::scoped_connection constraintsRenamedConn;
     fastsignals::scoped_connection constraintsRemovedConn;

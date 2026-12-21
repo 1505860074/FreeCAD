@@ -246,6 +246,7 @@ SketchObject::SketchObject() : geoLastId(0)
     lastHasRedundancies = false;
     lastHasPartialRedundancies = false;
     lastHasMalformedConstraints = false;
+    lastAutoDeactivated.clear();
     lastSolverStatus = GCS::SolveStatus::Success;
     lastSolveTime = 0;
 
@@ -310,6 +311,13 @@ GCS::Algorithm getDefaultSolver()
     }
     return static_cast<GCS::Algorithm>(solver);
 }
+
+bool autoDeactivateRedundantsEnabled()
+{
+    auto preferences = App::GetApplication().GetParameterGroupByPath(
+        "User parameter:BaseApp/Preferences/Mod/Sketcher");
+    return preferences->GetBool("AutoDeactivateRedundants", true);
+}
 } // namespace
 
 App::DocumentObjectExecReturn* SketchObject::execute()
@@ -347,7 +355,15 @@ App::DocumentObjectExecReturn* SketchObject::execute()
     // This includes a regular solve including full geometry update, except when an error
     // ensues
     std::string msg;
-    switch (solve(true)) {
+    SketchSolveStatus solveStatus = solve(true);
+    if (solveStatus == SketchSolveStatus::RedundantConstraints
+        && autoDeactivateRedundantsEnabled()) {
+        int deactivated = autoDeactivateRedundants();
+        if (deactivated > 0) {
+            solveStatus = solve(true);
+        }
+    }
+    switch (solveStatus) {
     case SketchSolveStatus::Success:
         break;
     case SketchSolveStatus::Overconstrained:

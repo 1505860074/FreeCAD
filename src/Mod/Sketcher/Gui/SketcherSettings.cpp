@@ -130,6 +130,7 @@ void SketcherSettings::saveSettings()
     ui->checkBoxEnableEscape->onSave();
     ui->checkBoxNotifyConstraintSubstitutions->onSave();
     ui->checkBoxAutoRemoveRedundants->onSave();
+    ui->checkBoxAutoDeactivateRedundants->onSave();
     ui->checkBoxUnifiedCoincident->onSave();
     ui->checkBoxHorVerAuto->onSave();
     ui->checkBoxLineGroup->onSave();
@@ -209,6 +210,7 @@ void SketcherSettings::loadSettings()
     ui->checkBoxEnableEscape->onRestore();
     ui->checkBoxNotifyConstraintSubstitutions->onRestore();
     ui->checkBoxAutoRemoveRedundants->onRestore();
+    ui->checkBoxAutoDeactivateRedundants->onRestore();
     ui->checkBoxUnifiedCoincident->onRestore();
     setProperty("checkBoxUnifiedCoincident", ui->checkBoxUnifiedCoincident->isChecked());
     ui->checkBoxHorVerAuto->onRestore();
@@ -666,7 +668,7 @@ QColor SketcherSettingsDisplay::getSketcherBackgroundColor()
 QColor SketcherSettingsDisplay::getSketcherConstraintColor()
 {
     auto parameters = App::GetApplication().GetUserParameter().GetGroup("BaseApp/Preferences/View");
-    uint32_t constraintColor = parameters->GetUnsigned("ConstrainedDimColor", 0x000000FF);
+    uint32_t constraintColor = parameters->GetUnsigned("ConstrainedDimColor", 0xFFD43BFF);
 
     return QColor(
         (constraintColor >> 24) & 0xFF,

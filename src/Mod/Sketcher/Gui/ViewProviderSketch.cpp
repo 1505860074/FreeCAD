@@ -4524,6 +4524,14 @@ void ViewProviderSketch::UpdateSolverInformation()
                     QStringLiteral("(%1)").arg(
                         intListHelper(getSketchObject()->getLastPartiallyRedundant())));
     }
+    else if (!getSketchObject()->getLastAutoDeactivated().empty()) {
+        signalSetUp(
+            QStringLiteral("auto_deactivated_redundant_constraints"),
+            tr("Auto-deactivated redundant constraints (inactive, grey):") + QLatin1String(" "),
+            QString(),
+            QStringLiteral("(%1)").arg(
+                intListHelper(getSketchObject()->getLastAutoDeactivated())));
+    }
     else if (getSketchObject()->getLastSolverStatus() != GCS::SolveStatus::Success) {
         signalSetUp(QStringLiteral("solver_failed"),
                     tr("Solver failed to converge"),

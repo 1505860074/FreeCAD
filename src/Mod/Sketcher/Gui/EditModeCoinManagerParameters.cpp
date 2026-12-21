@@ -84,8 +84,8 @@ SbColor DrawingParameters::CurveDraftColor(0.0f, 0.0f, 0.86f);                  
 SbColor DrawingParameters::FullyConstraintConstructionElementColor(0.56f, 0.66f, 0.99f);    // #8FA9FD -> (143,169,253)
 // clang-format on
 
-SbColor DrawingParameters::ConstrDimColor(1.0f, 0.149f, 0.0f);  // #FF2600 -> (255, 38,  0)
-SbColor DrawingParameters::ConstrIcoColor(1.0f, 0.149f, 0.0f);  // #FF2600 -> (255, 38,  0)
+SbColor DrawingParameters::ConstrDimColor(1.0f, 212.0f / 255.0f, 59.0f / 255.0f);  // #FFD43B -> (255,212, 59)
+SbColor DrawingParameters::ConstrIcoColor(1.0f, 212.0f / 255.0f, 59.0f / 255.0f);  // #FFD43B -> (255,212, 59)
 SbColor DrawingParameters::NonDrivingConstrDimColor(0.0f, 0.149f, 1.0f);  // #0026FF -> (  0, 38,255)
 SbColor DrawingParameters::ExprBasedConstrDimColor(1.0f, 0.5f, 0.149f);  // #FF7F26 -> (255, 127,38)
 SbColor DrawingParameters::DeactivatedConstrDimColor(0.5f, 0.5f, 0.5f);  // ##7f7f7f -> (127,127,127)

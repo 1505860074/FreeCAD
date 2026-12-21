@@ -386,7 +386,7 @@
       "hash": "d04c138da4be"
     },
     "src/Gui": {
-      "hash": "09fe7c389ffe"
+      "hash": "dbe90a633a36"
     },
     "src/Gui/3Dconnexion": {
       "hash": "d6ccb44fe1af"
@@ -425,7 +425,7 @@
       "hash": "f1c398c75c79"
     },
     "src/Gui/Navigation": {
-      "hash": "249dddf63925"
+      "hash": "309fb374430f"
     },
     "src/Gui/PreferencePackTemplates": {
       "hash": "44ba9b4aa358"
@@ -521,7 +521,7 @@
       "hash": "c9941225e160"
     },
     "src/Mod/Assembly": {
-      "hash": "beb3134c2e07"
+      "hash": "c6c03849ede6"
     },
     "src/Mod/Assembly/App": {
       "hash": "f49102c40dcc"
@@ -530,7 +530,7 @@
       "hash": "1ebc95395252"
     },
     "src/Mod/Assembly/AssemblyTests": {
-      "hash": "f08cf9be3499"
+      "hash": "a445a8ca59b3"
     },
     "src/Mod/Assembly/AssemblyTests/mocks": {
       "hash": "7d34cbe73848"
@@ -902,16 +902,16 @@
       "hash": "4a7245cd36fd"
     },
     "src/Mod/PartDesign/App": {
-      "hash": "f576b6e28578"
+      "hash": "b178a53de613"
     },
     "src/Mod/PartDesign/Gui": {
-      "hash": "36ffc562e51c"
+      "hash": "f30fb7bddc09"
     },
     "src/Mod/PartDesign/Gui/Resources": {
       "hash": "bd55227d36db"
     },
     "src/Mod/PartDesign/Gui/Resources/icons": {
-      "hash": "8708bf0bcf6a"
+      "hash": "c68a339887b2"
     },
     "src/Mod/PartDesign/Gui/Resources/images": {
       "hash": "70012a3bbcaf"
@@ -920,7 +920,7 @@
       "hash": "9de8b70b7cec"
     },
     "src/Mod/PartDesign/PartDesignTests": {
-      "hash": "775a72c8058c"
+      "hash": "93a2081a8685"
     },
     "src/Mod/PartDesign/PartDesignTests/Fixtures": {
       "hash": "fb6ff945097d"
@@ -953,13 +953,13 @@
       "hash": "6f3a397a79fd"
     },
     "src/Mod/Sketcher/App": {
-      "hash": "60f9d73a6ee0"
+      "hash": "ba9e4c7d84d9"
     },
     "src/Mod/Sketcher/App/planegcs": {
       "hash": "65d0c9b6ab43"
     },
     "src/Mod/Sketcher/Gui": {
-      "hash": "8d033dfa3677"
+      "hash": "adca6d34431e"
     },
     "src/Mod/Sketcher/Gui/Resources": {
       "hash": "0ae68eeb2ff3"
@@ -977,13 +977,13 @@
       "hash": "4809c59ce2d6"
     },
     "src/Mod/Sketcher/Gui/Resources/icons/general": {
-      "hash": "e58ac9e115b0"
+      "hash": "25326a58ed5f"
     },
     "src/Mod/Sketcher/Gui/Resources/icons/geometry": {
       "hash": "0cb2ed44f765"
     },
     "src/Mod/Sketcher/Gui/Resources/icons/overlay": {
-      "hash": "aa736ca77f59"
+      "hash": "03348ab4e342"
     },
     "src/Mod/Sketcher/Gui/Resources/icons/pointers": {
       "hash": "86fb3b262c61"
@@ -1001,7 +1001,7 @@
       "hash": "0db65458f7b4"
     },
     "src/Mod/Sketcher/SketcherTests": {
-      "hash": "57298ea0e09f"
+      "hash": "5c9687557e7c"
     },
     "src/Mod/Sketcher/Templates": {
       "hash": "749d23cfae99"
@@ -1610,7 +1610,7 @@
       "hash": "9b0b77abc3f5"
     },
     "tests/src/Gui": {
-      "hash": "3cec1849e4d3"
+      "hash": "6ae5da1a4ce2"
     },
     "tests/src/Gui/Dialogs": {
       "hash": "fcf21ebd2fcd"
@@ -1679,7 +1679,7 @@
       "hash": "9f290bfc7d19"
     },
     "tests/src/Mod/Sketcher/App": {
-      "hash": "4489dbcd945d"
+      "hash": "97e13a3971fe"
     },
     "tests/src/Mod/Sketcher/App/planegcs": {
       "hash": "be5645f2636b"
@@ -1739,7 +1739,22 @@
       "hash": "276ec0ab3640"
     },
     "tools/lite/tests": {
-      "hash": "d56832abd6d5"
+      "hash": "f9aa0a8bb803"
+    },
+    "src/Mod/Tux": {
+      "hash": "3cff77aebcb5"
+    },
+    "src/Mod/Tux/Resources": {
+      "hash": "15d0ed31b0b8"
+    },
+    "src/Mod/Tux/Resources/icons": {
+      "hash": "9f9342822c1c"
+    },
+    "src/Mod/Tux/Resources/translations": {
+      "hash": "413920348298"
+    },
+    "tools/lite/windows": {
+      "hash": "40793d768e52"
     }
   }
 }

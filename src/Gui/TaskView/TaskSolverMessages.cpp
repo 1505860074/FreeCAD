@@ -91,6 +91,11 @@ TaskSolverMessages::TaskSolverMessages(const QPixmap& icon, const QString& title
         std::string("PartiallyRedundantConstraintMessageColor")
     );
     ui->labelStatus->registerState(
+        QStringLiteral("auto_deactivated_redundant_constraints"),
+        QColor("#D4A017"),
+        std::string("AutoDeactivatedRedundantConstraintMessageColor")
+    );
+    ui->labelStatus->registerState(
         QStringLiteral("solver_failed"),
         QColor("red"),
         std::string("SolverFailedMessageColor")

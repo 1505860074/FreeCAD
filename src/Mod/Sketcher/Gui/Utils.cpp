@@ -123,6 +123,7 @@ bool SketcherGui::tryAutoRecompute(Sketcher::SketchObject* obj, bool& autoremove
     );
     bool autoRecompute = hGrp->GetBool("AutoRecompute", false);
     bool autoRemoveRedundants = hGrp->GetBool("AutoRemoveRedundants", false);
+    bool autoDeactivateRedundants = hGrp->GetBool("AutoDeactivateRedundants", true);
 
     // We need to make sure the solver has right redundancy information before trying to remove the
     // redundants. for example if a non-driving constraint has been added.
@@ -132,6 +133,10 @@ bool SketcherGui::tryAutoRecompute(Sketcher::SketchObject* obj, bool& autoremove
 
     if (autoRemoveRedundants) {
         obj->autoRemoveRedundants();
+    }
+    else if (autoDeactivateRedundants) {
+        obj->solve();
+        obj->autoDeactivateRedundants();
     }
 
     if (autoRecompute) {
