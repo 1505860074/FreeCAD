@@ -775,6 +775,56 @@ class StlImportTestCases(unittest.TestCase):
         self.assertEqual(len(bodies), 1)
         self.assertAlmostEqual(bodies[0].Shape.Volume, 1000.0, places=3)
 
+    def testAnalyticRebuildOfChamferedBoxSTL(self):
+        import Part
+
+        box = Part.makeBox(30.0, 20.0, 10.0)
+        chamfered = box.makeChamfer(1.0, box.Edges)
+        vertices, facets = chamfered.tessellate(0.1)
+        mesh = Mesh.Mesh((vertices, facets))
+        chamferStl = os.path.join(self.tempDir.name, "chamfered_box.stl")
+        mesh.write(chamferStl)
+        MeshImport.insert(chamferStl, self.doc.Name)
+        self.doc.recompute()
+
+        solids = [o for o in self.doc.Objects if o.TypeId == "Part::Feature"]
+        self.assertEqual(len(solids), 1)
+        shape = solids[0].Shape
+        self.assertTrue(shape.isValid())
+        self.assertTrue(shape.isClosed())
+        self.assertEqual(len(shape.Faces), 26)
+        self.assertTrue(all(f.Surface.__class__.__name__ == "Plane" for f in shape.Faces))
+        self.assertAlmostEqual(shape.Volume, chamfered.Volume, places=2)
+
+    def testAnalyticRebuildOfChamferedBossSTL(self):
+        import Part
+
+        box = Part.makeBox(30.0, 20.0, 10.0)
+        boss = Part.makeCylinder(5.0, 8.0, Base.Vector(15.0, 10.0, 10.0))
+        base = box.fuse(boss)
+        edges = [e for e in base.Edges if e.Length > 1e-7]
+        chamfered = base.makeChamfer(1.0, edges)
+        vertices, facets = chamfered.tessellate(0.1)
+        mesh = Mesh.Mesh((vertices, facets))
+        chamferStl = os.path.join(self.tempDir.name, "chamfered_boss.stl")
+        mesh.write(chamferStl)
+        MeshImport.insert(chamferStl, self.doc.Name)
+        self.doc.recompute()
+
+        solids = [o for o in self.doc.Objects if o.TypeId == "Part::Feature"]
+        self.assertEqual(len(solids), 1)
+        shape = solids[0].Shape
+        self.assertTrue(shape.isValid())
+        self.assertTrue(shape.isClosed())
+        self.assertEqual(len(shape.Faces), 30)
+        kinds = {}
+        for face in shape.Faces:
+            name = face.Surface.__class__.__name__
+            kinds[name] = kinds.get(name, 0) + 1
+        self.assertEqual(kinds.get("Cone"), 2)
+        self.assertEqual(kinds.get("Cylinder"), 1)
+        self.assertAlmostEqual(shape.Volume, chamfered.Volume, places=2)
+
     def testOpenMeshIsNotConverted(self):
         mesh = Mesh.createBox(10.0, 20.0, 5.0)
         mesh.removeFacets([0])

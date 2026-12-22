@@ -283,6 +283,37 @@ class TestUnchamfer(unittest.TestCase):
         unchamfer = self._add_unchamfer(body, feature_base, ["Face1"])
         self.assertIn("Invalid", unchamfer.State)
 
+    def testUnchamferConcaveConicalChamferOnBoss(self):
+        box_shape = Part.makeBox(30.0, 20.0, 10.0)
+        boss_shape = Part.makeCylinder(5.0, 8.0, FreeCAD.Vector(15.0, 10.0, 10.0))
+        base_shape = box_shape.fuse(boss_shape)
+        edges = [edge for edge in base_shape.Edges if edge.Length > 1e-7]
+        chamfered_shape = base_shape.makeChamfer(1.0, edges)
+
+        imported = self.Doc.addObject("Part::Feature", "Imported")
+        imported.Shape = chamfered_shape
+        self.Doc.recompute()
+        body = self.Doc.addObject("PartDesign::Body", "Body")
+        body.BaseFeature = imported
+        self.Doc.recompute()
+        feature_base = next(
+            obj for obj in body.Group if obj.TypeId == "PartDesign::FeatureBase"
+        )
+
+        cone_faces = [
+            "Face%d" % index
+            for index, face in enumerate(feature_base.Shape.Faces, 1)
+            if face.Surface.__class__.__name__ == "Cone"
+        ]
+        self.assertEqual(len(cone_faces), 2)
+
+        unchamfer = self._add_unchamfer(body, feature_base, cone_faces)
+        self.assertNotIn("Invalid", unchamfer.State)
+        self.assertTrue(unchamfer.Shape.isValid())
+        self.assertAlmostEqual(unchamfer.Shape.Volume, base_shape.Volume, places=3)
+        self.assertEqual(unchamfer.DetectedType, "Equal distance")
+        self.assertAlmostEqual(float(unchamfer.DetectedSize), 1.0, places=4)
+
     def testUnchamferRejectsFilletFace(self):
         body = self.Doc.addObject("PartDesign::Body", "Body")
         box = self.Doc.addObject("PartDesign::AdditiveBox", "Box")

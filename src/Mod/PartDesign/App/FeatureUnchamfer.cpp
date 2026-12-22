@@ -122,6 +122,8 @@ struct ChamferFaceInfo
     double angle1 = 0.0;
     double angle2 = 0.0;
     int sides = 0;
+    // True for chamfers on concave edges (material added instead of removed).
+    bool concave = false;
     // Side faces selected by the geometric analysis, used by the explicit
     // reconstruction path. Zero means that no suitable pair was found.
     int sideNeighborA = 0;
@@ -817,10 +819,12 @@ bool analyzePlanarChamfer(
                     continue;
                 }
 
-                const gp_XYZ foot = lineFoot(pointA, linePoint, lineDir);
-                if (pointClassifier.isInside(toPnt(foot))) {
-                    continue;
-                }
+                // Both convex chamfers (removing material) and concave chamfers
+                // (filling an internal corner) are valid. For concave chamfers the
+                // original sharp edge lies inside the chamfered solid, so the foot
+                // point may legitimately be inside; wedge combination decides
+                // whether the reconstructed wedge must be fused or cut.
+                const bool concaveChamfer = pointClassifier.isInside(toPnt(foot));
 
                 gp_XYZ normalFaceA;
                 gp_XYZ normalFaceB;
@@ -834,7 +838,10 @@ bool analyzePlanarChamfer(
                 }
                 const double angleA = angleBetweenNormalsDeg(normalFaceA, normalA);
                 const double angleB = angleBetweenNormalsDeg(normalFaceB, normalB);
-                if (angleA < 0.5 || angleB < 0.5) {
+                // A planar facet belonging to a tessellated fillet/cylinder has
+                // nearly tangent side neighbours (a few degrees); it must not be
+                // mistaken for a tiny planar chamfer face.
+                if (angleA < 5.0 || angleB < 5.0) {
                     continue;
                 }
 
@@ -847,6 +854,7 @@ bool analyzePlanarChamfer(
                     best.angle1 = angleA;
                     best.angle2 = angleB;
                     best.sides = 2;
+                    best.concave = concaveChamfer;
                     best.sideNeighborA = sideA.index;
                     best.sideNeighborB = sideB.index;
                     bestScore = score;
@@ -986,10 +994,10 @@ bool analyzeConicalChamfer(
                 if (originalEdge.IsNull()) {
                     continue;
                 }
-                const gp_Pnt samplePoint = edgeMidPoint(originalEdge);
-                if (pointClassifier.isInside(samplePoint)) {
-                    continue;
-                }
+                // Concave conical chamfers (for example around the base of a
+                // protruding boss) keep the original edge inside the chamfered
+                // solid, so do not reject inside sample points here.
+                const bool concaveChamfer = pointClassifier.isInside(samplePoint);
 
                 // A real chamfer face lies between the two side faces and its boundary
                 // curves are offsets of their intersection curve. Compare circular radii so
@@ -1077,6 +1085,7 @@ bool analyzeConicalChamfer(
                     best.angle1 = angleA;
                     best.angle2 = angleB;
                     best.sides = 2;
+                    best.concave = concaveChamfer;
                     best.sideNeighborA = sideA.index;
                     best.sideNeighborB = sideB.index;
                     best.originalCurve = curve;
@@ -2083,12 +2092,75 @@ App::DocumentObjectExecReturn* Unchamfer::execute()
             );
         }
         if (!usedExplicitReconstruction) {
-            res.makeElementDefeaturing(baseShape, facesToRemove);
+            std::vector<ChamferFaceInfo> concaveInfos;
+            std::vector<Part::TopoShape> defeatureFaces;
+            for (std::size_t i = 0; i < infos.size(); ++i) {
+                if (infos[i].concave) {
+                    concaveInfos.push_back(infos[i]);
+                }
+                else {
+                    defeatureFaces.push_back(facesToRemove[i]);
+                }
+            }
+
+            bool reconstructedConcave = false;
+            if (!concaveInfos.empty()) {
+                // Defeaturing removes convex chamfer faces correctly, but it
+                // cannot restore concave conical chamfers (the fill wedge would
+                // be cut in the wrong direction). Remove the convex faces with
+                // defeaturing and cut/fuse each concave wedge explicitly.
+                Part::TopoShape current(0);
+                bool ok = true;
+                if (!defeatureFaces.empty()) {
+                    current.makeElementDefeaturing(baseShape, defeatureFaces);
+                }
+                else {
+                    current = baseShape;
+                }
+                if (current.isNull()) {
+                    ok = false;
+                }
+                else {
+                    for (const auto& info : concaveInfos) {
+                        Part::TopoShape next(0);
+                        TopoDS_Solid wedge;
+                        if (!tryReconstructChamferFace(
+                                topology,
+                                info.faceIndex,
+                                info,
+                                current,
+                                pointClassifier,
+                                next,
+                                wedge
+                            )) {
+                            ok = false;
+                            break;
+                        }
+                        current = next;
+                        previewWedge = wedge;
+                        reconstructedConcave = true;
+                    }
+                }
+                if (ok) {
+                    res = current;
+                }
+                else {
+                    reconstructedConcave = false;
+                    res = Part::TopoShape(0);
+                    res.makeElementDefeaturing(baseShape, facesToRemove);
+                }
+            }
+            else {
+                res.makeElementDefeaturing(baseShape, facesToRemove);
+            }
             if (res.isNull()) {
                 resetDetection();
                 return new App::DocumentObjectExecReturn(
                     QT_TRANSLATE_NOOP("Exception", "Unchamfer failed: result is null")
                 );
+            }
+            if (reconstructedConcave) {
+                usedExplicitReconstruction = true;
             }
         }
 

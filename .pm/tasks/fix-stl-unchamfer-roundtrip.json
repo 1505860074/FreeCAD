@@ -1,0 +1,23 @@
+{
+  "title": "修复 STL 导入解析重建与 Unchamfer 凹圆锥倒角识别",
+  "status": "done",
+  "priority": "P1",
+  "branch": "fix/stl-unchamfer-roundtrip",
+  "base": "main",
+  "opened": "2026-12-22T16:51:47+08:00",
+  "updated": "2026-12-22T17:08:23+08:00",
+  "desc": "修复 STL 导入解析重建与 Unchamfer 凹圆锥倒角识别",
+  "desc_chars": 32,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "src/Mod/Mesh/App/MeshTestsApp.py",
+    "src/Mod/Mesh/Gui/DlgSettingsImportExport.ui",
+    "src/Mod/Mesh/MeshImport.py",
+    "src/Mod/PartDesign/App/FeatureUnchamfer.cpp",
+    "src/Mod/PartDesign/PartDesignTests/TestUnchamfer.py"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}
