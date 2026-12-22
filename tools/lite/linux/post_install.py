@@ -31,6 +31,7 @@ STALE_PATHS = [
     "Mod/TechDraw/TDTest",
     "Mod/TechDraw/TestTechDrawApp.py",
     "Mod/TechDraw/TestTechDrawGui.py",
+    "Mod/Tux",
     "share/Mod/TechDraw",
     "share/examples/ArchDetail.FCStd",
     "share/examples/BIMExample.FCStd",

@@ -12571,7 +12571,7 @@
           "path": "tools/lite/linux/post_install.py",
           "role": "",
           "core": true,
-          "lines": 269
+          "lines": 270
         },
         {
           "path": "tools/lite/linux/runtime-packages.txt",
