@@ -824,6 +824,7 @@ bool analyzePlanarChamfer(
                 // original sharp edge lies inside the chamfered solid, so the foot
                 // point may legitimately be inside; wedge combination decides
                 // whether the reconstructed wedge must be fused or cut.
+                const gp_XYZ foot = lineFoot(pointA, linePoint, lineDir);
                 const bool concaveChamfer = pointClassifier.isInside(toPnt(foot));
 
                 gp_XYZ normalFaceA;
@@ -997,6 +998,7 @@ bool analyzeConicalChamfer(
                 // Concave conical chamfers (for example around the base of a
                 // protruding boss) keep the original edge inside the chamfered
                 // solid, so do not reject inside sample points here.
+                const gp_Pnt samplePoint = edgeMidPoint(originalEdge);
                 const bool concaveChamfer = pointClassifier.isInside(samplePoint);
 
                 // A real chamfer face lies between the two side faces and its boundary
