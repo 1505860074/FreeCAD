@@ -292,9 +292,6 @@ private:
 
     // True while solve() is running; breaks the solve()/updateSolveStatus() cycle.
     bool solveInProgress {false};
-    // Tracks the read-only Placement enforced on a root assembly, so unrelated locks
-    // (for example a grounded joint) are not cleared when refreshing.
-    bool rootPlacementLocked {false};
 
     int lastDoF;
     bool lastHasConflict;

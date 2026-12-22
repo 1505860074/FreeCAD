@@ -37,13 +37,13 @@
       "tools"
     ],
     "children_hash": "addf50a79764",
-    "file_count": 8811
+    "file_count": 8814
   },
   "dirs": [
     {
       "path": ".",
       "role": "",
-      "file_count": 8811,
+      "file_count": 8814,
       "summary": "",
       "files": [
         {
@@ -1449,7 +1449,7 @@
     {
       "path": "src",
       "role": "",
-      "file_count": 8151,
+      "file_count": 8153,
       "summary": "",
       "files": [
         {
@@ -2969,17 +2969,17 @@
     {
       "path": "src/Gui",
       "role": "",
-      "file_count": 1820,
+      "file_count": 1822,
       "summary": "",
       "files": [
         {
           "path": "src/Gui/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 1554
+          "lines": 1556
         }
       ],
-      "rest": "其余 471 个：216 个 cpp、208 个 h、25 个 pyi"
+      "rest": "其余 473 个：217 个 cpp、209 个 h、25 个 pyi"
     },
     {
       "path": "src/Gui/3Dconnexion",
@@ -3979,7 +3979,7 @@
           "path": "src/Mod/Assembly/AssemblyTests/TestPartAssemblyModel.py",
           "role": "",
           "core": false,
-          "lines": 372
+          "lines": 396
         },
         {
           "path": "src/Mod/Assembly/AssemblyTests/TestSimulationExport.py",
@@ -11461,7 +11461,7 @@
     {
       "path": "tests",
       "role": "",
-      "file_count": 286,
+      "file_count": 287,
       "summary": "",
       "files": [
         {
@@ -11482,7 +11482,7 @@
     {
       "path": "tests/src",
       "role": "",
-      "file_count": 246,
+      "file_count": 247,
       "summary": "",
       "files": [
         {
@@ -11539,17 +11539,17 @@
     {
       "path": "tests/src/Gui",
       "role": "",
-      "file_count": 39,
+      "file_count": 40,
       "summary": "",
       "files": [
         {
           "path": "tests/src/Gui/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 52
+          "lines": 53
         }
       ],
-      "rest": "其余 17 个（其中 18 个为测试）：17 个 cpp、1 个 txt"
+      "rest": "其余 18 个（其中 19 个为测试）：18 个 cpp、1 个 txt"
     },
     {
       "path": "tests/src/Gui/Dialogs",

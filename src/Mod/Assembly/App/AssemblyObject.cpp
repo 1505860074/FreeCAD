@@ -291,12 +291,6 @@ AssemblyObject::AssemblyObject()
 {
     mbdAssembly->externalSystem->freecadAssemblyObject = this;
 
-    // An assembly root has a fixed identity placement. A nested sub-assembly instance
-    // needs an editable local placement, which is unlocked when it is added to a parent
-    // assembly.
-    Placement.setReadOnly(true);
-    rootPlacementLocked = true;
-
     lastDoF = numberOfComponents() * 6;
     signalSolverUpdate();
 }
@@ -455,31 +449,25 @@ void AssemblyObject::refreshState(bool resetPlacement)
         return;
     }
 
-    const bool root = isRootAssembly();
-    if (root) {
-        if (!Placement.isReadOnly()) {
-            Placement.setReadOnly(true);
-        }
-        rootPlacementLocked = true;
-        if (!Placement.getValue().isIdentity(1e-12)) {
-            if (resetPlacement && !isRestoring()) {
-                Base::Console().warning(
-                    "Part/assembly model: root assembly '{}' has a fixed identity origin; "
-                    "resetting Placement.\n",
-                    getFullName()
-                );
-                Placement.setValue(Base::Placement());
+    // Root and nested assemblies both keep an editable Placement. The root placement is the
+    // world pose of the whole assembly; nested instances store their local placement relative
+    // to the parent assembly. Older builds persisted a read-only lock on the root placement,
+    // so drop that stale automatic lock unless a grounded joint explicitly grounds this root.
+    (void)resetPlacement;
+    if (isRootAssembly() && Placement.isReadOnly()) {
+        bool grounded = false;
+        for (auto* joint : getGroundedJoints()) {
+            auto* groundedObject = dynamic_cast<App::PropertyLink*>(
+                joint->getPropertyByName("ObjectToGround")
+            );
+            if (groundedObject && groundedObject->getValue() == this) {
+                grounded = true;
+                break;
             }
         }
-    }
-    else {
-        // Sub-assembly instances store their Placement relative to the parent assembly.
-        // Only clear the automatic lock on the root; never clear a lock that came from a
-        // grounded joint or another user action.
-        if (rootPlacementLocked && Placement.isReadOnly()) {
+        if (!grounded) {
             Placement.setReadOnly(false);
         }
-        rootPlacementLocked = false;
     }
 
     for (auto* obj : Group.getValues()) {
@@ -517,19 +505,6 @@ void AssemblyObject::onChanged(const App::Property* prop)
             }
         }
         updateSolveStatus();
-    }
-    else if (prop == &Placement) {
-        if (!legacyModel && !isRestoring() && isRootAssembly()) {
-            Placement.setReadOnly(true);
-            if (!Placement.getValue().isIdentity(1e-12)) {
-                Base::Console().warning(
-                    "Part/assembly model: root assembly '{}' has a fixed identity origin; "
-                    "ignoring Placement change.\n",
-                    getFullName()
-                );
-                Placement.setValue(Base::Placement());
-            }
-        }
     }
     App::Part::onChanged(prop);
 }

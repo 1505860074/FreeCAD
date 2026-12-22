@@ -470,6 +470,7 @@ SET(Dialog_CPP_SRCS
     Dialogs/DlgVersionMigrator.cpp
     TaskDlgRelocation.cpp
     Dialogs/DlgCheckableMessageBox.cpp
+    AutoTransform.cpp
     TaskTransform.cpp
     TaskCommandLink.cpp
     Dialogs/DlgUndoRedo.cpp
@@ -514,6 +515,7 @@ SET(Dialog_HPP_SRCS
     Dialogs/DlgThemeEditor.h
     Dialogs/DlgVersionMigrator.h
     TaskDlgRelocation.h
+    AutoTransform.h
     TaskTransform.h
     TaskCommandLink.h
     Dialogs/DlgUndoRedo.h

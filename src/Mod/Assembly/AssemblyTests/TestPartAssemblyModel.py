@@ -116,7 +116,8 @@ class TestPartAssemblyModel(unittest.TestCase):
     def test_assembly_accepts_part_copies_and_rejects_bare_geometry(self):
         root = self.doc.addObject("Assembly::AssemblyObject", "Root")
         root.Placement = _move(1, 2, 3)
-        self.assertTrue(root.Placement.isSame(App.Placement(), 1e-9))
+        self.assertTrue(root.Placement.isSame(_move(1, 2, 3), 1e-9))
+        self.assertNotIn("ReadOnly", root.getPropertyStatus("Placement"))
 
         part, _ = self._make_part_definition("PartDef")
         self.assertIn(part, root.addObject(part))
@@ -189,11 +190,34 @@ class TestPartAssemblyModel(unittest.TestCase):
         movable = __import__("UtilsAssembly").getMovablePartsWithin(root)
         self.assertEqual(movable, [sub])
 
+    def test_root_assembly_placement_is_editable(self):
+        root = self.doc.addObject("Assembly::AssemblyObject", "Root")
+        self.assertNotIn("ReadOnly", root.getPropertyStatus("Placement"))
+        root.Placement = _move(3, 4, 5)
+        self.assertTrue(root.Placement.isSame(_move(3, 4, 5), 1e-9))
+
+        part, _ = self._make_part_definition("PartDef", local_x=2.0)
+        root.addObject(part)
+        part.Placement = _move(10, 0, 0)
+        self.doc.recompute()
+        self.assertTrue(
+            root.getPlacementOf("PartDef.PartDef_Box").isSame(_move(15, 4, 5), 1e-7)
+        )
+
+        # Moving the root moves every component with it without modifying local placements.
+        root.Placement = _move(0, 1, 0)
+        self.doc.recompute()
+        self.assertTrue(part.Placement.isSame(_move(10, 0, 0), 1e-9))
+        self.assertTrue(
+            root.getPlacementOf("PartDef.PartDef_Box").isSame(_move(12, 1, 0), 1e-7)
+        )
+
     def test_source_subassembly_is_root_in_its_own_document(self):
-        # A source assembly not contained in a parent has a fixed identity root.
+        # A source assembly not contained in a parent can also be moved in its own document.
         source = self.doc.addObject("Assembly::AssemblyObject", "SourceAssembly")
         source.Placement = _move(3, 4, 5)
-        self.assertTrue(source.Placement.isSame(App.Placement(), 1e-9))
+        self.assertTrue(source.Placement.isSame(_move(3, 4, 5), 1e-9))
+        self.assertNotIn("ReadOnly", source.getPropertyStatus("Placement"))
 
         # Referencing it through an AssemblyLink in a parent gives a local instance pose.
         parent = self.doc.addObject("Assembly::AssemblyObject", "ParentAssembly")
@@ -201,7 +225,7 @@ class TestPartAssemblyModel(unittest.TestCase):
         inst.LinkedObject = source
         inst.Placement = _move(100, 0, 0)
         self.assertAlmostEqual(inst.Placement.Base.x, 100.0)
-        self.assertTrue(source.Placement.isSame(App.Placement(), 1e-9))
+        self.assertTrue(source.Placement.isSame(_move(3, 4, 5), 1e-9))
 
     def test_legacy_document_is_not_silently_repaired_on_load(self):
         import tempfile

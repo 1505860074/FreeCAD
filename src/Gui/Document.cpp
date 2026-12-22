@@ -637,7 +637,7 @@ Document::~Document()
 bool Document::setEdit(Gui::ViewProvider* p, int ModNum, const char* subname)
 {
     try {
-        return trySetEdit(p, ModNum, subname);
+        return trySetEdit(p, ModNum, subname, true);
     }
     catch (const Base::Exception& e) {
         FC_ERR("setEdit:" << e.what());
@@ -649,6 +649,25 @@ bool Document::setEdit(Gui::ViewProvider* p, int ModNum, const char* subname)
     }
     catch (...) {
         FC_ERR("setEdit: Unknown C++ exception");
+        return false;
+    }
+}
+
+bool Document::setEditDirect(Gui::ViewProvider* p, int ModNum)
+{
+    try {
+        return trySetEdit(p, ModNum, nullptr, false);
+    }
+    catch (const Base::Exception& e) {
+        FC_ERR("setEditDirect:" << e.what());
+        return false;
+    }
+    catch (const std::exception& e) {
+        FC_ERR("setEditDirect:" << e.what());
+        return false;
+    }
+    catch (...) {
+        FC_ERR("setEditDirect: Unknown C++ exception");
         return false;
     }
 }
@@ -687,14 +706,14 @@ View3DInventor* Document::openEditingView3D(const App::DocumentObject* obj)
     return nullptr;
 }
 
-bool Document::trySetEdit(Gui::ViewProvider* p, int ModNum, const char* subname)
+bool Document::trySetEdit(Gui::ViewProvider* p, int ModNum, const char* subname, bool findParent)
 {
     auto vp = DocumentP::throwIfCastFails(p);
 
     auto obj = DocumentP::tryGetObject(vp);
 
     std::string _subname = subname ? subname : "";
-    if (_subname.empty()) {
+    if (findParent && _subname.empty()) {
         ParentFinder finder(obj, vp, _subname);
         if (finder.findParent()) {
             _subname = finder.getSubname();

@@ -28,8 +28,15 @@
 #include <App/PropertyGeo.h>
 #include <Base/Bitmask.h>
 
+#include <vector>
+
 class SoDragger;
 class SoTransform;
+
+namespace App
+{
+class DocumentObject;
+}
 
 namespace Gui
 {
@@ -85,6 +92,10 @@ public:
     bool doubleClicked() override;
     void updateData(const App::Property*) override;
 
+    /// Starts the simplified real-time transform edit for the selected objects. The view
+    /// provider becomes the editing host (dragger) while all objects are transformed together.
+    bool startAutoTransform(const std::vector<App::DocumentObject*>& targets);
+
     ViewProvider* startEditing(int ModNum = 0) override;
 
     /*! synchronize From FC placement to Coin placement*/
@@ -135,6 +146,13 @@ protected:
 
     CoinPtr<SoTransformDragger> transformDragger;
     ViewProvider* forwardedViewProvider = nullptr;
+    std::vector<App::DocumentObject*> pendingAutoTransformTargets;
+    bool autoTransformHost {false};
+
+    bool isAutoTransformHost() const
+    {
+        return autoTransformHost;
+    }
 
     CoinPtr<SoSwitch> pcPlacement;
 

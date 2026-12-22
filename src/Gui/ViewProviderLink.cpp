@@ -3354,6 +3354,11 @@ bool ViewProviderLink::initDraggingPlacement()
 
 ViewProvider* ViewProviderLink::startEditing(int mode)
 {
+    if (mode == ViewProvider::Transform && !pendingAutoTransformTargets.empty()) {
+        // The auto transform panel drives its own pivot/origin and multi-object callbacks.
+        return inherited::startEditing(mode);
+    }
+
     if (mode == ViewProvider::Color) {
         auto ext = getLinkExtension();
         if (!ext || !ext->getColoredElementsProperty()) {
@@ -3463,6 +3468,10 @@ void ViewProviderLink::setEditViewer(Gui::View3DInventorViewer* viewer, int ModN
     }
 
     ViewProviderDragger::setEditViewer(viewer, ModNum);
+
+    if (isAutoTransformHost() || !dragCtx) {
+        return;
+    }
 
     viewer->setupEditingRoot(transformDragger, &dragCtx->preTransform);
 }

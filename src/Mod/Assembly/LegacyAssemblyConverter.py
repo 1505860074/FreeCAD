@@ -16,8 +16,8 @@ Model rules
   ``Assembly::AssemblyLink``), and system objects such as joint/view groups. Bare geometry
   is rejected.
 * Part-copy, part-instance and sub-assembly placements are local to their parent assembly.
-  World placements are computed by multiplying the placement chain from the root assembly,
-  whose own placement is fixed to Identity.
+  World placements are computed by multiplying the placement chain from the root assembly.
+  A root assembly has an editable Placement like any other assembly.
 
 The converter reads legacy models with the document's internal legacy-loading bypass,
 disassembles their container/part hierarchy, splits multi-solid shapes into one entity per
@@ -445,7 +445,7 @@ def convert_document(
         App.closeDocument(target_doc_name)
     target = App.newDocument(target_doc_name)
 
-    # Create new root with fixed identity origin.
+    # Create a new root assembly with the default identity placement (still editable later).
     new_root = target.addObject("Assembly::AssemblyObject", "RootAssembly")
     new_root.Label = root.Label
 

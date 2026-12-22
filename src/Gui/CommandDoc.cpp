@@ -49,6 +49,7 @@
 
 #include "Action.h"
 #include "Application.h"
+#include "AutoTransform.h"
 #include "BitmapFactory.h"
 #include "Clipboard.h"
 #include "Command.h"
@@ -71,6 +72,7 @@
 #include "View3DInventor.h"
 #include "View3DInventorViewer.h"
 #include "ViewProvider.h"
+#include "ViewProviderDragger.h"
 #include "WaitCursor.h"
 
 FC_LOG_LEVEL_INIT("Command", false)
@@ -2088,10 +2090,18 @@ void StdCmdTransformManip::activated(int iMsg)
     if (sel.size() != 1) {
         return;
     }
+    if (dynamic_cast<AutoTransformDialog*>(Gui::Control().activeDialog())) {
+        return;  // the real-time panel is already active for the current selection
+    }
+    Gui::ViewProvider* vp = Application::Instance->getViewProvider(sel.front());
+    if (auto* draggerVp = dynamic_cast<Gui::ViewProviderDragger*>(vp)) {
+        if (draggerVp->startAutoTransform({sel.front()})) {
+            return;
+        }
+    }
     if (getActiveGuiDocument()->getInEdit()) {
         getActiveGuiDocument()->resetEdit();
     }
-    Gui::ViewProvider* vp = Application::Instance->getViewProvider(sel.front());
     if (vp) {
         getActiveGuiDocument()->setEdit(vp, Gui::ViewProvider::Transform);
     }

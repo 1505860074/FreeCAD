@@ -20,9 +20,11 @@
  *                                                                         *
  ***************************************************************************/
 
+#include <algorithm>
 #include <memory>
 #include <ranges>
 #include <string>
+#include <utility>
 #include <QAction>
 #include <QMenu>
 #include <Inventor/draggers/SoDragger.h>
@@ -38,6 +40,7 @@
 #include <Base/Converter.h>
 
 #include "Application.h"
+#include "AutoTransform.h"
 #include "BitmapFactory.h"
 #include "Control.h"
 #include "Document.h"
@@ -125,13 +128,54 @@ void ViewProviderDragger::onChanged(const App::Property* property)
 
 TaskView::TaskDialog* ViewProviderDragger::getTransformDialog()
 {
+    if (!pendingAutoTransformTargets.empty()) {
+        auto targets = std::move(pendingAutoTransformTargets);
+        pendingAutoTransformTargets.clear();
+        autoTransformHost = true;
+        return new AutoTransformDialog(this, transformDragger, std::move(targets));
+    }
     return new TaskTransformDialog(this, transformDragger);
+}
+
+bool ViewProviderDragger::startAutoTransform(const std::vector<App::DocumentObject*>& targets)
+{
+    auto* guiDoc = getDocument();
+    if (!guiDoc || !guiDoc->getDocument() || !getObject() || targets.empty()) {
+        return false;
+    }
+    auto* appDoc = guiDoc->getDocument();
+    for (auto* target : targets) {
+        if (!target || target->getDocument() != appDoc) {
+            return false;
+        }
+    }
+    if (transformDragger) {
+        return false;
+    }
+
+    pendingAutoTransformTargets = targets;
+    const bool ok = guiDoc->setEditDirect(this, ViewProvider::Transform);
+    pendingAutoTransformTargets.clear();
+    return ok;
 }
 
 bool ViewProviderDragger::doubleClicked()
 {
-    Gui::Application::Instance->activeDocument()->setEdit(this, (int)ViewProvider::Default);
-    return true;
+    if (auto* doc = getDocument()) {
+        if (auto* dialog = dynamic_cast<AutoTransformDialog*>(
+                Control().activeDialog(doc->getDocument())
+            )) {
+            if (dialog->primaryViewProvider() == this) {
+                return true;
+            }
+            const auto& targets = dialog->targetObjects();
+            if (std::ranges::find(targets, getObject()) != targets.end()) {
+                return true;
+            }
+        }
+        return startAutoTransform({getObject()});
+    }
+    return false;
 }
 
 ViewProvider* ViewProviderDragger::startEditing(int mode)
@@ -227,6 +271,15 @@ void ViewProviderDragger::unsetEdit(int ModNum)
 {
     Q_UNUSED(ModNum);
 
+    if (auto* document = getDocument()) {
+        if (auto* dialog = dynamic_cast<AutoTransformDialog*>(
+                Gui::Control().activeDialog(document->getDocument())
+            )) {
+            dialog->notifyViewProviderUnsetting();
+        }
+    }
+
+    autoTransformHost = false;
     transformDragger.reset();
 
     Gui::Control().closeDialog(getDocument()->getDocument());

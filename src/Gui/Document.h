@@ -280,6 +280,7 @@ public:
     ViewProvider* getViewProviderByName(const char* name) const;
     /// set the ViewProvider in special edit mode
     bool setEdit(Gui::ViewProvider* p, int ModNum = 0, const char* subname = nullptr);
+    bool setEditDirect(Gui::ViewProvider* p, int ModNum = 0);
     const Base::Matrix4D& getEditingTransform() const;
     void setEditingTransform(const Base::Matrix4D& mat);
     /// reset from edit mode, this cause all document to reset edit
@@ -353,7 +354,7 @@ protected:
     Gui::DocumentPy* _pcDocPy;
 
 private:
-    bool trySetEdit(Gui::ViewProvider* p, int ModNum, const char* subname);
+    bool trySetEdit(Gui::ViewProvider* p, int ModNum, const char* subname, bool findParent);
     void resetIfEditing();
     // handles the scene graph nodes to correctly group child and parents
     void handleChildren3D(ViewProvider* viewProvider, bool deleting = false);

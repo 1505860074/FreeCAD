@@ -386,7 +386,7 @@
       "hash": "d04c138da4be"
     },
     "src/Gui": {
-      "hash": "dbe90a633a36"
+      "hash": "c7ed000c099a"
     },
     "src/Gui/3Dconnexion": {
       "hash": "d6ccb44fe1af"
@@ -1610,7 +1610,7 @@
       "hash": "9b0b77abc3f5"
     },
     "tests/src/Gui": {
-      "hash": "6ae5da1a4ce2"
+      "hash": "5bf737fc782c"
     },
     "tests/src/Gui/Dialogs": {
       "hash": "fcf21ebd2fcd"

@@ -70,6 +70,7 @@
 
 #include "Application.h"
 #include "ApplicationPy.h"
+#include "AutoTransform.h"
 #include "AxisOriginPy.h"
 #include "BitmapFactory.h"
 #include "Command.h"
@@ -709,6 +710,7 @@ Application::Application(bool GUIenabled)
 
     // global access
     Instance = this;
+    AutoTransformController::init();
 
     // instantiate the workbench dictionary
     _pcWorkbenchDictionary = PyDict_New();
@@ -730,6 +732,7 @@ Application::~Application()
 #endif
     WorkbenchManager::destruct();
     WorkbenchManipulator::removeAll();
+    AutoTransformController::destruct();
     SelectionSingleton::destruct();
     Translator::destruct();
     WidgetFactorySupplier::destruct();
@@ -2374,6 +2377,7 @@ void Application::initApplication()
         new Base::ScriptProducer("FreeCADGuiTest", FreeCADGuiTest);
         init_resources();
         setCategoryFilterRules();
+        AutoTransformController::init();
         old_qtmsg_handler = qInstallMessageHandler(messageHandler);
         init = true;
     }
