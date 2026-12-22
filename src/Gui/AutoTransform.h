@@ -137,6 +137,7 @@ private:
     {
         App::DocumentObject* object {nullptr};
         App::PropertyPlacement* placement {nullptr};
+        ViewProvider* viewProvider {nullptr};
         Base::Placement initialLocal;
         Base::Placement initialGlobal;
         Base::Placement parentInverse;
@@ -147,9 +148,11 @@ private:
         bool active {false};
         bool drag {false};
         bool transactionOpened {false};
+        bool previewed {false};
         Base::Placement initialDraggerLocal;
         Base::Placement initialPrimaryGlobal;
         Base::Placement initialPrimaryLocal;
+        Base::Placement lastDeltaWorld;
         Base::Vector3d pivot {0.0, 0.0, 0.0};
         std::vector<GestureTarget> targets;
     };
@@ -170,9 +173,11 @@ private:
 
     void beginGesture(bool isDrag);
     void applyWorldDelta(const Base::Placement& deltaWorld);
+    void previewWorldDelta(const Base::Placement& deltaWorld);
+    void updateInputsFromDeltaWorld(const Base::Placement& deltaWorld);
     void updateDraggerForSpinbox(const Base::Placement& deltaWorld);
     void finishGesture(bool closing);
-    void rebaseSession();
+    void rebaseSession(const std::optional<Base::Vector3d>& knownPivot = std::nullopt);
 
     Base::Vector3d computeGroupPivot() const;
     Base::Vector3d targetWorldCenter(App::DocumentObject* object) const;
