@@ -253,6 +253,25 @@ def check_linux(args: argparse.Namespace) -> int:
         else:
             report.fail(f"CMAKE_INSTALL_PREFIX should be {prefix}, got {cache_prefix!r}")
 
+        cache_home = cache.get("CMAKE_HOME_DIRECTORY", "")
+        if Path(cache_home).resolve() == REPO_ROOT:
+            report.ok(f"CMAKE_HOME_DIRECTORY={REPO_ROOT}")
+        else:
+            report.fail(
+                f"CMAKE_HOME_DIRECTORY should be {REPO_ROOT}, got {cache_home!r}; "
+                "the checkout was moved, rebuild this CMake cache before building"
+            )
+
+        install_to_site = cache.get("INSTALL_TO_SITEPACKAGES", "")
+        if install_to_site == "OFF":
+            report.ok("INSTALL_TO_SITEPACKAGES=OFF")
+        else:
+            report.fail(
+                f"INSTALL_TO_SITEPACKAGES should be OFF, got {install_to_site!r}; "
+                "reconfigure via tools/lite/linux/build_lite.sh so the freecad "
+                "Python package installs into the runtime prefix"
+            )
+
         make_program = cache.get("CMAKE_MAKE_PROGRAM", "")
         if make_program == ninja_bin:
             report.ok(f"CMAKE_MAKE_PROGRAM={ninja_bin}")

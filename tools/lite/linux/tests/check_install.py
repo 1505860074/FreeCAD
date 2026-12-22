@@ -72,6 +72,15 @@ for rel in (
     "Mod/Assembly/AssemblyTests/TestPartAssemblyModel.py",
 ):
     check(os.path.isfile(os.path.join(PREFIX, rel)), "installed model file: " + rel)
+for rel in (
+    "Ext/freecad/__init__.py",
+    "Ext/freecad/module_io.py",
+    "Ext/freecad/part.py",
+    "Ext/freecad/partdesign.py",
+    "Ext/freecad/sketcher.py",
+    "Ext/freecad/gui/RemoteDebugger.py",
+):
+    check(os.path.isfile(os.path.join(PREFIX, rel)), "installed freecad namespace file: " + rel)
 print("MODS:", mods)
 total_bytes = 0
 for r, _d, fs in os.walk(PREFIX):
