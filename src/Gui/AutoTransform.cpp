@@ -30,6 +30,7 @@
 #include "MainWindow.h"
 #include "QuantitySpinBox.h"
 #include "TaskView/TaskView.h"
+#include "Utilities.h"
 #include "ViewProviderDragger.h"
 
 #include <App/Document.h>
@@ -45,7 +46,6 @@
 #include <Base/Exception.h>
 #include <Base/Rotation.h>
 #include <Base/ServiceProvider.h>
-#include <Base/Tools.h>
 #include <Base/Type.h>
 
 #include <Inventor/draggers/SoDragger.h>
