@@ -25,6 +25,11 @@
 #include <algorithm>
 #include <boost/algorithm/string/replace.hpp>
 #include <boost/core/ignore_unused.hpp>
+#include <cmath>
+#include <iomanip>
+#include <limits>
+#include <numbers>
+#include <sstream>
 #include <vector>
 
 
@@ -32,6 +37,7 @@
 #include <App/ComplexGeoData.h>
 #include <App/ComplexGeoDataPy.h>
 #include <App/DocumentObject.h>
+#include <Base/Console.h>
 #include <Base/Exception.h>
 #include <Base/FileInfo.h>
 #include <Base/Interpreter.h>
@@ -89,10 +95,91 @@ static std::vector<std::string> expandSubObjectNames(
     return res;
 }
 
+namespace
+{
+struct MeshQualityStats
+{
+    std::size_t facets = 0;
+    double minArea = std::numeric_limits<double>::max();
+    double minEdge = std::numeric_limits<double>::max();
+};
+
+MeshQualityStats analyzeMeshQuality(
+    const std::vector<Base::Vector3d>& points,
+    const std::vector<Data::ComplexGeoData::Facet>& facets
+)
+{
+    MeshQualityStats stats;
+    stats.facets = facets.size();
+    if (stats.facets == 0) {
+        stats.minArea = 0.0;
+        stats.minEdge = 0.0;
+        return stats;
+    }
+    for (const auto& facet : facets) {
+        const Base::Vector3d& p0 = points[facet.I1];
+        const Base::Vector3d& p1 = points[facet.I2];
+        const Base::Vector3d& p2 = points[facet.I3];
+        const Base::Vector3d e01 = p1 - p0;
+        const Base::Vector3d e12 = p2 - p1;
+        const Base::Vector3d e20 = p0 - p2;
+        const double area = 0.5 * e01.Cross(p2 - p0).Length();
+        const double edge = std::min({e01.Length(), e12.Length(), e20.Length()});
+        stats.minArea = std::min(stats.minArea, area);
+        stats.minEdge = std::min(stats.minEdge, edge);
+    }
+    return stats;
+}
+
+bool qualitySatisfied(const MeshQualityStats& stats, const MeshExportOptions& options)
+{
+    if (options.maxFacets > 0 && static_cast<int>(stats.facets) > options.maxFacets) {
+        return false;
+    }
+    if (options.minFacetArea > 0.0 && stats.minArea < options.minFacetArea) {
+        return false;
+    }
+    if (options.minFacetEdge > 0.0 && stats.minEdge < options.minFacetEdge) {
+        return false;
+    }
+    return true;
+}
+
+std::string formatQualityFailure(
+    const char* label,
+    const MeshQualityStats& stats,
+    const MeshExportOptions& options,
+    double angularDeflection
+)
+{
+    std::ostringstream stream;
+    stream << std::fixed << std::setprecision(4);
+    stream << "Mesh export quality check failed for '" << label << "': "
+           << stats.facets << " facets (limit " << options.maxFacets
+           << "), minimum facet area " << stats.minArea << " mm^2 (limit "
+           << options.minFacetArea << "), minimum edge " << stats.minEdge
+           << " mm (limit " << options.minFacetEdge << "). "
+           << "Mesh deviation " << options.tolerance
+           << " mm, final angular deflection " << std::setprecision(2)
+           << (angularDeflection * 180.0 / std::numbers::pi) << " deg. "
+           << "Increase Maximum mesh deviation or adjust the export quality limits "
+              "in Preferences -> Import-Export -> Mesh Formats.";
+    return stream.str();
+}
+}  // namespace
+
 Exporter::Exporter() = default;
 
 // static
 int Exporter::addObject(App::DocumentObject* obj, float tol)
+{
+    MeshExportOptions options;
+    options.tolerance = tol;
+    return addObject(obj, options);
+}
+
+// static
+int Exporter::addObject(App::DocumentObject* obj, const MeshExportOptions& options)
 {
     int count = 0;
     for (std::string& sub : expandSubObjectNames(obj, subObjectNameCache, 0)) {
@@ -116,7 +203,53 @@ int Exporter::addObject(App::DocumentObject* obj, float tol)
                     std::vector<Base::Vector3d> aPoints;
                     std::vector<Data::ComplexGeoData::Facet> aTopo;
                     auto geoData = static_cast<Data::ComplexGeoDataPy*>(pyobj)->getComplexGeoDataPtr();
-                    geoData->getFaces(aPoints, aTopo, tol);
+
+                    double angular = std::clamp(
+                        options.angularDeflection,
+                        1e-4,
+                        std::numbers::pi / 2.0
+                    );
+                    const double maxAngular = std::numbers::pi / 2.0;
+                    const int attempts = std::max(1, options.maxQualityAttempts);
+                    MeshQualityStats stats;
+                    bool passed = false;
+                    for (int attempt = 0; attempt < attempts; ++attempt) {
+                        aPoints.clear();
+                        aTopo.clear();
+                        geoData->getFacesWithAngularDeflection(
+                            aPoints,
+                            aTopo,
+                            options.tolerance,
+                            angular,
+                            0
+                        );
+                        stats = analyzeMeshQuality(aPoints, aTopo);
+                        if (qualitySatisfied(stats, options)) {
+                            passed = true;
+                            break;
+                        }
+                        if (attempt + 1 < attempts) {
+                            const double next = std::min(maxAngular, angular * 1.5);
+                            if (next <= angular + 1e-9) {
+                                break;
+                            }
+                            angular = next;
+                        }
+                    }
+
+                    if (!passed) {
+                        const std::string message = formatQualityFailure(
+                            linked->Label.getValue(),
+                            stats,
+                            options,
+                            angular
+                        );
+                        if (options.strictQuality) {
+                            throw Base::RuntimeError(message.c_str());
+                        }
+                        Base::Console().warning("%s\n", message.c_str());
+                    }
+
                     it = meshCache.emplace(linked, MeshObject()).first;
                     it->second.setFacets(aTopo, aPoints);
                     it->second.setTransform(matrix);
@@ -156,7 +289,9 @@ MergeExporter::MergeExporter(std::string fileName, MeshIO::Format)
 
 MergeExporter::~MergeExporter()
 {
-    write();
+    if (!isDiscarded()) {
+        write();
+    }
 }
 
 void MergeExporter::write()
@@ -304,6 +439,9 @@ Exporter3MF::Exporter3MF(std::string fileName, const std::vector<Extension3MFPtr
 
 Exporter3MF::~Exporter3MF()
 {
+    if (isDiscarded()) {
+        return;
+    }
     if (d->hasMesh) {
         try {
             for (const auto& it : d->ext) {
@@ -374,6 +512,13 @@ ExporterAMF::ExporterAMF(std::string fileName, const std::map<std::string, std::
 
 ExporterAMF::~ExporterAMF()
 {
+    if (isDiscarded()) {
+        if (outputStreamPtr) {
+            delete outputStreamPtr;
+            outputStreamPtr = nullptr;
+        }
+        return;
+    }
     write();
 }
 

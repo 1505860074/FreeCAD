@@ -176,6 +176,11 @@ def apply_config(cfg_path, args):
     mesh = ensure_group(mod, "Mesh")
     remove_group(mesh, "Meshing")
     set_float(mesh, "MaxDeviationExport", 0.05)
+    set_float(mesh, "ExportAngularDeflection", 15.0)
+    set_int(mesh, "ExportMaxFacets", 30000)
+    set_float(mesh, "ExportMinFacetArea", 0.0001)
+    set_float(mesh, "ExportMinFacetEdge", 0.0001)
+    set_bool(mesh, "ExportStrictQuality", True)
     set_bool(mesh, "ExportAmfCompressed", True)
     set_bool(mesh, "Export3mfModel", True)
     # clean obsolete snap path

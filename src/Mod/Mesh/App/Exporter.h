@@ -36,6 +36,25 @@
 namespace Mesh
 {
 
+/// Tessellation and quality settings used when exporting CAD shapes as meshes.
+struct MeshExportOptions
+{
+    /// Linear (chordal) tolerance in document units.
+    double tolerance = 0.1;
+    /// Angular deflection in radians for curved faces.
+    double angularDeflection = 0.2617993877991494;  // 15 degrees
+    /// Hard limit for the number of triangles generated per object.
+    int maxFacets = 30000;
+    /// Minimum allowed area of a single triangle (<= 0 disables the check).
+    double minFacetArea = 1e-4;
+    /// Minimum allowed edge length of a single triangle (<= 0 disables the check).
+    double minFacetEdge = 1e-4;
+    /// Throw instead of warning if quality limits cannot be satisfied.
+    bool strictQuality = true;
+    /// Number of automatic coarsening attempts before failing/warning.
+    int maxQualityAttempts = 4;
+};
+
 /// Virtual base class for exporting meshes
 /*!
  * Constructors of derived classes are expected to be required, for passing
@@ -59,6 +78,17 @@ public:
                See the parameter `accuracy` of ComplexGeoData::getFaces
      */
     int addObject(App::DocumentObject* obj, float tol);
+    int addObject(App::DocumentObject* obj, const MeshExportOptions& options);
+
+    /// Discard pending output (used when a strict export fails part way).
+    void discard()
+    {
+        discarded = true;
+    }
+    bool isDiscarded() const
+    {
+        return discarded;
+    }
 
     virtual bool addMesh(const char* name, const MeshObject& mesh) = 0;
 
@@ -72,6 +102,9 @@ protected:
 
     std::map<const App::DocumentObject*, std::vector<std::string>> subObjectNameCache;
     std::map<const App::DocumentObject*, MeshObject> meshCache;
+
+private:
+    bool discarded = false;
 };
 
 /// Creates a single mesh, in a file, from one or more objects

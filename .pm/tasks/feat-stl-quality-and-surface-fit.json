@@ -1,0 +1,17 @@
+{
+  "title": "实现 STL 导出细分质量控制与导入球面/圆环面拟合",
+  "status": "doing",
+  "priority": "P1",
+  "branch": "feat/stl-quality-and-surface-fit",
+  "base": "main",
+  "opened": "2026-12-22T18:09:08+08:00",
+  "updated": "2026-12-22T18:09:08+08:00",
+  "desc": "实现 STL 导出细分质量控制与导入球面/圆环面拟合",
+  "desc_chars": 26,
+  "summary": "",
+  "subtasks": [],
+  "files": [],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

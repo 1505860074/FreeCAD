@@ -379,6 +379,13 @@ public:
         double Accuracy,
         uint16_t flags = 0
     ) const override;
+    void getFacesWithAngularDeflection(
+        std::vector<Base::Vector3d>& Points,
+        std::vector<Facet>& faces,
+        double Accuracy,
+        double AngularDeflection,
+        uint16_t flags = 0
+    ) const override;
     void setFaces(
         const std::vector<Base::Vector3d>& Points,
         const std::vector<Facet>& faces,

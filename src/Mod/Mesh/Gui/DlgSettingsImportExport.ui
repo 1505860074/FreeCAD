@@ -199,6 +199,183 @@
           </property>
          </widget>
         </item>
+        <item row="3" column="0">
+         <widget class="QLabel" name="labelExportAngularDeflection">
+          <property name="toolTip">
+           <string>Maximum angle step used to tessellate curved surfaces such as fillets and holes</string>
+          </property>
+          <property name="text">
+           <string>Angular deflection</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="Gui::PrefDoubleSpinBox" name="exportAngularDeflection">
+          <property name="toolTip">
+           <string>Angular deflection for curved faces in degrees. Larger values create fewer triangles.</string>
+          </property>
+          <property name="decimals">
+           <number>2</number>
+          </property>
+          <property name="minimum">
+           <double>0.100000000000000</double>
+          </property>
+          <property name="maximum">
+           <double>90.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>1.000000000000000</double>
+          </property>
+          <property name="value">
+           <double>15.000000000000000</double>
+          </property>
+          <property name="suffix">
+           <string notr="true"> deg</string>
+          </property>
+          <property name="prefEntry" stdset="0">
+           <cstring>ExportAngularDeflection</cstring>
+          </property>
+          <property name="prefPath" stdset="0">
+           <cstring>Mod/Mesh</cstring>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="0">
+         <widget class="QLabel" name="labelExportMaxFacets">
+          <property name="toolTip">
+           <string>Maximum triangle count allowed for one exported object</string>
+          </property>
+          <property name="text">
+           <string>Maximum triangles</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="1">
+         <widget class="Gui::PrefSpinBox" name="exportMaxFacets">
+          <property name="toolTip">
+           <string>Tessellation is automatically coarsened or export is rejected when this limit is exceeded</string>
+          </property>
+          <property name="minimum">
+           <number>100</number>
+          </property>
+          <property name="maximum">
+           <number>10000000</number>
+          </property>
+          <property name="singleStep">
+           <number>1000</number>
+          </property>
+          <property name="value">
+           <number>30000</number>
+          </property>
+          <property name="prefEntry" stdset="0">
+           <cstring>ExportMaxFacets</cstring>
+          </property>
+          <property name="prefPath" stdset="0">
+           <cstring>Mod/Mesh</cstring>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="0">
+         <widget class="QLabel" name="labelExportMinFacetArea">
+          <property name="toolTip">
+           <string>Minimum allowed triangle area; smaller facets indicate over-tessellation</string>
+          </property>
+          <property name="text">
+           <string>Minimum facet area</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="1">
+         <widget class="Gui::PrefDoubleSpinBox" name="exportMinFacetArea">
+          <property name="toolTip">
+           <string>Minimum triangle area in square millimeters. Set to 0 to disable this check.</string>
+          </property>
+          <property name="decimals">
+           <number>6</number>
+          </property>
+          <property name="minimum">
+           <double>0.000000000000000</double>
+          </property>
+          <property name="maximum">
+           <double>1000000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.000100000000000</double>
+          </property>
+          <property name="value">
+           <double>0.000100000000000</double>
+          </property>
+          <property name="suffix">
+           <string notr="true"> mm²</string>
+          </property>
+          <property name="prefEntry" stdset="0">
+           <cstring>ExportMinFacetArea</cstring>
+          </property>
+          <property name="prefPath" stdset="0">
+           <cstring>Mod/Mesh</cstring>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="0">
+         <widget class="QLabel" name="labelExportMinFacetEdge">
+          <property name="toolTip">
+           <string>Minimum allowed triangle edge length; tiny edges indicate over-tessellation or slivers</string>
+          </property>
+          <property name="text">
+           <string>Minimum facet edge</string>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="1">
+         <widget class="Gui::PrefDoubleSpinBox" name="exportMinFacetEdge">
+          <property name="toolTip">
+           <string>Minimum triangle edge length in millimeters. Set to 0 to disable this check.</string>
+          </property>
+          <property name="decimals">
+           <number>6</number>
+          </property>
+          <property name="minimum">
+           <double>0.000000000000000</double>
+          </property>
+          <property name="maximum">
+           <double>1000000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.000100000000000</double>
+          </property>
+          <property name="value">
+           <double>0.000100000000000</double>
+          </property>
+          <property name="suffix">
+           <string notr="true"> mm</string>
+          </property>
+          <property name="prefEntry" stdset="0">
+           <cstring>ExportMinFacetEdge</cstring>
+          </property>
+          <property name="prefPath" stdset="0">
+           <cstring>Mod/Mesh</cstring>
+          </property>
+         </widget>
+        </item>
+        <item row="7" column="0" colspan="2">
+         <widget class="Gui::PrefCheckBox" name="exportStrictQuality">
+          <property name="toolTip">
+           <string>If enabled, export fails with an error when the mesh cannot satisfy the facet limits. Disable to only print a warning.</string>
+          </property>
+          <property name="text">
+           <string>Reject exports that violate quality limits</string>
+          </property>
+          <property name="checked">
+           <bool>true</bool>
+          </property>
+          <property name="prefEntry" stdset="0">
+           <cstring>ExportStrictQuality</cstring>
+          </property>
+          <property name="prefPath" stdset="0">
+           <cstring>Mod/Mesh</cstring>
+          </property>
+         </widget>
+        </item>
        </layout>
       </item>
      </layout>

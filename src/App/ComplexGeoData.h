@@ -350,6 +350,19 @@ public:
                           uint16_t flags = 0) const;
 
     /**
+     * Get faces with an explicit angular deflection.
+     *
+     * The default implementation ignores @p AngularDeflection and forwards to
+     * getFaces(). Geometry types that support tessellation controls (such as
+     * TopoShape) override it.
+     */
+    virtual void getFacesWithAngularDeflection(std::vector<Base::Vector3d>& Points,
+                                               std::vector<Facet>& faces,
+                                               double Accuracy,
+                                               double AngularDeflection,
+                                               uint16_t flags = 0) const;
+
+    /**
      * @brief Get the center of gravity.
      *
      * @param[out] center The center of gravity.

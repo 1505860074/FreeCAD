@@ -184,6 +184,16 @@ void ComplexGeoData::getFaces(std::vector<Base::Vector3d>& Points,
     (void)flags;
 }
 
+void ComplexGeoData::getFacesWithAngularDeflection(std::vector<Base::Vector3d>& Points,
+                                                   std::vector<Facet>& faces,
+                                                   double Accuracy,
+                                                   double AngularDeflection,
+                                                   uint16_t flags) const
+{
+    (void)AngularDeflection;
+    getFaces(Points, faces, Accuracy, flags);
+}
+
 bool ComplexGeoData::getCenterOfGravity(Base::Vector3d& unused) const
 {
     (void)unused;

@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <map>
 #include <memory>
+#include <numbers>
 
 
 #include <App/Application.h>
@@ -217,6 +218,11 @@ private:
             App::GetApplication().GetParameterGroupByPath("User parameter:BaseApp/Preferences/Mod/Mesh")
         );
         auto fTolerance(hGrp->GetFloat("MaxDeviationExport", 0.1F));
+        const double angularDegrees = hGrp->GetFloat("ExportAngularDeflection", 15.0F);
+        const int maxFacets = hGrp->GetInt("ExportMaxFacets", 30000);
+        const double minFacetArea = hGrp->GetFloat("ExportMinFacetArea", 1e-4F);
+        const double minFacetEdge = hGrp->GetFloat("ExportMinFacetEdge", 1e-4F);
+        const bool strictQuality = hGrp->GetBool("ExportStrictQuality", true);
 
         int exportAmfCompressed(hGrp->GetBool("ExportAmfCompressed", true));
         bool export3mfModel(hGrp->GetBool("Export3mfModel", true));
@@ -294,8 +300,23 @@ private:
             throw Py::ValueError(exStr.c_str());
         }
 
-        for (auto it : objectList) {
-            exporter->addObject(it, fTolerance);
+        Mesh::MeshExportOptions options;
+        options.tolerance = fTolerance > 0 ? fTolerance : 0.1;
+        options.angularDeflection = (angularDegrees > 0 ? angularDegrees : 15.0) * std::numbers::pi / 180.0;
+        options.maxFacets = maxFacets;
+        options.minFacetArea = minFacetArea;
+        options.minFacetEdge = minFacetEdge;
+        options.strictQuality = strictQuality;
+
+        try {
+            for (auto it : objectList) {
+                exporter->addObject(it, options);
+            }
+        }
+        catch (...) {
+            exporter->discard();
+            exporter.reset();
+            throw;
         }
 
         exporter.reset();  // deletes Exporter, mesh file is written by destructor

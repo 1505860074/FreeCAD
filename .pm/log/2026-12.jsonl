@@ -72,3 +72,4 @@
 {"kind": "task-open", "branch": "fix/unchamfer-test-select", "summary": "修正修增凹圆锥倒角测试选择全部倒角面", "at": "2026-12-22T17:17:03+08:00", "id": "1797931023973"}
 {"kind": "update", "commit": "01b1807", "since": "main", "summary": "rule-level update", "data": {"applied": [], "files": [".pm/log/2026-12.jsonl", ".pm/state.json", "src/Mod/PartDesign/PartDesignTests/TestUnchamfer.py", ".pm/tasks/fix-unchamfer-test-select.json"], "changed_dirs": []}, "at": "2026-12-22T17:17:24+08:00", "id": "1797931044448"}
 {"kind": "task-close", "branch": "fix/unchamfer-test-select", "summary": "修正修增凹圆锥倒角测试选择全部倒角面 -> done", "at": "2026-12-22T17:17:24+08:00", "id": "1797931044540"}
+{"kind": "task-open", "branch": "feat/stl-quality-and-surface-fit", "summary": "实现 STL 导出细分质量控制与导入球面/圆环面拟合", "at": "2026-12-22T18:09:08+08:00", "id": "1797934148448"}

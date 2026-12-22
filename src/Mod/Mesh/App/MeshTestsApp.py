@@ -825,6 +825,34 @@ class StlImportTestCases(unittest.TestCase):
         self.assertEqual(kinds.get("Cylinder"), 1)
         self.assertAlmostEqual(shape.Volume, chamfered.Volume, places=2)
 
+    def testAnalyticRebuildOfFilletedBoxSTL(self):
+        import Part
+
+        box = Part.makeBox(30.0, 20.0, 10.0)
+        edges = [e for e in box.Edges if e.Length > 1e-7]
+        filleted = box.makeFillet(1.0, edges)
+        vertices, facets = filleted.tessellate(0.1)
+        mesh = Mesh.Mesh((vertices, facets))
+        filletStl = os.path.join(self.tempDir.name, "filleted_box.stl")
+        mesh.write(filletStl)
+        MeshImport.insert(filletStl, self.doc.Name)
+        self.doc.recompute()
+
+        solids = [o for o in self.doc.Objects if o.TypeId == "Part::Feature"]
+        self.assertEqual(len(solids), 1)
+        shape = solids[0].Shape
+        self.assertTrue(shape.isValid())
+        self.assertTrue(shape.isClosed())
+        self.assertEqual(len(shape.Faces), 26)
+        kinds = {}
+        for face in shape.Faces:
+            name = face.Surface.__class__.__name__
+            kinds[name] = kinds.get(name, 0) + 1
+        self.assertEqual(kinds.get("Plane"), 6)
+        self.assertEqual(kinds.get("Cylinder"), 12)
+        self.assertEqual(kinds.get("Sphere"), 8)
+        self.assertAlmostEqual(shape.Volume, filleted.Volume, places=2)
+
     def testOpenMeshIsNotConverted(self):
         mesh = Mesh.createBox(10.0, 20.0, 5.0)
         mesh.removeFacets([0])
@@ -838,6 +866,114 @@ class StlImportTestCases(unittest.TestCase):
         self.assertTrue(meshes[0].Visibility)
         self.assertEqual(len([o for o in self.doc.Objects if o.TypeId == "Part::Feature"]), 0)
         self.assertEqual(len([o for o in self.doc.Objects if o.TypeId == "PartDesign::Body"]), 0)
+
+
+class ExportQualityTestCases(unittest.TestCase):
+    PREF_GROUP = "User parameter:BaseApp/Preferences/Mod/Mesh"
+
+    def setUp(self):
+        import Part
+
+        self.tempDir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempDir.cleanup)
+        self.doc = FreeCAD.newDocument("MeshExportQualityTest")
+        box = Part.makeBox(12.0, 8.0, 6.0)
+        edges = [e for e in box.Edges if e.Length > 1e-7]
+        filleted = box.makeFillet(1.0, edges)
+        self.source = self.doc.addObject("Part::Feature", "FilletSource")
+        self.source.Shape = filleted
+        self.doc.recompute()
+
+        self.prefs = FreeCAD.ParamGet(self.PREF_GROUP)
+        self.oldValues = {
+            "MaxDeviationExport": self.prefs.GetFloat("MaxDeviationExport", 0.1),
+            "ExportAngularDeflection": self.prefs.GetFloat("ExportAngularDeflection", 15.0),
+            "ExportMaxFacets": self.prefs.GetInt("ExportMaxFacets", 30000),
+            "ExportMinFacetArea": self.prefs.GetFloat("ExportMinFacetArea", 1e-4),
+            "ExportMinFacetEdge": self.prefs.GetFloat("ExportMinFacetEdge", 1e-4),
+            "ExportStrictQuality": self.prefs.GetBool("ExportStrictQuality", True),
+        }
+        self.prefs.SetFloat("MaxDeviationExport", 0.05)
+        self.prefs.SetFloat("ExportAngularDeflection", 15.0)
+        self.prefs.SetInt("ExportMaxFacets", 30000)
+        self.prefs.SetFloat("ExportMinFacetArea", 1e-4)
+        self.prefs.SetFloat("ExportMinFacetEdge", 1e-4)
+        self.prefs.SetBool("ExportStrictQuality", True)
+
+    def tearDown(self):
+        self.prefs.SetFloat("MaxDeviationExport", self.oldValues["MaxDeviationExport"])
+        self.prefs.SetFloat(
+            "ExportAngularDeflection", self.oldValues["ExportAngularDeflection"]
+        )
+        self.prefs.SetInt("ExportMaxFacets", self.oldValues["ExportMaxFacets"])
+        self.prefs.SetFloat("ExportMinFacetArea", self.oldValues["ExportMinFacetArea"])
+        self.prefs.SetFloat("ExportMinFacetEdge", self.oldValues["ExportMinFacetEdge"])
+        self.prefs.SetBool("ExportStrictQuality", self.oldValues["ExportStrictQuality"])
+        if self.doc.Name in FreeCAD.listDocuments():
+            FreeCAD.closeDocument(self.doc.Name)
+
+    @staticmethod
+    def _qualityStats(mesh):
+        points = mesh.Points
+        minArea = None
+        minEdge = None
+        for facet in mesh.Facets:
+            i0, i1, i2 = facet.PointIndices
+            p0, p1, p2 = points[i0], points[i1], points[i2]
+            e01 = p1 - p0
+            e12 = p2 - p1
+            e20 = p0 - p2
+            area = 0.5 * e01.cross(p2 - p0).Length
+            edge = min(e01.Length, e12.Length, e20.Length)
+            minArea = area if minArea is None else min(minArea, area)
+            minEdge = edge if minEdge is None else min(minEdge, edge)
+        return minArea, minEdge
+
+    def testExportFilletRespectsQualityLimits(self):
+        output = os.path.join(self.tempDir.name, "fillet.stl")
+        Mesh.export([self.source], output)
+        self.assertTrue(os.path.exists(output))
+        mesh = Mesh.Mesh(output)
+        self.assertGreater(mesh.CountFacets, 0)
+        self.assertLessEqual(mesh.CountFacets, 30000)
+        minArea, minEdge = self._qualityStats(mesh)
+        self.assertGreaterEqual(minArea, 1e-4 * 0.98)
+        self.assertGreaterEqual(minEdge, 1e-4 * 0.98)
+
+    def testExportAngularDeflectionControlsDensity(self):
+        fine = os.path.join(self.tempDir.name, "fine.stl")
+        coarse = os.path.join(self.tempDir.name, "coarse.stl")
+        self.prefs.SetFloat("ExportAngularDeflection", 15.0)
+        Mesh.export([self.source], fine)
+        self.prefs.SetFloat("ExportAngularDeflection", 90.0)
+        Mesh.export([self.source], coarse)
+        fineCount = Mesh.Mesh(fine).CountFacets
+        coarseCount = Mesh.Mesh(coarse).CountFacets
+        self.assertGreater(fineCount, coarseCount)
+
+    def testStrictExportRejectsTooManyFacets(self):
+        self.prefs.SetInt("ExportMaxFacets", 4)
+        self.prefs.SetBool("ExportStrictQuality", True)
+        output = os.path.join(self.tempDir.name, "too_many.stl")
+        with self.assertRaises(Exception):
+            Mesh.export([self.source], output)
+        self.assertFalse(os.path.exists(output))
+
+    def testStrictExportRejectsTinyFacetThreshold(self):
+        self.prefs.SetFloat("ExportMinFacetArea", 1000.0)
+        self.prefs.SetBool("ExportStrictQuality", True)
+        output = os.path.join(self.tempDir.name, "tiny_area.stl")
+        with self.assertRaises(Exception):
+            Mesh.export([self.source], output)
+        self.assertFalse(os.path.exists(output))
+
+    def testNonStrictExportWarnsAndWrites(self):
+        self.prefs.SetInt("ExportMaxFacets", 4)
+        self.prefs.SetBool("ExportStrictQuality", False)
+        output = os.path.join(self.tempDir.name, "warn.stl")
+        Mesh.export([self.source], output)
+        self.assertTrue(os.path.exists(output))
+        self.assertGreater(Mesh.Mesh(output).CountFacets, 4)
 
 
 class MeshProperty(unittest.TestCase):

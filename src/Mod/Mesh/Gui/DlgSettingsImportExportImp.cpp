@@ -63,6 +63,11 @@ void DlgSettingsImportExport::saveSettings()
 
     ui->exportAmfCompressed->onSave();
     ui->export3mfModel->onSave();
+    ui->exportAngularDeflection->onSave();
+    ui->exportMaxFacets->onSave();
+    ui->exportMinFacetArea->onSave();
+    ui->exportMinFacetEdge->onSave();
+    ui->exportStrictQuality->onSave();
 
     ParameterGrp::handle asy = handle->GetGroup("Asymptote");
     asy->SetASCII("Width", ui->asymptoteWidth->text().toLatin1());
@@ -89,6 +94,11 @@ void DlgSettingsImportExport::loadSettings()
 
     ui->exportAmfCompressed->onRestore();
     ui->export3mfModel->onRestore();
+    ui->exportAngularDeflection->onRestore();
+    ui->exportMaxFacets->onRestore();
+    ui->exportMinFacetArea->onRestore();
+    ui->exportMinFacetEdge->onRestore();
+    ui->exportStrictQuality->onRestore();
 
     ParameterGrp::handle asy = handle->GetGroup("Asymptote");
     ui->asymptoteWidth->setText(QString::fromStdString(asy->GetASCII("Width")));

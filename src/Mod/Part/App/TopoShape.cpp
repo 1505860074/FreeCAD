@@ -3595,11 +3595,33 @@ double TopoShape::getAccuracy() const
 }
 
 void TopoShape::
-    getFaces(std::vector<Base::Vector3d>& aPoints, std::vector<Facet>& aTopo, double accuracy, uint16_t /*flags*/) const
+    getFaces(std::vector<Base::Vector3d>& aPoints, std::vector<Facet>& aTopo, double accuracy, uint16_t flags) const
+{
+    getFacesWithAngularDeflection(
+        aPoints,
+        aTopo,
+        accuracy,
+        defaultAngularDeflection(accuracy),
+        flags
+    );
+}
+
+void TopoShape::getFacesWithAngularDeflection(
+    std::vector<Base::Vector3d>& aPoints,
+    std::vector<Facet>& aTopo,
+    double accuracy,
+    double angularDeflection,
+    uint16_t /*flags*/
+) const
 {
     if (this->_Shape.IsNull()) {
         return;
     }
+
+    // Remove any cached triangulation first; otherwise a later coarser
+    // deflection request (used when export auto-coarsens) may keep the old
+    // dense mesh.
+    BRepTools::Clean(this->_Shape);
 
     // get the meshes of all faces and then merge them
     BRepMesh_IncrementalMesh aMesh(
@@ -3607,7 +3629,7 @@ void TopoShape::
         accuracy,
         /*isRelative*/ Standard_False,
         /*theAngDeflection*/
-        defaultAngularDeflection(accuracy),
+        angularDeflection,
         /*isInParallel*/ true
     );
     std::vector<Domain> domains;
