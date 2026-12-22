@@ -4,11 +4,11 @@
 
 ## 工作区与构建
 
-- 主工作区：`/home/pc/github_repos_public/FreeCAD`（`main` 分支）。禁止直接在主工作区改源码或切分支。
+- 主工作区：`/home/pc/github_repos/FreeCAD`（`main` 分支）。禁止直接在主工作区改源码或切分支。
 - 改动源码前先建独立工作树：`~/.local/bin/git-begin "<理由>" --branch <前缀>/<主题>`；只在返回的工作树路径里改源码，不覆盖主工作区或其他工作树的改动。
 - **修改完成后不要自动构建**：源码、脚本或配置修改完成后不要自行运行配置、编译、安装或打包；先提交、合并、推送，然后询问用户是否需要构建，只有用户明确要求时才执行构建。
 - **编译构建只在 `main` 主工作区进行，禁止在工作树分支里运行构建**：先用 `git-finish --merge --push` 合回 `main`，询问用户是否构建，用户明确要求后再在主工作区运行配置、编译、安装或打包命令。
-- **构建目录固定**：FreeCAD Lite 固定使用 `/home/pc/github_repos_public/FreeCAD/build/lite`，不要按工作树另设目录，也不要删除该目录（保留增量编译和缓存）。构建环境固定在主工作区 `.pixi/envs/default`（或 `FREECAD_BUILD_ENV` 指定的固定环境）。
+- **构建目录固定**：FreeCAD Lite 固定使用 `/home/pc/github_repos/FreeCAD/build/lite`，不要按工作树另设目录，也不要删除该目录（保留增量编译和缓存）。构建环境固定在主工作区 `.pixi/envs/default`（或 `FREECAD_BUILD_ENV` 指定的固定环境）。
 - **构建产物不进 Git**：`build/`、`.pixi/`、`dist/` 等保持被 `.gitignore` 忽略，不要加入暂存区或提交。
 - 修改完成后默认使用 `~/.local/bin/git-finish ...` 自动提交、合并并推送；构建需先询问用户。无法创建工作树时先告知用户。
 

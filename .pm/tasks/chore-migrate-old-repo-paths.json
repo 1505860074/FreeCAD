@@ -1,0 +1,26 @@
+{
+  "title": "迁移后清理源码/脚本/文档中的旧仓库路径",
+  "status": "done",
+  "priority": "P1",
+  "branch": "chore/migrate-old-repo-paths",
+  "base": "main",
+  "opened": "2026-12-22T12:24:09+08:00",
+  "updated": "2026-12-22T12:24:34+08:00",
+  "desc": "迁移后清理源码/脚本/文档中的旧仓库路径",
+  "desc_chars": 20,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    ".claude/CLAUDE.md",
+    "AGENTS.md",
+    "tools/lite/Macro/NewFromTemplate.FCMacro",
+    "tools/lite/linux/README.md",
+    "tools/lite/linux/apply_profile.py",
+    "tools/lite/linux/tests/validate_gui.py",
+    "tools/lite/linux/tests/validate_headless.py",
+    "tools/lite/linux/tests/validate_templates.py"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

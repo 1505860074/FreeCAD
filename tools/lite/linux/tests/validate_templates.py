@@ -6,7 +6,7 @@ log = open('/tmp/opencode/validate_templates.log', 'w')
 def L(*a):
     print(*a, file=log); log.flush()
 
-tdir = os.environ.get('LITE_TEMPLATES_DIR', '/home/pc/github_repos_private/3d_printer_design/templates')
+tdir = os.environ.get('LITE_TEMPLATES_DIR', '/home/pc/github_repos/3d_printer_design/templates')
 
 ok = True
 def check(cond, msg):

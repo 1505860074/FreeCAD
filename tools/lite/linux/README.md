@@ -19,9 +19,9 @@
 
 ## 构建规则
 
-- 只在 `main` 主工作区 `/home/pc/github_repos_public/FreeCAD` 且处于 `main` 分支时构建；`linux/build_lite.sh` 会拒绝在链接工作树或非 `main` 分支运行。
+- 只在 `main` 主工作区 `/home/pc/github_repos/FreeCAD` 且处于 `main` 分支时构建；`linux/build_lite.sh` 会拒绝在链接工作树或非 `main` 分支运行。
 - 源码修改仍在独立工作树完成，用 `git-finish --merge --push` 合回 `main` 后再在主工作区构建。
-- 构建目录固定为 `/home/pc/github_repos_public/FreeCAD/build/lite`，保留该目录用于增量编译，不要每次重建时删除。
+- 构建目录固定为 `/home/pc/github_repos/FreeCAD/build/lite`，保留该目录用于增量编译，不要每次重建时删除。
 - 并行度 `JOBS` 默认等于 CPU 核数（当前 12）；需要降低内存压力时可用 `JOBS=8 tools/lite/linux/build_lite.sh` 覆盖。
 - 构建产物由 `.gitignore` 的 `/build/` 忽略，不进入 Git 提交。
 - 构建环境优先使用 `/opt/freecad`，不存在时自动使用主工作区 `.pixi/envs/default`；首次使用可在主工作区运行 `pixi install`，或用 `FREECAD_BUILD_ENV` 指定固定的工具链环境。
@@ -120,7 +120,7 @@ python3 tools/lite/test_runner.py \
 
 ## 模板位置
 
-`/home/pc/github_repos_private/3d_printer_design/templates/`
+`/home/pc/github_repos/3d_printer_design/templates/`
 
 - `朱雀_零件模板.FCStd`：顶层 `App::Part` 零件定义 + 内部 `PartDesign::Body`，参数表放顶层
 - `朱雀_参数化模板.FCStd`：同上，草图宽度/长度关联参数表

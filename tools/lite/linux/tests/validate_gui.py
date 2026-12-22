@@ -138,7 +138,7 @@ try:
         L(n, 'menu=', c.getInfo().get('menuText') if c else None, 'shortcut=', repr(c.getShortcut()) if c else None)
 
     # Open Zhuque assembly and screenshot
-    doc = App.openDocument('/home/pc/github_repos_private/3d_printer_design/朱雀打印机_V1.0/朱雀V1.0_严格装配体.FCStd')
+    doc = App.openDocument('/home/pc/github_repos/3d_printer_design/朱雀打印机_V1.0/朱雀V1.0_严格装配体.FCStd')
     Gui.updateGui()
     L('OPENED_OBJECTS:', len(doc.Objects))
     QTest.qWait(3000)

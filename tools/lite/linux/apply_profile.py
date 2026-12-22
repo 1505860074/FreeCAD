@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LITE_DIR = os.path.normpath(os.path.join(HERE, ".."))
 DEFAULT_CFG = os.path.expanduser("~/.config/FreeCAD/v27-1/user.cfg")
 DEFAULT_MACRO_DIR = os.path.expanduser("~/.local/share/FreeCAD/v27-1/Macro")
-DEFAULT_TEMPLATES_DIR = "/home/pc/github_repos_private/3d_printer_design/templates"
+DEFAULT_TEMPLATES_DIR = "/home/pc/github_repos/3d_printer_design/templates"
 DEFAULT_MODULE_DIR = "/opt/freecad-lite/Mod/LiteTools"
 DEFAULT_BACKUP_DIR = "/home/pc/backup"
 

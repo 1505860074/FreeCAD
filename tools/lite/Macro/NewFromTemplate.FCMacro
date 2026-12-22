@@ -17,7 +17,7 @@ def default_templates_dir():
     prefs = App.ParamGet("User parameter:BaseApp/Preferences/LiteTools")
     path = prefs.GetString("TemplatesDir", "")
     if not path:
-        path = "/home/pc/github_repos_private/3d_printer_design/templates"
+        path = "/home/pc/github_repos/3d_printer_design/templates"
     return path
 
 

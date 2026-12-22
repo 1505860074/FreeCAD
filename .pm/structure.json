@@ -12477,7 +12477,7 @@
           "path": "tools/lite/doctor.py",
           "role": "",
           "core": true,
-          "lines": 428
+          "lines": 447
         },
         {
           "path": "tools/lite/make_templates.py",
@@ -12553,7 +12553,7 @@
           "path": "tools/lite/linux/build_lite.sh",
           "role": "",
           "core": true,
-          "lines": 168
+          "lines": 169
         },
         {
           "path": "tools/lite/linux/freecad-openscad-preview",
@@ -12592,7 +12592,7 @@
           "path": "tools/lite/linux/tests/check_install.py",
           "role": "",
           "core": true,
-          "lines": 83
+          "lines": 92
         },
         {
           "path": "tools/lite/linux/tests/validate_gui.py",

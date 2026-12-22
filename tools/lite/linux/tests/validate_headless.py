@@ -11,7 +11,7 @@ try:
     L('VERSION:', App.Version())
     # 1. Open the Zhuque assembly and solve it
     t = time.time()
-    doc = App.openDocument('/home/pc/github_repos_private/3d_printer_design/朱雀打印机_V1.0/朱雀V1.0_严格装配体.FCStd')
+    doc = App.openDocument('/home/pc/github_repos/3d_printer_design/朱雀打印机_V1.0/朱雀V1.0_严格装配体.FCStd')
     elapsed = time.time() - t
     L('OPEN_SECONDS: %.2f' % elapsed)
     L('OBJECTS:', len(doc.Objects))
