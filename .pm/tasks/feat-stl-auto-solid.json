@@ -1,0 +1,25 @@
+{
+  "title": "STL 导入后自动转换为实体并生成可编辑 PartDesign Body",
+  "status": "done",
+  "priority": "P1",
+  "branch": "feat/stl-auto-solid",
+  "base": "main",
+  "opened": "2026-12-22T13:38:18+08:00",
+  "updated": "2026-12-22T13:40:18+08:00",
+  "desc": "STL 导入后自动转换为实体并生成可编辑 PartDesign Body",
+  "desc_chars": 36,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "src/Mod/Mesh/App/MeshTestsApp.py",
+    "src/Mod/Mesh/CMakeLists.txt",
+    "src/Mod/Mesh/Gui/Command.cpp",
+    "src/Mod/Mesh/Gui/DlgSettingsImportExport.ui",
+    "src/Mod/Mesh/Gui/DlgSettingsImportExportImp.cpp",
+    "src/Mod/Mesh/Init.py",
+    "src/Mod/Mesh/MeshImport.py"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

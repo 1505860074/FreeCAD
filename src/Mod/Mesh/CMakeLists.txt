@@ -9,6 +9,7 @@ set(Mesh_Scripts
     Init.py
     BuildRegularGeoms.py
     MeshEnums.py
+    MeshImport.py
     App/MeshTestsApp.py
 )
 
