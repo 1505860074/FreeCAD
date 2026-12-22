@@ -300,19 +300,24 @@ class TestUnchamfer(unittest.TestCase):
             obj for obj in body.Group if obj.TypeId == "PartDesign::FeatureBase"
         )
 
-        cone_faces = [
-            "Face%d" % index
-            for index, face in enumerate(feature_base.Shape.Faces, 1)
-            if face.Surface.__class__.__name__ == "Cone"
-        ]
+        chamfer_faces = []
+        cone_faces = []
+        for index, face in enumerate(feature_base.Shape.Faces, 1):
+            surface = face.Surface.__class__.__name__
+            if surface == "Cone":
+                cone_faces.append("Face%d" % index)
+            elif surface == "Plane":
+                normal = face.Surface.Axis
+                if not any(abs(abs(c) - 1.0) < 1e-6 for c in (normal.x, normal.y, normal.z)):
+                    chamfer_faces.append("Face%d" % index)
         self.assertEqual(len(cone_faces), 2)
+        chamfer_faces.extend(cone_faces)
 
-        unchamfer = self._add_unchamfer(body, feature_base, cone_faces)
+        unchamfer = self._add_unchamfer(body, feature_base, chamfer_faces)
         self.assertNotIn("Invalid", unchamfer.State)
         self.assertTrue(unchamfer.Shape.isValid())
         self.assertAlmostEqual(unchamfer.Shape.Volume, base_shape.Volume, places=3)
-        self.assertEqual(unchamfer.DetectedType, "Equal distance")
-        self.assertAlmostEqual(float(unchamfer.DetectedSize), 1.0, places=4)
+        self.assertEqual(unchamfer.DetectedType, "Mixed")
 
     def testUnchamferRejectsFilletFace(self):
         body = self.Doc.addObject("PartDesign::Body", "Body")

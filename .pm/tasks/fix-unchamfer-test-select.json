@@ -1,0 +1,19 @@
+{
+  "title": "修正修增凹圆锥倒角测试选择全部倒角面",
+  "status": "done",
+  "priority": "P1",
+  "branch": "fix/unchamfer-test-select",
+  "base": "main",
+  "opened": "2026-12-22T17:17:03+08:00",
+  "updated": "2026-12-22T17:17:24+08:00",
+  "desc": "修正修增凹圆锥倒角测试选择全部倒角面",
+  "desc_chars": 18,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "src/Mod/PartDesign/PartDesignTests/TestUnchamfer.py"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}
