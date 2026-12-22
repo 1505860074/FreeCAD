@@ -6,7 +6,8 @@
 STL files only contain triangles, so they are imported as Mesh::Feature objects.
 When the StlAutoConvertToSolid preference is enabled (the default), each closed
 STL mesh is rebuilt as a refined Part::Feature solid and wrapped in a
-PartDesign::Body as its BaseFeature. Open meshes are left untouched.
+PartDesign::Body as its BaseFeature. Open meshes and meshes above the
+StlAutoConvertMaxFacets limit are left untouched.
 """
 
 import os
@@ -18,6 +19,8 @@ PREF_GROUP = "User parameter:BaseApp/Preferences/Mod/Mesh"
 AUTO_CONVERT_PREF = "StlAutoConvertToSolid"
 TOLERANCE_PREF = "StlConvertTolerance"
 DEFAULT_TOLERANCE = 0.1
+MAX_FACETS_PREF = "StlAutoConvertMaxFacets"
+DEFAULT_MAX_FACETS = 20000
 STL_SUFFIXES = (".stl", ".ast")
 
 
@@ -32,6 +35,11 @@ def _autoConvertEnabled():
 def _tolerance():
     value = App.ParamGet(PREF_GROUP).GetFloat(TOLERANCE_PREF, DEFAULT_TOLERANCE)
     return value if value > 0.0 else DEFAULT_TOLERANCE
+
+
+def _maxFacets():
+    value = App.ParamGet(PREF_GROUP).GetInt(MAX_FACETS_PREF, DEFAULT_MAX_FACETS)
+    return value if value > 0 else DEFAULT_MAX_FACETS
 
 
 def _findDocument(docName):
@@ -73,8 +81,19 @@ def _convertNewMeshes(doc, existingNames):
         hasPartDesign = False
 
     tolerance = _tolerance()
+    maxFacets = _maxFacets()
     created = False
     for meshObj in meshes:
+        facetCount = meshObj.Mesh.CountFacets
+        if facetCount > maxFacets:
+            App.Console.PrintWarning(
+                f"MeshImport: mesh '{meshObj.Label}' has {facetCount} triangles, "
+                f"above the automatic conversion limit of {maxFacets}; "
+                "keeping it as a mesh. Increase 'Max triangles for auto-convert' "
+                "in the Mesh Formats preferences or convert it manually with "
+                "Part -> Shape from mesh.\n"
+            )
+            continue
         try:
             solids = _meshToSolids(Part, meshObj, tolerance)
         except Exception as exc:

@@ -662,14 +662,19 @@ class StlImportTestCases(unittest.TestCase):
         self.oldTolerance = self.prefs.GetFloat(
             MeshImport.TOLERANCE_PREF, MeshImport.DEFAULT_TOLERANCE
         )
+        self.oldMaxFacets = self.prefs.GetInt(
+            MeshImport.MAX_FACETS_PREF, MeshImport.DEFAULT_MAX_FACETS
+        )
         self.prefs.SetBool(MeshImport.AUTO_CONVERT_PREF, True)
         self.prefs.SetFloat(MeshImport.TOLERANCE_PREF, 0.1)
+        self.prefs.SetInt(MeshImport.MAX_FACETS_PREF, MeshImport.DEFAULT_MAX_FACETS)
 
         self.doc = FreeCAD.newDocument("StlImportTest")
 
     def tearDown(self):
         self.prefs.SetBool(MeshImport.AUTO_CONVERT_PREF, self.oldAutoConvert)
         self.prefs.SetFloat(MeshImport.TOLERANCE_PREF, self.oldTolerance)
+        self.prefs.SetInt(MeshImport.MAX_FACETS_PREF, self.oldMaxFacets)
         if self.doc.Name in FreeCAD.listDocuments():
             FreeCAD.closeDocument(self.doc.Name)
 
@@ -749,6 +754,26 @@ class StlImportTestCases(unittest.TestCase):
         for body in bodies:
             self.assertFalse(body.Shape.isNull())
             self.assertAlmostEqual(body.Shape.Volume, 1000.0, places=3)
+
+    def testMeshAboveFacetLimitKeepsMeshOnly(self):
+        self.prefs.SetInt(MeshImport.MAX_FACETS_PREF, 10)
+        MeshImport.insert(self.stlFile, self.doc.Name)
+        self.doc.recompute()
+
+        meshes = [o for o in self.doc.Objects if o.isDerivedFrom("Mesh::Feature")]
+        self.assertEqual(len(meshes), 1)
+        self.assertTrue(meshes[0].Visibility)
+        self.assertEqual(len([o for o in self.doc.Objects if o.TypeId == "Part::Feature"]), 0)
+        self.assertEqual(len([o for o in self.doc.Objects if o.TypeId == "PartDesign::Body"]), 0)
+
+    def testMeshAtFacetLimitIsConverted(self):
+        self.prefs.SetInt(MeshImport.MAX_FACETS_PREF, 12)
+        MeshImport.insert(self.stlFile, self.doc.Name)
+        self.doc.recompute()
+
+        bodies = [o for o in self.doc.Objects if o.TypeId == "PartDesign::Body"]
+        self.assertEqual(len(bodies), 1)
+        self.assertAlmostEqual(bodies[0].Shape.Volume, 1000.0, places=3)
 
     def testOpenMeshIsNotConverted(self):
         mesh = Mesh.createBox(10.0, 20.0, 5.0)

@@ -80,6 +80,41 @@
         </property>
        </widget>
       </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="labelStlMaxFacets">
+        <property name="toolTip">
+         <string>Meshes with more triangles than this are imported as meshes only, because automatic solid conversion can take a very long time and freeze the interface.</string>
+        </property>
+        <property name="text">
+         <string>Max triangles for auto-convert</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="Gui::PrefSpinBox" name="stlAutoConvertMaxFacets">
+        <property name="toolTip">
+         <string>Maximum triangle count for automatic STL-to-solid conversion. Set a larger value to convert more complex meshes automatically.</string>
+        </property>
+        <property name="minimum">
+         <number>100</number>
+        </property>
+        <property name="maximum">
+         <number>10000000</number>
+        </property>
+        <property name="singleStep">
+         <number>5000</number>
+        </property>
+        <property name="value">
+         <number>20000</number>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>StlAutoConvertMaxFacets</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/Mesh</cstring>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>

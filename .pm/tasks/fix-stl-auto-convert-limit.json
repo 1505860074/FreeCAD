@@ -1,0 +1,22 @@
+{
+  "title": "fix(mesh): skip auto STL conversion for overly complex meshes to prevent UI freeze",
+  "status": "done",
+  "priority": "P1",
+  "branch": "fix/stl-auto-convert-limit",
+  "base": "main",
+  "opened": "2026-12-22T13:59:24+08:00",
+  "updated": "2026-12-22T14:00:30+08:00",
+  "desc": "fix(mesh): skip auto STL conversion for overly complex meshes to prevent UI freeze",
+  "desc_chars": 82,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "src/Mod/Mesh/App/MeshTestsApp.py",
+    "src/Mod/Mesh/Gui/DlgSettingsImportExport.ui",
+    "src/Mod/Mesh/Gui/DlgSettingsImportExportImp.cpp",
+    "src/Mod/Mesh/MeshImport.py"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}
