@@ -247,7 +247,7 @@ int Exporter::addObject(App::DocumentObject* obj, const MeshExportOptions& optio
                         if (options.strictQuality) {
                             throw Base::RuntimeError(message.c_str());
                         }
-                        Base::Console().warning("%s\n", message.c_str());
+                        Base::Console().warning("{}\n", message);
                     }
 
                     it = meshCache.emplace(linked, MeshObject()).first;

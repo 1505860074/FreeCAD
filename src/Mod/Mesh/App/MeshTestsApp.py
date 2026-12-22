@@ -959,7 +959,7 @@ class ExportQualityTestCases(unittest.TestCase):
 
     @staticmethod
     def _qualityStats(mesh):
-        points = mesh.Points
+        points = [point.Vector for point in mesh.Points]
         minArea = None
         minEdge = None
         for facet in mesh.Facets:
@@ -968,7 +968,7 @@ class ExportQualityTestCases(unittest.TestCase):
             e01 = p1 - p0
             e12 = p2 - p1
             e20 = p0 - p2
-            area = 0.5 * e01.cross(p2 - p0).Length
+            area = 0.5 * (p1 - p0).cross(p2 - p0).Length
             edge = min(e01.Length, e12.Length, e20.Length)
             minArea = area if minArea is None else min(minArea, area)
             minEdge = edge if minEdge is None else min(minEdge, edge)
