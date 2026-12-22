@@ -8,6 +8,7 @@ import sys
 import io
 import FreeCAD, unittest, Mesh
 import MeshEnums
+import MeshImport
 from FreeCAD import Base
 import time, tempfile, math
 
@@ -646,6 +647,122 @@ class MeshSubElement(unittest.TestCase):
 
     def tearDown(self):
         pass
+
+
+class StlImportTestCases(unittest.TestCase):
+    def setUp(self):
+        self.tempDir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tempDir.cleanup)
+        self.stlFile = os.path.join(self.tempDir.name, "cube.stl")
+        mesh = Mesh.createBox(10.0, 20.0, 5.0)
+        mesh.write(self.stlFile)
+
+        self.prefs = FreeCAD.ParamGet(MeshImport.PREF_GROUP)
+        self.oldAutoConvert = self.prefs.GetBool(MeshImport.AUTO_CONVERT_PREF, True)
+        self.oldTolerance = self.prefs.GetFloat(
+            MeshImport.TOLERANCE_PREF, MeshImport.DEFAULT_TOLERANCE
+        )
+        self.prefs.SetBool(MeshImport.AUTO_CONVERT_PREF, True)
+        self.prefs.SetFloat(MeshImport.TOLERANCE_PREF, 0.1)
+
+        self.doc = FreeCAD.newDocument("StlImportTest")
+
+    def tearDown(self):
+        self.prefs.SetBool(MeshImport.AUTO_CONVERT_PREF, self.oldAutoConvert)
+        self.prefs.SetFloat(MeshImport.TOLERANCE_PREF, self.oldTolerance)
+        if self.doc.Name in FreeCAD.listDocuments():
+            FreeCAD.closeDocument(self.doc.Name)
+
+    def testInsertCreatesSolidAndBody(self):
+        MeshImport.insert(self.stlFile, self.doc.Name)
+        self.doc.recompute()
+
+        meshes = [o for o in self.doc.Objects if o.isDerivedFrom("Mesh::Feature")]
+        solids = [o for o in self.doc.Objects if o.TypeId == "Part::Feature"]
+        bodies = [o for o in self.doc.Objects if o.TypeId == "PartDesign::Body"]
+
+        self.assertEqual(len(meshes), 1)
+        self.assertEqual(len(solids), 1)
+        self.assertEqual(len(bodies), 1)
+        self.assertFalse(meshes[0].Visibility)
+        self.assertFalse(solids[0].Visibility)
+        self.assertTrue(bodies[0].Visibility)
+
+        solid = solids[0].Shape
+        self.assertEqual(solid.ShapeType, "Solid")
+        self.assertTrue(solid.isValid())
+        self.assertTrue(solid.isClosed())
+        self.assertEqual(len(solid.Faces), 6)
+        self.assertAlmostEqual(solid.Volume, 1000.0, places=3)
+
+        body = bodies[0]
+        self.assertEqual(body.BaseFeature, solids[0])
+        self.assertFalse(body.Shape.isNull())
+        self.assertAlmostEqual(body.Shape.Volume, 1000.0, places=3)
+        feature_bases = [o for o in body.Group if o.TypeId == "PartDesign::FeatureBase"]
+        self.assertEqual(len(feature_bases), 1)
+        self.assertEqual(feature_bases[0].BaseFeature, solids[0])
+
+    def testOpenCreatesSolidAndBodyInNewDocument(self):
+        docsBefore = set(FreeCAD.listDocuments())
+        MeshImport.open(self.stlFile)
+        newDocs = set(FreeCAD.listDocuments()) - docsBefore
+        self.assertEqual(len(newDocs), 1)
+        doc = FreeCAD.getDocument(newDocs.pop())
+        self.addCleanup(FreeCAD.closeDocument, doc.Name)
+        doc.recompute()
+
+        meshes = [o for o in doc.Objects if o.isDerivedFrom("Mesh::Feature")]
+        solids = [o for o in doc.Objects if o.TypeId == "Part::Feature"]
+        bodies = [o for o in doc.Objects if o.TypeId == "PartDesign::Body"]
+        self.assertEqual(len(meshes), 1)
+        self.assertEqual(len(solids), 1)
+        self.assertEqual(len(bodies), 1)
+        self.assertFalse(meshes[0].Visibility)
+        self.assertEqual(bodies[0].BaseFeature, solids[0])
+        self.assertEqual(solids[0].Shape.ShapeType, "Solid")
+        self.assertAlmostEqual(solids[0].Shape.Volume, 1000.0, places=3)
+
+    def testDisabledPreferenceKeepsMeshOnly(self):
+        self.prefs.SetBool(MeshImport.AUTO_CONVERT_PREF, False)
+        MeshImport.insert(self.stlFile, self.doc.Name)
+        self.doc.recompute()
+
+        meshes = [o for o in self.doc.Objects if o.isDerivedFrom("Mesh::Feature")]
+        self.assertEqual(len(meshes), 1)
+        self.assertTrue(meshes[0].Visibility)
+        self.assertEqual(len([o for o in self.doc.Objects if o.TypeId == "Part::Feature"]), 0)
+        self.assertEqual(len([o for o in self.doc.Objects if o.TypeId == "PartDesign::Body"]), 0)
+
+    def testMultipleComponentsCreateSeparateBodies(self):
+        mesh = Mesh.createBox(10.0, 20.0, 5.0)
+        second = Mesh.createBox(10.0, 20.0, 5.0)
+        second.translate(50.0, 0.0, 0.0)
+        mesh.addMesh(second)
+        multiStl = os.path.join(self.tempDir.name, "two.stl")
+        mesh.write(multiStl)
+        MeshImport.insert(multiStl, self.doc.Name)
+        self.doc.recompute()
+
+        bodies = [o for o in self.doc.Objects if o.TypeId == "PartDesign::Body"]
+        self.assertEqual(len(bodies), 2)
+        for body in bodies:
+            self.assertFalse(body.Shape.isNull())
+            self.assertAlmostEqual(body.Shape.Volume, 1000.0, places=3)
+
+    def testOpenMeshIsNotConverted(self):
+        mesh = Mesh.createBox(10.0, 20.0, 5.0)
+        mesh.removeFacets([0])
+        openStl = os.path.join(self.tempDir.name, "open.stl")
+        mesh.write(openStl)
+        MeshImport.insert(openStl, self.doc.Name)
+        self.doc.recompute()
+
+        meshes = [o for o in self.doc.Objects if o.isDerivedFrom("Mesh::Feature")]
+        self.assertEqual(len(meshes), 1)
+        self.assertTrue(meshes[0].Visibility)
+        self.assertEqual(len([o for o in self.doc.Objects if o.TypeId == "Part::Feature"]), 0)
+        self.assertEqual(len([o for o in self.doc.Objects if o.TypeId == "PartDesign::Body"]), 0)
 
 
 class MeshProperty(unittest.TestCase):

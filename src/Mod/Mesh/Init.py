@@ -8,7 +8,7 @@ import FreeCAD
 translate = FreeCAD.Qt.translate
 
 # Append the open handler
-FreeCAD.addImportType("STL Mesh (*.stl *.STL *.ast *.AST)", "Mesh")
+FreeCAD.addImportType("STL Mesh (*.stl *.STL *.ast *.AST)", "MeshImport")
 FreeCAD.addImportType("Binary Mesh (*.bms *.BMS)", "Mesh")
 FreeCAD.addImportType("Alias Mesh (*.obj *.OBJ)", "Mesh")
 FreeCAD.addImportType("Object File Format Mesh (*.off *.OFF)", "Mesh")

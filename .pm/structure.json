@@ -37,13 +37,13 @@
       "tools"
     ],
     "children_hash": "addf50a79764",
-    "file_count": 8810
+    "file_count": 8811
   },
   "dirs": [
     {
       "path": ".",
       "role": "",
-      "file_count": 8810,
+      "file_count": 8811,
       "summary": "",
       "files": [
         {
@@ -1449,7 +1449,7 @@
     {
       "path": "src",
       "role": "",
-      "file_count": 8150,
+      "file_count": 8151,
       "summary": "",
       "files": [
         {
@@ -3876,7 +3876,7 @@
     {
       "path": "src/Mod",
       "role": "",
-      "file_count": 5009,
+      "file_count": 5010,
       "summary": "",
       "files": [
         {
@@ -5718,7 +5718,7 @@
     {
       "path": "src/Mod/Mesh",
       "role": "",
-      "file_count": 303,
+      "file_count": 304,
       "summary": "",
       "files": [
         {
@@ -5731,7 +5731,7 @@
           "path": "src/Mod/Mesh/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 53
+          "lines": 54
         },
         {
           "path": "src/Mod/Mesh/Init.py",
@@ -5756,6 +5756,12 @@
           "role": "",
           "core": false,
           "lines": 46
+        },
+        {
+          "path": "src/Mod/Mesh/MeshImport.py",
+          "role": "",
+          "core": false,
+          "lines": 213
         },
         {
           "path": "src/Mod/Mesh/MeshTestsGui.py",

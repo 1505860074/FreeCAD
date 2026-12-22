@@ -379,8 +379,8 @@ void CmdMeshImport::activated(int)
         std::string unicodepath = Base::Tools::escapedUnicodeFromUtf8(it.toUtf8().data());
         unicodepath = Base::Tools::escapeEncodeFilename(unicodepath);
         openCommand(QT_TRANSLATE_NOOP("Command", "Import Mesh"));
-        doCommand(Doc, "import Mesh");
-        doCommand(Doc, "Mesh.insert(u\"%s\")", unicodepath.c_str());
+        doCommand(Doc, "import MeshImport");
+        doCommand(Doc, "MeshImport.insert(u\"%s\")", unicodepath.c_str());
         commitCommand();
         updateActive();
     }

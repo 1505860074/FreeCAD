@@ -57,6 +57,9 @@ void DlgSettingsImportExport::saveSettings()
     double value = ui->maxDeviationExport->value().getValue();
     handle->SetFloat("MaxDeviationExport", value);
 
+    ui->stlAutoConvertToSolid->onSave();
+    ui->stlConvertTolerance->onSave();
+
     ui->exportAmfCompressed->onSave();
     ui->export3mfModel->onSave();
 
@@ -78,6 +81,9 @@ void DlgSettingsImportExport::loadSettings()
     double value = ui->maxDeviationExport->value().getValue();
     value = handle->GetFloat("MaxDeviationExport", value);
     ui->maxDeviationExport->setValue(value);
+
+    ui->stlAutoConvertToSolid->onRestore();
+    ui->stlConvertTolerance->onRestore();
 
     ui->exportAmfCompressed->onRestore();
     ui->export3mfModel->onRestore();
