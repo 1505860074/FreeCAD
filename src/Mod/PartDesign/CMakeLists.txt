@@ -60,6 +60,7 @@ set(PartDesign_TestScripts
     PartDesignTests/TestBaseFeature.py
     PartDesignTests/TestFillet.py
     PartDesignTests/TestChamfer.py
+    PartDesignTests/TestUnchamfer.py
     PartDesignTests/TestDraft.py
     PartDesignTests/TestThickness.py
     PartDesignTests/TestTopologicalNamingProblem.py
