@@ -5761,7 +5761,7 @@
           "path": "src/Mod/Mesh/MeshImport.py",
           "role": "",
           "core": false,
-          "lines": 902
+          "lines": 948
         },
         {
           "path": "src/Mod/Mesh/MeshTestsGui.py",

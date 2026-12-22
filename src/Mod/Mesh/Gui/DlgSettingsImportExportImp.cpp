@@ -60,6 +60,8 @@ void DlgSettingsImportExport::saveSettings()
     ui->stlAutoConvertToSolid->onSave();
     ui->stlConvertTolerance->onSave();
     ui->stlAutoConvertMaxFacets->onSave();
+    ui->stlAutoDecimateToLimit->onSave();
+    ui->stlAutoDecimateTarget->onSave();
 
     ui->exportAmfCompressed->onSave();
     ui->export3mfModel->onSave();
@@ -86,6 +88,8 @@ void DlgSettingsImportExport::loadSettings()
     ui->stlAutoConvertToSolid->onRestore();
     ui->stlConvertTolerance->onRestore();
     ui->stlAutoConvertMaxFacets->onRestore();
+    ui->stlAutoDecimateToLimit->onRestore();
+    ui->stlAutoDecimateTarget->onRestore();
 
     ui->exportAmfCompressed->onRestore();
     ui->export3mfModel->onRestore();

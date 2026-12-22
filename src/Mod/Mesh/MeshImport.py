@@ -6,8 +6,10 @@
 STL files only contain triangles, so they are imported as Mesh::Feature objects.
 When the StlAutoConvertToSolid preference is enabled (the default), each closed
 STL mesh is rebuilt as a refined Part::Feature solid and wrapped in a
-PartDesign::Body as its BaseFeature. Open meshes and meshes above the
-StlAutoConvertMaxFacets limit are left untouched.
+PartDesign::Body as its BaseFeature. Open meshes are left untouched. Meshes
+above the StlAutoConvertMaxFacets limit are decimated to StlAutoDecimateTarget
+triangles before conversion when StlAutoDecimateToLimit is enabled; otherwise
+they are imported as meshes only.
 """
 
 import math
@@ -27,6 +29,9 @@ TOLERANCE_PREF = "StlConvertTolerance"
 DEFAULT_TOLERANCE = 0.1
 MAX_FACETS_PREF = "StlAutoConvertMaxFacets"
 DEFAULT_MAX_FACETS = 30000
+DECIMATE_PREF = "StlAutoDecimateToLimit"
+DECIMATE_TARGET_PREF = "StlAutoDecimateTarget"
+DEFAULT_DECIMATE_TARGET = 10000
 STL_SUFFIXES = (".stl", ".ast")
 
 
@@ -46,6 +51,19 @@ def _tolerance():
 def _maxFacets():
     value = App.ParamGet(PREF_GROUP).GetInt(MAX_FACETS_PREF, DEFAULT_MAX_FACETS)
     return value if value > 0 else DEFAULT_MAX_FACETS
+
+
+def _decimateEnabled():
+    return App.ParamGet(PREF_GROUP).GetBool(DECIMATE_PREF, True)
+
+
+def _decimateTarget(maxFacets):
+    value = App.ParamGet(PREF_GROUP).GetInt(
+        DECIMATE_TARGET_PREF, DEFAULT_DECIMATE_TARGET
+    )
+    if value <= 0:
+        value = DEFAULT_DECIMATE_TARGET
+    return min(value, maxFacets)
 
 
 def _findDocument(docName):
@@ -90,18 +108,44 @@ def _convertNewMeshes(doc, existingNames):
     maxFacets = _maxFacets()
     created = False
     for meshObj in meshes:
-        facetCount = meshObj.Mesh.CountFacets
+        mesh = meshObj.Mesh
+        facetCount = mesh.CountFacets
         if facetCount > maxFacets:
+            if not _decimateEnabled():
+                App.Console.PrintWarning(
+                    f"MeshImport: mesh '{meshObj.Label}' has {facetCount} triangles, "
+                    f"above the automatic conversion limit of {maxFacets}; "
+                    "keeping it as a mesh. Increase 'Max triangles for auto-convert' "
+                    "in the Mesh Formats preferences or convert it manually with "
+                    "Part -> Shape from mesh.\n"
+                )
+                continue
+            target = _decimateTarget(maxFacets)
+            try:
+                decimated = Mesh.Mesh(mesh)
+                decimated.decimate(target)
+            except Exception as exc:
+                App.Console.PrintWarning(
+                    f"MeshImport: failed to decimate mesh '{meshObj.Label}' "
+                    f"({facetCount} triangles): {exc}\n"
+                )
+                continue
+            if decimated.CountFacets >= facetCount:
+                App.Console.PrintWarning(
+                    f"MeshImport: mesh '{meshObj.Label}' has {facetCount} triangles, "
+                    f"above the automatic conversion limit of {maxFacets}, and could "
+                    "not be decimated; keeping it as a mesh.\n"
+                )
+                continue
             App.Console.PrintWarning(
                 f"MeshImport: mesh '{meshObj.Label}' has {facetCount} triangles, "
-                f"above the automatic conversion limit of {maxFacets}; "
-                "keeping it as a mesh. Increase 'Max triangles for auto-convert' "
-                "in the Mesh Formats preferences or convert it manually with "
-                "Part -> Shape from mesh.\n"
+                f"above the automatic conversion limit of {maxFacets}; decimated to "
+                f"{decimated.CountFacets} triangles for automatic solid conversion "
+                "(the original mesh is kept hidden).\n"
             )
-            continue
+            mesh = decimated
         try:
-            solids = _meshToSolids(Part, meshObj, tolerance)
+            solids = _meshToSolids(Part, meshObj, tolerance, mesh)
         except Exception as exc:
             App.Console.PrintWarning(
                 f"MeshImport: failed to convert mesh '{meshObj.Label}': {exc}\n"
@@ -769,13 +813,15 @@ def _buildAnalyticSolid(Part, mesh):
         return None
 
 
-def _meshToSolids(Part, meshObj, tolerance):
-    analytic = _buildAnalyticSolid(Part, meshObj.Mesh)
+def _meshToSolids(Part, meshObj, tolerance, mesh=None):
+    if mesh is None:
+        mesh = meshObj.Mesh
+    analytic = _buildAnalyticSolid(Part, mesh)
     if analytic is not None:
         return [analytic]
 
     shape = Part.Shape()
-    shape.makeShapeFromMesh(meshObj.Mesh.Topology, tolerance, True)
+    shape.makeShapeFromMesh(mesh.Topology, tolerance, True)
     if shape.isNull() or not shape.Faces:
         return []
 
