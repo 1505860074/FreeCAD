@@ -313,10 +313,20 @@ private:
                 exporter->addObject(it, options);
             }
         }
+        catch (const Base::Exception& e) {
+            exporter->discard();
+            exporter.reset();
+            throw Py::RuntimeError(e.what());
+        }
+        catch (const std::exception& e) {
+            exporter->discard();
+            exporter.reset();
+            throw Py::RuntimeError(e.what());
+        }
         catch (...) {
             exporter->discard();
             exporter.reset();
-            throw;
+            throw Py::RuntimeError("Mesh export failed");
         }
 
         exporter.reset();  // deletes Exporter, mesh file is written by destructor
