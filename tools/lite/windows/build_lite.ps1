@@ -12,12 +12,14 @@
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File tools\lite\windows\build_lite.ps1 -LibPack D:\FreeCAD\libpack
 #   powershell -ExecutionPolicy Bypass -File tools\lite\windows\build_lite.ps1 -LibPack D:\FreeCAD\libpack -Reconfigure
+#   powershell -ExecutionPolicy Bypass -File tools\lite\windows\build_lite.ps1 -LibPack D:\FreeCAD\libpack -ProgressInterval 5
 param(
     [Parameter(Mandatory = $true)][string]$LibPack,
     [switch]$Reconfigure,          # re-run cmake configure before building
     [int]$Jobs = 8,                # MSBuild parallelism (/m:N)
     [string]$CMake = '',           # optional: full path to cmake.exe
-    [string]$MSBuild = ''          # optional: full path to MSBuild.exe
+    [string]$MSBuild = '',         # optional: full path to MSBuild.exe
+    [int]$ProgressInterval = 10    # seconds between MSBuild progress reports (0 disables)
 )
 $ErrorActionPreference = 'Stop'
 
@@ -54,6 +56,97 @@ if (-not $MSBuild) {
 }
 if (-not (Test-Path $MSBuild)) { throw "MSBuild not found; pass -MSBuild <path to MSBuild.exe>" }
 
+function Get-ProjectReferences([string]$ProjectFile)
+{
+    $references = New-Object System.Collections.Generic.List[string]
+    try {
+        $text = [System.IO.File]::ReadAllText($ProjectFile)
+    }
+    catch {
+        return $references.ToArray()
+    }
+    foreach ($match in [regex]::Matches($text, '<ProjectReference\s+Include="([^"]+)"')) {
+        $ref = $match.Groups[1].Value
+        if (-not [System.IO.Path]::IsPathRooted($ref)) {
+            $ref = Join-Path (Split-Path -Parent $ProjectFile) $ref
+        }
+        $references.Add([System.IO.Path]::GetFullPath($ref))
+    }
+    return $references.ToArray()
+}
+
+function Get-BuildCompileTargets([string]$AllBuildProject)
+{
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    $targets = New-Object System.Collections.Generic.List[string]
+    $pending = New-Object System.Collections.Generic.Stack[string]
+    foreach ($ref in Get-ProjectReferences $AllBuildProject) {
+        if ($seen.Add($ref)) {
+            $pending.Push($ref)
+        }
+    }
+    while ($pending.Count -gt 0) {
+        $project = $pending.Pop()
+        if (-not (Test-Path -LiteralPath $project)) {
+            continue
+        }
+        $text = ''
+        try {
+            $text = [System.IO.File]::ReadAllText($project)
+        }
+        catch {
+            continue
+        }
+        if ($text -match '<ClCompile\s+Include=') {
+            $targets.Add([System.IO.Path]::GetFileNameWithoutExtension($project))
+        }
+        foreach ($ref in Get-ProjectReferences $project) {
+            if ($seen.Add($ref)) {
+                $pending.Push($ref)
+            }
+        }
+    }
+    return $targets.ToArray()
+}
+
+function Get-BuildProgress([string]$LogFile, [string[]]$Targets)
+{
+    $targetSet = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($target in $Targets) {
+        [void]$targetSet.Add($target)
+    }
+    $completed = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    $lastCompleted = ''
+    if (Test-Path -LiteralPath $LogFile) {
+        try {
+            $stream = [System.IO.File]::Open(
+                $LogFile,
+                [System.IO.FileMode]::Open,
+                [System.IO.FileAccess]::Read,
+                [System.IO.FileShare]::ReadWrite
+            )
+            try {
+                $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
+                $text = $reader.ReadToEnd()
+                $reader.Dispose()
+            }
+            finally {
+                $stream.Dispose()
+            }
+            foreach ($match in [regex]::Matches($text, '([A-Za-z0-9_.\-]+)\.vcxproj -> ')) {
+                $name = $match.Groups[1].Value
+                if ($targetSet.Contains($name) -and $completed.Add($name)) {
+                    $lastCompleted = $name
+                }
+            }
+        }
+        catch {
+            # The log may be mid-write; retry on the next report.
+        }
+    }
+    return [pscustomobject]@{ Completed = $completed.Count; Last = $lastCompleted }
+}
+
 if ($Reconfigure -or -not (Test-Path (Join-Path $Build 'ALL_BUILD.vcxproj'))) {
     Write-Host '>>> CMake configure'
     Push-Location $Source
@@ -79,7 +172,53 @@ Write-Host ">>> MSBuild ($Jobs parallel)"
 # Do not pass /p:TrackFileAccess=false here: it disables the MSBuild .tlog
 # tracking used for incremental builds (the upstream CI only uses it together
 # with ccache) and forces a full rebuild on every invocation.
-& $MSBuild (Join-Path $Build 'ALL_BUILD.vcxproj') "/m:$Jobs" /p:Configuration=Release /nologo /v:m
-if ($LASTEXITCODE -ne 0) { throw "msbuild failed ($LASTEXITCODE)" }
+$allBuild = Join-Path $Build 'ALL_BUILD.vcxproj'
+$compileTargets = @(Get-BuildCompileTargets $allBuild)
+$totalTargets = $compileTargets.Count
+$progressLog = Join-Path ([System.IO.Path]::GetTempPath()) ("freecad-lite-msbuild-{0}.log" -f $PID)
+Remove-Item -LiteralPath $progressLog -Force -ErrorAction SilentlyContinue
+
+# Keep the normal console output live via the console logger and add a file
+# logger only for counting finished compile targets in the progress reports.
+$msbuildArgs = "`"$allBuild`" /m:$Jobs /p:Configuration=Release /nologo /v:m `"/flp:LogFile=$progressLog;Verbosity=minimal;Encoding=UTF-8`""
+$startInfo = New-Object System.Diagnostics.ProcessStartInfo
+$startInfo.FileName = $MSBuild
+$startInfo.Arguments = $msbuildArgs
+$startInfo.UseShellExecute = $false
+$buildStart = Get-Date
+$lastReport = $buildStart
+$process = [System.Diagnostics.Process]::Start($startInfo)
+$exitCode = -1
+try {
+    while (-not $process.HasExited) {
+        Start-Sleep -Milliseconds 500
+        if ($ProgressInterval -le 0) {
+            continue
+        }
+        $now = Get-Date
+        if (($now - $lastReport).TotalSeconds -lt $ProgressInterval) {
+            continue
+        }
+        $lastReport = $now
+        $progress = Get-BuildProgress $progressLog $compileTargets
+        $elapsed = $now - $buildStart
+        $elapsedText = '{0:00}:{1:00}:{2:00}' -f [int]$elapsed.TotalHours, $elapsed.Minutes, $elapsed.Seconds
+        $line = ">>> Progress: $($progress.Completed)/$totalTargets compile targets, elapsed $elapsedText"
+        if ($progress.Last) {
+            $line += ", last: $($progress.Last)"
+        }
+        Write-Host $line
+    }
+    $process.WaitForExit()
+    $exitCode = $process.ExitCode
+    $elapsed = (Get-Date) - $buildStart
+    $elapsedText = '{0:00}:{1:00}:{2:00}' -f [int]$elapsed.TotalHours, $elapsed.Minutes, $elapsed.Seconds
+    $final = Get-BuildProgress $progressLog $compileTargets
+    Write-Host ">>> MSBuild finished: $($final.Completed)/$totalTargets compile targets, elapsed $elapsedText"
+}
+finally {
+    Remove-Item -LiteralPath $progressLog -Force -ErrorAction SilentlyContinue
+}
+if ($exitCode -ne 0) { throw "msbuild failed ($exitCode)" }
 
 Write-Host ">>> Done: $Build\bin\FreeCAD.exe"

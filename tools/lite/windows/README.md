@@ -28,6 +28,9 @@ powershell -ExecutionPolicy Bypass -File tools\lite\windows\build_lite.ps1 -LibP
 # 日常增量编译
 powershell -ExecutionPolicy Bypass -File tools\lite\windows\build_lite.ps1 -LibPack D:\FreeCAD\libpack
 
+# 自定义进度输出间隔（秒；0 关闭）
+powershell -ExecutionPolicy Bypass -File tools\lite\windows\build_lite.ps1 -LibPack D:\FreeCAD\libpack -ProgressInterval 5
+
 # 裁剪并安装运行时（默认输出到 dist\windows\FreeCAD-Lite，可用 --dst 指定）
 # --profile 同时安装 LiteTools 模块并应用 Lite 用户配置
 python tools\lite\windows\make_lite_install.py --src build/lite --dst D:\FreeCAD\FreeCAD-Lite --profile --shortcut
@@ -39,6 +42,8 @@ python tools\lite\windows\apply_profile.py
 `--shortcut` 会在开始菜单「程序」目录创建 `FreeCAD Lite.lnk`，指向 `<dst>\bin\FreeCAD.exe`。`--profile-cfg` 可指定要修改的 `user.cfg` 路径（默认 `%APPDATA%\FreeCAD\v27-1\user.cfg`）。
 
 `build_lite.ps1` 的 MSBuild 调用**不传** `/p:TrackFileAccess=false`（该参数会关闭 `.tlog` 编译跟踪，每次调用都全量重编）。首次构建或缺少 `.tlog` 的一次构建会全量编译并生成跟踪日志，之后只重编改动的源文件与受影响的链接目标。
+
+`build_lite.ps1` 在 MSBuild 编译期间默认每 10 秒输出一次进度（已完成/总编译目标数、已耗时、最近完成的目标），可用 `-ProgressInterval <秒>` 调整，设为 `0` 关闭；编译结束时输出最终完成数与总耗时。编译目标按 `ALL_BUILD.vcxproj` 依赖图中包含 C/C++ 编译项（`ClCompile`）的工程统计。
 
 ## 精简编译（可选，默认未启用）
 
