@@ -1,0 +1,19 @@
+{
+  "title": "fix(mesh): declare PrefSpinBox custom widget in import/export preferences UI",
+  "status": "done",
+  "priority": "P1",
+  "branch": "fix/prefspinbox-ui",
+  "base": "main",
+  "opened": "2026-12-22T14:03:26+08:00",
+  "updated": "2026-12-22T14:03:40+08:00",
+  "desc": "fix(mesh): declare PrefSpinBox custom widget in import/export preferences UI",
+  "desc_chars": 76,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "src/Mod/Mesh/Gui/DlgSettingsImportExport.ui"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}
