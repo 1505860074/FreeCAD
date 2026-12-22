@@ -522,7 +522,7 @@ void AutoTransformDialog::dragFinishCallback(void* data, SoDragger*)
 Base::Vector3d AutoTransformDialog::targetWorldCenter(App::DocumentObject* object) const
 {
     if (!object || !object->isAttachedToDocument()) {
-        return {};
+        return Base::Vector3d();
     }
     const Base::Placement global = App::GeoFeature::getGlobalPlacement(object);
     if (centerOfMassProvider && centerOfMassProvider->supports(object)) {
@@ -545,7 +545,7 @@ Base::Vector3d AutoTransformDialog::computeGroupPivot() const
         ++count;
     }
     if (count == 0) {
-        return {};
+        return Base::Vector3d();
     }
     return sum / static_cast<double>(count);
 }

@@ -41,7 +41,6 @@
 #include <vector>
 
 class SoDragger;
-class SoTransformDragger;
 class QLabel;
 
 namespace App
@@ -55,6 +54,7 @@ namespace Gui
 {
 class Document;
 class QuantitySpinBox;
+class SoTransformDragger;
 class ViewProviderDragger;
 
 /**
@@ -150,7 +150,7 @@ private:
         Base::Placement initialDraggerLocal;
         Base::Placement initialPrimaryGlobal;
         Base::Placement initialPrimaryLocal;
-        Base::Vector3d pivot;
+        Base::Vector3d pivot {0.0, 0.0, 0.0};
         std::vector<GestureTarget> targets;
     };
 
@@ -162,9 +162,9 @@ private:
     void updateInfoLabel();
     void resetInputs();
 
-    void onDragStart();
-    void onDragMotion();
-    void onDragFinish();
+    void onDraggerStart();
+    void onDraggerMotion();
+    void onDraggerFinish();
     void onIncrementalInputChanged();
     void onIncrementalInputFinished();
 
