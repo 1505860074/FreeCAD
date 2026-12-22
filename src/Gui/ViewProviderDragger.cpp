@@ -331,13 +331,20 @@ void ViewProviderDragger::dragFinishCallback(void* data, [[maybe_unused]] SoDrag
     vp->draggerPlacement = vp->getDraggerPlacement();
     vp->transformDragger->clearIncrementCounts();
 
-    vp->updatePlacementFromDragger();
+    // AutoTransformDialog owns previewing and commits all targets itself when the drag ends.
+    if (!vp->autoTransformHost) {
+        vp->updatePlacementFromDragger();
+    }
 }
 
 void ViewProviderDragger::dragMotionCallback(void* data, [[maybe_unused]] SoDragger* d)
 {
     auto vp = static_cast<ViewProviderDragger*>(data);
 
+    // AutoTransformDialog previews every target, including this view provider.
+    if (vp->autoTransformHost) {
+        return;
+    }
     vp->updateTransformFromDragger();
 }
 

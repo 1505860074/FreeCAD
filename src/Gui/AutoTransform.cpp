@@ -41,12 +41,15 @@
 #include <App/PropertyStandard.h>
 #include <App/Services.h>
 #include <Base/Console.h>
+#include <Base/Converter.h>
 #include <Base/Exception.h>
 #include <Base/Rotation.h>
 #include <Base/ServiceProvider.h>
+#include <Base/Tools.h>
 #include <Base/Type.h>
 
 #include <Inventor/draggers/SoDragger.h>
+#include <Inventor/nodes/SoTransform.h>
 
 #include "Inventor/Draggers/SoTransformDragger.h"
 
@@ -197,6 +200,17 @@ Base::Vector3d transformPoint(const Base::Placement& placement, const Base::Vect
     Base::Vector3d result;
     placement.multVec(point, result);
     return result;
+}
+
+void setPreviewPlacement(ViewProvider* viewProvider, const Base::Placement& placement)
+{
+    if (!viewProvider) {
+        return;
+    }
+    if (SoTransform* node = viewProvider->getTransformNode()) {
+        node->rotation.setValue(Base::convertTo<SbRotation>(placement.getRotation()));
+        node->translation.setValue(Base::convertTo<SbVec3f>(placement.getPosition()));
+    }
 }
 
 }  // namespace
@@ -489,7 +503,7 @@ void AutoTransformDialog::onDraggerMotion()
     const Base::Placement deltaWorld
         = parentWorld * deltaParent * parentWorld.inverse();
 
-    applyWorldDelta(deltaWorld);
+    previewWorldDelta(deltaWorld);
 }
 
 void AutoTransformDialog::onDraggerFinish()
@@ -574,6 +588,9 @@ void AutoTransformDialog::beginGesture(bool isDrag)
         GestureTarget target;
         target.object = object;
         target.placement = placement;
+        target.viewProvider = Application::Instance
+            ? Application::Instance->getViewProvider(object)
+            : nullptr;
         target.initialLocal = placement->getValue();
         target.initialGlobal = App::GeoFeature::getGlobalPlacement(object);
         target.parentInverse = target.initialLocal * target.initialGlobal.inverse();
@@ -611,6 +628,7 @@ void AutoTransformDialog::applyWorldDelta(const Base::Placement& deltaWorld)
     if (!gesture.active) {
         return;
     }
+    gesture.lastDeltaWorld = deltaWorld;
     for (const auto& target : gesture.targets) {
         if (!target.object || !target.object->isAttachedToDocument() || !target.placement) {
             continue;
@@ -619,6 +637,53 @@ void AutoTransformDialog::applyWorldDelta(const Base::Placement& deltaWorld)
         const Base::Placement newLocal = target.parentInverse * newGlobal;
         if (!target.placement->getValue().isSame(newLocal, 1e-12)) {
             target.placement->setValue(newLocal);
+        }
+    }
+}
+
+void AutoTransformDialog::previewWorldDelta(const Base::Placement& deltaWorld)
+{
+    if (!gesture.active) {
+        return;
+    }
+    gesture.lastDeltaWorld = deltaWorld;
+    gesture.previewed = true;
+    for (const auto& target : gesture.targets) {
+        if (!target.object || !target.object->isAttachedToDocument()) {
+            continue;
+        }
+        const Base::Placement newGlobal = deltaWorld * target.initialGlobal;
+        const Base::Placement newLocal = target.parentInverse * newGlobal;
+        setPreviewPlacement(target.viewProvider, newLocal);
+    }
+    updateInputsFromDeltaWorld(deltaWorld);
+}
+
+void AutoTransformDialog::updateInputsFromDeltaWorld(const Base::Placement& deltaWorld)
+{
+    if (closedHandled) {
+        return;
+    }
+    const Base::Rotation rotation = deltaWorld.getRotation();
+    const Base::Vector3d rotatedPivot = rotation.multVec(gesture.pivot);
+    const Base::Vector3d translation = deltaWorld.getPosition() - gesture.pivot + rotatedPivot;
+
+    double alpha = 0.0;
+    double beta = 0.0;
+    double gamma = 0.0;
+    rotation.getEulerAngles(Base::Rotation::Extrinsic_XYZ, alpha, beta, gamma);
+
+    const std::array<double, 3> translations {translation.x, translation.y, translation.z};
+    const std::array<double, 3> rotations {alpha, beta, gamma};
+    BoolGuard guard(updatingInputs);
+    for (std::size_t i = 0; i < 3; ++i) {
+        if (translationBoxes[i]) {
+            QSignalBlocker blocker(translationBoxes[i]);
+            translationBoxes[i]->setValue(translations[i]);
+        }
+        if (rotationBoxes[i]) {
+            QSignalBlocker blocker(rotationBoxes[i]);
+            rotationBoxes[i]->setValue(rotations[i]);
         }
     }
 }
@@ -647,6 +712,20 @@ void AutoTransformDialog::finishGesture(bool closing)
     auto* vp = primaryViewProvider();
     Gui::Document* guiDoc = vp ? vp->getDocument() : nullptr;
 
+    // A dragged gesture only previews the Coin scene graph; write the final placements once.
+    if (gesture.previewed) {
+        for (const auto& target : gesture.targets) {
+            if (!target.object || !target.object->isAttachedToDocument() || !target.placement) {
+                continue;
+            }
+            const Base::Placement newGlobal = gesture.lastDeltaWorld * target.initialGlobal;
+            const Base::Placement newLocal = target.parentInverse * newGlobal;
+            if (!target.placement->getValue().isSame(newLocal, 1e-12)) {
+                target.placement->setValue(newLocal);
+            }
+        }
+    }
+
     bool changed = false;
     for (const auto& target : gesture.targets) {
         if (target.object && target.object->isAttachedToDocument() && target.placement
@@ -671,15 +750,26 @@ void AutoTransformDialog::finishGesture(bool closing)
         guiDoc->getDocument()->recompute();
     }
 
+    if (gesture.previewed) {
+        for (const auto& target : gesture.targets) {
+            if (target.object && target.object->isAttachedToDocument() && target.placement) {
+                setPreviewPlacement(target.viewProvider, target.placement->getValue());
+            }
+        }
+    }
+
     if (!closing) {
-        rebaseSession();
+        // The targets moved rigidly during the gesture, so the group pivot simply follows the
+        // last delta. Avoid an expensive center-of-mass query at the end of every drag.
+        const Base::Vector3d nextPivot = transformPoint(gesture.lastDeltaWorld, gesture.pivot);
+        rebaseSession(nextPivot);
         resetInputs();
     }
 
     gesture = GestureState {};
 }
 
-void AutoTransformDialog::rebaseSession()
+void AutoTransformDialog::rebaseSession(const std::optional<Base::Vector3d>& knownPivot)
 {
     auto* vp = primaryViewProvider();
     if (!vp || !vp->getObject() || targets.empty()) {
@@ -690,7 +780,7 @@ void AutoTransformDialog::rebaseSession()
         return;
     }
 
-    const Base::Vector3d pivot = computeGroupPivot();
+    const Base::Vector3d pivot = knownPivot ? *knownPivot : computeGroupPivot();
     const Base::Placement primaryGlobal = App::GeoFeature::getGlobalPlacement(vp->getObject());
     const Base::Placement origin = primaryGlobal.inverse()
         * Base::Placement(pivot, Base::Rotation());
