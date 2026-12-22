@@ -11659,7 +11659,7 @@
           "path": "tests/src/Mod/Assembly/App/AssemblyObject.cpp",
           "role": "",
           "core": false,
-          "lines": 159
+          "lines": 207
         },
         {
           "path": "tests/src/Mod/Assembly/App/CMakeLists.txt",

@@ -175,7 +175,8 @@ AssemblyExport App::DocumentObject* getLinkedObjFromRef(
     const App::DocumentObject* joint,
     const char* propName
 );
-// Get the moving part from a selection, which has the full path.
+// Get the moving part from a selection, either from its full sub-name path or by resolving
+// a whole selected object inside the assembly to its owning component.
 AssemblyExport App::DocumentObject* getMovingPartFromSel(
     const AssemblyObject* assemblyObject,
     App::DocumentObject* obj,

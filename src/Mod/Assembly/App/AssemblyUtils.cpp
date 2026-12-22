@@ -19,6 +19,8 @@
  *                                                                            *
  ******************************************************************************/
 
+#include <set>
+
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <TopoDS.hxx>
@@ -32,6 +34,8 @@
 #include <App/Datums.h>
 #include <App/Document.h>
 #include <App/DocumentObject.h>
+#include <App/GeoFeatureGroupExtension.h>
+#include <App/GroupExtension.h>
 #include <App/PropertyStandard.h>
 #include <App/Link.h>
 #include <App/Part.h>
@@ -679,6 +683,7 @@ App::DocumentObject* getMovingPartFromSel(
         return nullptr;
     }
 
+    App::DocumentObject* selectedObj = obj;
     auto* doc = obj->getDocument();
 
     auto names = Base::Tools::splitSubName(sub);
@@ -735,6 +740,32 @@ App::DocumentObject* getMovingPartFromSel(
         }
 
         return obj;
+    }
+
+    // Whole-object selections (for example tree selection of a part copy, or a 3D click
+    // that selected the solid inside a part) do not include the assembly in the sub-name
+    // path. Resolve the selected object to the direct child component of this assembly so
+    // clicking any geometry of a part moves the owning part as a whole.
+    if (!assemblyObject || !selectedObj || !assemblyObject->getDocument()
+        || selectedObj->getDocument() != assemblyObject->getDocument()
+        || selectedObj == assemblyObject || !assemblyObject->hasObject(selectedObj, true)) {
+        return nullptr;
+    }
+
+    App::DocumentObject* current = selectedObj;
+    std::set<App::DocumentObject*> visited;
+    while (current && current != assemblyObject && visited.insert(current).second) {
+        App::DocumentObject* parent = App::GeoFeatureGroupExtension::getGroupOfObject(current);
+        if (!parent) {
+            parent = App::GroupExtension::getGroupOfObject(current);
+        }
+        if (!parent) {
+            return nullptr;
+        }
+        if (parent == assemblyObject) {
+            return current;
+        }
+        current = parent;
     }
     return nullptr;
 }

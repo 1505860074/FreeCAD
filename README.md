@@ -66,6 +66,7 @@ pixi run test
 - **零件**（普通 `App::Part`）：只能直接包含实体对象（`Part::Feature`、导入 STEP 实体、`PartDesign::Body`），允许一个零件多个实体；禁止嵌套零件、装配体、Link、普通 Group 或 datum。独立零件（全副本建模的常态）和装配体内的零件副本 `Placement` 可编辑；只有仍被旧 `App::Link` 引用的根层零件定义保持 Identity 固定原点兼容语义。
 - **实体局部位置**：实体相对所属零件原点的 Placement 可编辑；整个零件的移动通过零件副本（或旧模型里的零件实例 `App::Link`）的 `Placement` 完成，不单独移动零件里的实体。
 - **装配体**（`Assembly::AssemblyObject`）：允许嵌套子装配体，允许直接包含独立的普通 `App::Part` 副本（无 Link 的全副本装配），也兼容旧的 `App::Link` 零件实例；保存局部 `Placement` 和 `Joints`，不保存裸露几何；根装配体 Placement 固定为 Identity，零件副本、嵌套子装配体和旧实例保存相对父级的局部 Placement。
+- **装配体多选移动**：在装配体中选中多个组件（零件副本、旧 `App::Link` 实例或子装配体）后，拖动任意已选组件或变换拖拽器会一起平移/旋转所有选中组件并保持相对位置；点击零件内部几何也会解析到所属装配组件整体，不会单独移动零件里的实体。
 - **模型约束**：普通零件只能包含实体；装配体不能直接包含裸几何；旧 `App::Link` 只能指向普通 `App::Part` 且不能是 LinkArray/LinkGroup；`AssemblyLink` 只能指向装配体。交互式加入非法对象会被过滤并抛出 `RuntimeError`；旧模型打开时会标记 Error 并提示运行转换工具，不会静默删除非法子对象。
 - **复制 / 剪切 / 粘贴**：复制实体（`PartDesign::Body` 或非 datum 的 `Part::Feature`）粘贴到活动 Part 的末端；复制独立零件或旧 `App::Link` 零件实例时，粘贴为独立的 `App::Part` 副本（包含内部实体）追加到活动 Assembly 的末端，不再创建 `App::Link`；粘贴会根据目标容器重算局部 `Placement`，保持复制前后的世界位姿一致。没有活动容器时回退到文档根层级并提示；普通对象的旧粘贴行为仍保留。剪切先写入剪贴板，再触发标准删除。
 - **旧模型转换**：`Assembly.LegacyAssemblyConverter` 模块（保留 `Assembly.StrictAssembly` 兼容导入别名）提供 `convert_document` / `convert_assembly_file`（支持多 solid 拆实体、零件原点归一化、世界位姿转局部 Placement、刚体容器提升子装配体、关节重建与几何/求解校验）。`3d_printer_design` 项目的 `scripts/assemblies/convert_to_strict.py` 是调用示例。

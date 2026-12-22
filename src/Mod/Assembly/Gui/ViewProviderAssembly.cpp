@@ -49,6 +49,8 @@
 #include <App/Link.h>
 #include <App/Document.h>
 #include <App/DocumentObject.h>
+#include <App/GeoFeatureGroupExtension.h>
+#include <App/GroupExtension.h>
 #include <App/Part.h>
 
 #include <Base/Tools.h>
@@ -801,6 +803,77 @@ App::DocumentObject* ViewProviderAssembly::getSelectedJoint()
     return nullptr;
 }
 
+namespace
+{
+App::DocumentObject* getParentGroup(App::DocumentObject* obj)
+{
+    if (!obj) {
+        return nullptr;
+    }
+    if (auto* group = App::GeoFeatureGroupExtension::getGroupOfObject(obj)) {
+        return group;
+    }
+    return App::GroupExtension::getGroupOfObject(obj);
+}
+
+bool isAncestorOrSelf(App::DocumentObject* ancestor, App::DocumentObject* obj)
+{
+    if (!ancestor || !obj) {
+        return false;
+    }
+    std::set<App::DocumentObject*> visited;
+    App::DocumentObject* current = obj;
+    while (current && visited.insert(current).second) {
+        if (current == ancestor) {
+            return true;
+        }
+        current = getParentGroup(current);
+    }
+    return false;
+}
+
+// Build a (rootObj, sub) pair so that GeoFeature::getGlobalPlacement(component, rootObj, sub)
+// resolves the component's full placement chain. Whole-object selections (tree picks or the
+// 3D "select whole object" mode) no longer start at the assembly root.
+void computeComponentSelectionPath(
+    App::DocumentObject* component,
+    App::DocumentObject*& rootObj,
+    std::string& sub
+)
+{
+    if (!component) {
+        rootObj = nullptr;
+        sub.clear();
+        return;
+    }
+
+    std::vector<std::string> names;
+    std::set<App::DocumentObject*> visited;
+    App::DocumentObject* current = component;
+    while (current && visited.insert(current).second) {
+        App::DocumentObject* parent = getParentGroup(current);
+        if (!parent || parent == current) {
+            break;
+        }
+        const char* name = current->getNameInDocument();
+        if (!name) {
+            break;
+        }
+        names.emplace_back(name);
+        current = parent;
+    }
+
+    rootObj = current;
+    sub.clear();
+    for (auto it = names.rbegin(); it != names.rend(); ++it) {
+        if (!sub.empty()) {
+            sub += '.';
+        }
+        sub += *it;
+    }
+}
+}  // namespace
+
 bool ViewProviderAssembly::getSelectedObjectsWithinAssembly(bool addPreselection, bool onlySolids)
 {
     // check the current selection, and check if any of the selected objects are within this
@@ -824,9 +897,24 @@ bool ViewProviderAssembly::getSelectedObjectsWithinAssembly(bool addPreselection
              )) {
             // getSubNames() returns ["Body001.Pad.Face14", "Body002.Pad.Face7"]
             //  if you have several objects within the same assembly selected.
+            App::DocumentObject* selRoot = selObj.getObject();
+            if (!selRoot) {
+                continue;
+            }
 
             std::vector<std::string> objsSubNames = selObj.getSubNames();
+            if (objsSubNames.empty()) {
+                // Whole-object selection (tree pick or "select whole object" mode in 3D).
+                collectMovableObjects(selRoot, "", selRoot, onlySolids);
+                continue;
+            }
+
             for (auto& subNamesStr : objsSubNames) {
+                if (subNamesStr.empty()) {
+                    collectMovableObjects(selRoot, "", selRoot, onlySolids);
+                    continue;
+                }
+
                 std::vector<std::string> subNames = Base::Tools::splitSubName(subNamesStr);
                 if (subNames.empty()) {
                     continue;
@@ -835,7 +923,6 @@ bool ViewProviderAssembly::getSelectedObjectsWithinAssembly(bool addPreselection
                     continue;
                 }
 
-                App::DocumentObject* selRoot = selObj.getObject();
                 App::DocumentObject* obj = getObjFromRef(selRoot, subNamesStr);
                 if (!obj) {
                     // In case of sub-assembly, the jointgroup would trigger the dragger.
@@ -872,7 +959,14 @@ bool ViewProviderAssembly::getSelectedObjectsWithinAssembly(bool addPreselection
                     docsToMove.clear();
                 }
 
-                docsToMove.emplace_back(obj, pPlc->getValue(), selRoot, sub);
+                App::DocumentObject* rootObj = selRoot;
+                std::string path = sub;
+                if (path.empty() || !selRoot || selRoot == obj
+                    || (selRoot->getDocument() == obj->getDocument()
+                        && !isAncestorOrSelf(selRoot, obj))) {
+                    computeComponentSelectionPath(obj, rootObj, path);
+                }
+                docsToMove.emplace_back(obj, pPlc->getValue(), rootObj, path);
             }
         }
     }
@@ -931,7 +1025,20 @@ void ViewProviderAssembly::collectMovableObjects(
     if (canDragObjectIn3d(part)) {
         auto* pPlc = part->getPlacementProperty();
         if (pPlc) {
-            docsToMove.emplace_back(part, pPlc->getValue(), selRoot, subNamePrefix);
+            for (const auto& movingObj : docsToMove) {
+                if (movingObj.obj == part) {
+                    return;
+                }
+            }
+
+            App::DocumentObject* rootObj = selRoot;
+            std::string path = subNamePrefix;
+            if (path.empty() || !selRoot || selRoot == part
+                || (selRoot->getDocument() == part->getDocument()
+                    && !isAncestorOrSelf(selRoot, part))) {
+                computeComponentSelectionPath(part, rootObj, path);
+            }
+            docsToMove.emplace_back(part, pPlc->getValue(), rootObj, path);
         }
     }
 }
@@ -939,6 +1046,7 @@ void ViewProviderAssembly::collectMovableObjects(
 ViewProviderAssembly::DragMode ViewProviderAssembly::findDragMode()
 {
     ungroundedJointDrag = false;
+    movingJoint = nullptr;
 
     auto addPartsToMove = [&](const std::vector<Assembly::ObjRef>& refs) {
         for (auto& partRef : refs) {
@@ -1221,6 +1329,12 @@ void ViewProviderAssembly::endMove()
 
 void ViewProviderAssembly::initMoveDragger()
 {
+    endMoveDragger();
+
+    if (docsToMove.empty() || !asmDragger) {
+        return;
+    }
+
     setDraggerVisibility(true);
 
     // find the placement for the dragger.
@@ -1243,8 +1357,10 @@ void ViewProviderAssembly::initMoveDragger()
 
 void ViewProviderAssembly::endMoveDragger()
 {
-    if (getDraggerVisibility()) {
+    if (asmDragger) {
         asmDragger->removeMotionCallback(draggerMotionCallback, this);
+    }
+    if (getDraggerVisibility()) {
         setDraggerVisibility(false);
     }
 }
@@ -1313,16 +1429,20 @@ void ViewProviderAssembly::onSelectionChanged(const Gui::SelectionChanges& msg)
     }
 
     if (msg.Type == Gui::SelectionChanges::AddSelection
+        || msg.Type == Gui::SelectionChanges::SetSelection
         || msg.Type == Gui::SelectionChanges::ClrSelection
         || msg.Type == Gui::SelectionChanges::RmvSelection) {
         canStartDragging = false;
     }
 
-    if (msg.Type == Gui::SelectionChanges::AddSelection) {
-        // If selected object is a single solid show dragger and init dragger move
-
+    if (msg.Type == Gui::SelectionChanges::AddSelection
+        || msg.Type == Gui::SelectionChanges::SetSelection) {
+        // If selected objects are movable components show dragger and init dragger move
         if (enableMovement && getSelectedObjectsWithinAssembly(false, true)) {
             initMoveDragger();
+        }
+        else if (enableMovement) {
+            endMoveDragger();
         }
     }
     if (msg.Type == Gui::SelectionChanges::ClrSelection

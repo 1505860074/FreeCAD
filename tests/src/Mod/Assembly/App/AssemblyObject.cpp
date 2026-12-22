@@ -9,9 +9,11 @@
 #include <App/Document.h>
 #include <App/Expression.h>
 #include <App/ObjectIdentifier.h>
+#include <App/Part.h>
 #include <Base/Console.h>
 #include <Base/Interpreter.h>
 #include <Mod/Assembly/App/AssemblyObject.h>
+#include <Mod/Assembly/App/AssemblyUtils.h>
 #include <Mod/Assembly/App/Groups.h>
 #include <src/App/InitApplication.h>
 
@@ -55,6 +57,52 @@ TEST_F(AssemblyObjectTest, createAssemblyObject)  // NOLINT
     // Act
 
     // Assert
+}
+
+TEST_F(AssemblyObjectTest, resolvesWholeObjectSelectionToAssemblyComponent)  // NOLINT
+{
+    auto* doc = getObject()->getDocument();
+    auto* root = getObject();
+
+    auto* part1 = doc->addObject<App::Part>("Part1");
+    auto* box1 = doc->addObject("Part::Box", "Box1");
+    ASSERT_NE(part1, nullptr);
+    ASSERT_NE(box1, nullptr);
+    ASSERT_EQ(part1->addObject(box1).size(), 1U);
+    ASSERT_EQ(root->addObject(part1).size(), 1U);
+
+    auto* sub = doc->addObject<Assembly::AssemblyObject>("SubAssembly");
+    auto* part2 = doc->addObject<App::Part>("Part2");
+    auto* box2 = doc->addObject("Part::Box", "Box2");
+    ASSERT_NE(sub, nullptr);
+    ASSERT_NE(part2, nullptr);
+    ASSERT_NE(box2, nullptr);
+    ASSERT_EQ(part2->addObject(box2).size(), 1U);
+    ASSERT_EQ(root->addObject(sub).size(), 1U);
+    ASSERT_EQ(sub->addObject(part2).size(), 1U);
+
+    auto* outsidePart = doc->addObject<App::Part>("OutsidePart");
+    auto* outsideBox = doc->addObject("Part::Box", "OutsideBox");
+    ASSERT_NE(outsidePart, nullptr);
+    ASSERT_NE(outsideBox, nullptr);
+    ASSERT_EQ(outsidePart->addObject(outsideBox).size(), 1U);
+
+    // Whole-object selections resolve upward to the direct component of the assembly.
+    EXPECT_EQ(Assembly::getMovingPartFromSel(root, part1, ""), part1);
+    EXPECT_EQ(Assembly::getMovingPartFromSel(root, box1, ""), part1);
+    EXPECT_EQ(Assembly::getMovingPartFromSel(root, sub, ""), sub);
+    EXPECT_EQ(Assembly::getMovingPartFromSel(root, part2, ""), sub);
+    EXPECT_EQ(Assembly::getMovingPartFromSel(root, box2, ""), sub);
+    EXPECT_EQ(Assembly::getMovingPartFromSel(sub, part2, ""), part2);
+    EXPECT_EQ(Assembly::getMovingPartFromSel(sub, box2, ""), part2);
+
+    // Legacy full-path selections rooted at the assembly still resolve as before.
+    EXPECT_EQ(Assembly::getMovingPartFromSel(root, root, "Part1.Box1.Face1"), part1);
+
+    // The assembly itself and objects outside it are not movable components.
+    EXPECT_EQ(Assembly::getMovingPartFromSel(root, root, ""), nullptr);
+    EXPECT_EQ(Assembly::getMovingPartFromSel(root, outsidePart, ""), nullptr);
+    EXPECT_EQ(Assembly::getMovingPartFromSel(root, outsideBox, ""), nullptr);
 }
 
 namespace
