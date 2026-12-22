@@ -99,8 +99,15 @@ void ViewProviderLine::attach(App::DocumentObject* obj)
 
 void ViewProviderLine::updateLineSize()
 {
+    if (!pcObject || !pcObject->isAttachedToDocument()) {
+        return;
+    }
+
     // Setup label text and line colors
     const char* name = pcObject->getNameInDocument();
+    if (!name) {
+        return;
+    }
 
     bool noRole = false;
     auto axisRoles = App::LocalCoordinateSystem::AxisRoles;
