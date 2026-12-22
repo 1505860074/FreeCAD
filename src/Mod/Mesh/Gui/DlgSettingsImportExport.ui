@@ -83,7 +83,7 @@
       <item row="2" column="0">
        <widget class="QLabel" name="labelStlMaxFacets">
         <property name="toolTip">
-         <string>Meshes with more triangles than this are imported as meshes only, because automatic solid conversion can take a very long time and freeze the interface.</string>
+         <string>Meshes with more triangles than this trigger automatic decimation before conversion. If decimation is disabled they are imported as meshes only, because automatic solid conversion can take a very long time and freeze the interface.</string>
         </property>
         <property name="text">
          <string>Max triangles for auto-convert</string>
@@ -93,7 +93,7 @@
       <item row="2" column="1">
        <widget class="Gui::PrefSpinBox" name="stlAutoConvertMaxFacets">
         <property name="toolTip">
-         <string>Maximum triangle count for automatic STL-to-solid conversion. Set a larger value to convert more complex meshes automatically.</string>
+         <string>Maximum triangle count for automatic STL-to-solid conversion. Set a larger value to convert more complex meshes without decimation.</string>
         </property>
         <property name="minimum">
          <number>100</number>
@@ -109,6 +109,60 @@
         </property>
         <property name="prefEntry" stdset="0">
          <cstring>StlAutoConvertMaxFacets</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/Mesh</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="0" colspan="2">
+       <widget class="Gui::PrefCheckBox" name="stlAutoDecimateToLimit">
+        <property name="toolTip">
+         <string>When an STL mesh has more triangles than the auto-convert limit, decimate a working copy to the target triangle count and convert that copy to a solid. The original imported mesh is kept hidden.</string>
+        </property>
+        <property name="text">
+         <string>Decimate oversized meshes before auto-convert</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>StlAutoDecimateToLimit</cstring>
+        </property>
+        <property name="prefPath" stdset="0">
+         <cstring>Mod/Mesh</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="0">
+       <widget class="QLabel" name="labelStlDecimateTarget">
+        <property name="toolTip">
+         <string>Target triangle count for the decimated mesh used to build the solid. Lower values convert faster.</string>
+        </property>
+        <property name="text">
+         <string>Decimation target triangles</string>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="1">
+       <widget class="Gui::PrefSpinBox" name="stlAutoDecimateTarget">
+        <property name="toolTip">
+         <string>Triangle count that oversized meshes are decimated to before automatic solid conversion. Lower values convert faster but lose more detail.</string>
+        </property>
+        <property name="minimum">
+         <number>100</number>
+        </property>
+        <property name="maximum">
+         <number>10000000</number>
+        </property>
+        <property name="singleStep">
+         <number>1000</number>
+        </property>
+        <property name="value">
+         <number>10000</number>
+        </property>
+        <property name="prefEntry" stdset="0">
+         <cstring>StlAutoDecimateTarget</cstring>
         </property>
         <property name="prefPath" stdset="0">
          <cstring>Mod/Mesh</cstring>

@@ -5761,7 +5761,7 @@
           "path": "src/Mod/Mesh/MeshImport.py",
           "role": "",
           "core": false,
-          "lines": 902
+          "lines": 1910
         },
         {
           "path": "src/Mod/Mesh/MeshTestsGui.py",
@@ -12553,7 +12553,7 @@
           "path": "tools/lite/linux/apply_profile.py",
           "role": "",
           "core": true,
-          "lines": 403
+          "lines": 408
         },
         {
           "path": "tools/lite/linux/build_lite.sh",

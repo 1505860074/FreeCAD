@@ -665,9 +665,17 @@ class StlImportTestCases(unittest.TestCase):
         self.oldMaxFacets = self.prefs.GetInt(
             MeshImport.MAX_FACETS_PREF, MeshImport.DEFAULT_MAX_FACETS
         )
+        self.oldDecimate = self.prefs.GetBool(MeshImport.DECIMATE_PREF, True)
+        self.oldDecimateTarget = self.prefs.GetInt(
+            MeshImport.DECIMATE_TARGET_PREF, MeshImport.DEFAULT_DECIMATE_TARGET
+        )
         self.prefs.SetBool(MeshImport.AUTO_CONVERT_PREF, True)
         self.prefs.SetFloat(MeshImport.TOLERANCE_PREF, 0.1)
         self.prefs.SetInt(MeshImport.MAX_FACETS_PREF, MeshImport.DEFAULT_MAX_FACETS)
+        self.prefs.SetBool(MeshImport.DECIMATE_PREF, True)
+        self.prefs.SetInt(
+            MeshImport.DECIMATE_TARGET_PREF, MeshImport.DEFAULT_DECIMATE_TARGET
+        )
 
         self.doc = FreeCAD.newDocument("StlImportTest")
 
@@ -675,6 +683,8 @@ class StlImportTestCases(unittest.TestCase):
         self.prefs.SetBool(MeshImport.AUTO_CONVERT_PREF, self.oldAutoConvert)
         self.prefs.SetFloat(MeshImport.TOLERANCE_PREF, self.oldTolerance)
         self.prefs.SetInt(MeshImport.MAX_FACETS_PREF, self.oldMaxFacets)
+        self.prefs.SetBool(MeshImport.DECIMATE_PREF, self.oldDecimate)
+        self.prefs.SetInt(MeshImport.DECIMATE_TARGET_PREF, self.oldDecimateTarget)
         if self.doc.Name in FreeCAD.listDocuments():
             FreeCAD.closeDocument(self.doc.Name)
 
@@ -755,8 +765,9 @@ class StlImportTestCases(unittest.TestCase):
             self.assertFalse(body.Shape.isNull())
             self.assertAlmostEqual(body.Shape.Volume, 1000.0, places=3)
 
-    def testMeshAboveFacetLimitKeepsMeshOnly(self):
+    def testMeshAboveFacetLimitKeepsMeshOnlyWhenDecimationDisabled(self):
         self.prefs.SetInt(MeshImport.MAX_FACETS_PREF, 10)
+        self.prefs.SetBool(MeshImport.DECIMATE_PREF, False)
         MeshImport.insert(self.stlFile, self.doc.Name)
         self.doc.recompute()
 
@@ -765,6 +776,40 @@ class StlImportTestCases(unittest.TestCase):
         self.assertTrue(meshes[0].Visibility)
         self.assertEqual(len([o for o in self.doc.Objects if o.TypeId == "Part::Feature"]), 0)
         self.assertEqual(len([o for o in self.doc.Objects if o.TypeId == "PartDesign::Body"]), 0)
+
+    def testMeshAboveFacetLimitIsDecimatedAndConverted(self):
+        import Part
+
+        sphere = Part.makeSphere(10.0)
+        vertices, facets = sphere.tessellate(1.0)
+        mesh = Mesh.Mesh((vertices, facets))
+        facetCount = mesh.CountFacets
+        self.assertGreater(facetCount, 300)
+        sphereStl = os.path.join(self.tempDir.name, "sphere.stl")
+        mesh.write(sphereStl)
+
+        target = max(facetCount // 4, 300)
+        self.prefs.SetInt(MeshImport.MAX_FACETS_PREF, facetCount // 2)
+        self.prefs.SetInt(MeshImport.DECIMATE_TARGET_PREF, target)
+        MeshImport.insert(sphereStl, self.doc.Name)
+        self.doc.recompute()
+
+        meshes = [o for o in self.doc.Objects if o.isDerivedFrom("Mesh::Feature")]
+        solids = [o for o in self.doc.Objects if o.TypeId == "Part::Feature"]
+        bodies = [o for o in self.doc.Objects if o.TypeId == "PartDesign::Body"]
+        self.assertEqual(len(meshes), 1)
+        self.assertEqual(meshes[0].Mesh.CountFacets, facetCount)
+        self.assertFalse(meshes[0].Visibility)
+        self.assertEqual(len(solids), 1)
+        self.assertEqual(len(bodies), 1)
+        self.assertTrue(bodies[0].Visibility)
+
+        shape = solids[0].Shape
+        self.assertTrue(shape.isValid())
+        self.assertTrue(shape.isClosed())
+        self.assertLess(len(shape.Faces), facetCount)
+        self.assertAlmostEqual(shape.Volume, sphere.Volume, delta=0.05 * sphere.Volume)
+        self.assertEqual(bodies[0].BaseFeature, solids[0])
 
     def testMeshAtFacetLimitIsConverted(self):
         self.prefs.SetInt(MeshImport.MAX_FACETS_PREF, 12)
