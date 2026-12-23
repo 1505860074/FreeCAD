@@ -281,5 +281,45 @@ class TestActiveObject(unittest.TestCase):
         tools[0].ViewObject.show()
         self.assertEqual(tools[0].ViewObject.SwitchNode.whichChild.getValue(), toolMode)
 
+    def testNewBodyUnderActiveAssembly(self):
+        assembly = self.doc.addObject("Assembly::AssemblyObject", "Assembly")
+        rootPart = self.doc.addObject("App::Part", "RootPart")
+        FreeCADGui.activateView("Gui::View3DInventor", True)
+        view = FreeCADGui.activeView()
+        view.setActiveObject("assembly", assembly)
+        # A stale active part outside the assembly must not receive the new body.
+        view.setActiveObject("part", rootPart)
+        view.setActiveObject("pdbody", None)
+
+        FreeCADGui.runCommand("PartDesign_Body")
+
+        assemblyParts = [obj for obj in assembly.Group if obj.TypeId == "App::Part"]
+        self.assertEqual(len(assemblyParts), 1)
+        newPart = assemblyParts[0]
+        bodies = [obj for obj in newPart.Group if obj.TypeId == "PartDesign::Body"]
+        self.assertEqual(len(bodies), 1)
+        self.assertEqual([obj for obj in rootPart.Group if obj.TypeId == "PartDesign::Body"], [])
+        self.assertIs(view.getActiveObject("part"), newPart)
+        self.assertIs(view.getActiveObject("pdbody"), bodies[0])
+
+    def testNewPartUnderActiveAssembly(self):
+        assembly = self.doc.addObject("Assembly::AssemblyObject", "Assembly")
+        existingPart = self.doc.addObject("App::Part", "ExistingPart")
+        assembly.addObject(existingPart)
+        FreeCADGui.activateView("Gui::View3DInventor", True)
+        view = FreeCADGui.activeView()
+        view.setActiveObject("assembly", assembly)
+        # An active part inside the assembly must not become the parent of the new part.
+        view.setActiveObject("part", existingPart)
+
+        FreeCADGui.runCommand("Std_Part")
+
+        assemblyParts = [obj for obj in assembly.Group if obj.TypeId == "App::Part"]
+        self.assertEqual(len(assemblyParts), 2)
+        self.assertEqual([obj for obj in existingPart.Group if obj.TypeId == "App::Part"], [])
+        newParts = [obj for obj in assemblyParts if obj is not existingPart]
+        self.assertEqual(len(newParts), 1)
+        self.assertIs(view.getActiveObject("part"), newParts[0])
+
     def tearDown(self):
         FreeCAD.closeDocument("PartDesignTestSketch")

@@ -555,7 +555,7 @@ void CmdPartDesignClone::activated(int iMsg)
             std::stringstream() << "addObject('PartDesign::Body','" << bodyName << "')"
         );
 
-        App::Part* actPart = PartDesignGui::getActivePart();
+        App::Part* actPart = PartDesignGui::getOrCreateSolidTargetPart();
         if (actPart && actPart->getDocument() == obj->getDocument()) {
             Gui::cmdAppDocument(
                 obj,

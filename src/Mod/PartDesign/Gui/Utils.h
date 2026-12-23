@@ -99,6 +99,9 @@ PartDesign::Body* getBodyFor(
 
 App::Part* getPartFor(const App::DocumentObject*, bool messageIfNot);
 App::Part* getActivePart();
+/// Return the part container for a newly created solid entity. When an assembly is active
+/// without a valid active part inside it, a new plain App::Part is created in that assembly.
+App::Part* getOrCreateSolidTargetPart();
 
 /// Fix sketch support after moving a free sketch into a body
 void fixSketchSupport(Sketcher::SketchObject* sketch);

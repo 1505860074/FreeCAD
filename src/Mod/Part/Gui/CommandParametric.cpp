@@ -30,6 +30,7 @@
 
 #include <App/Part.h>
 #include <Base/Tools.h>
+#include <Gui/ActiveObjectTarget.h>
 #include <Gui/Application.h>
 #include <Gui/Command.h>
 #include <Gui/Document.h>
@@ -41,17 +42,14 @@
 //===========================================================================
 namespace
 {
-QString getAutoGroupCommandStr()
-// Helper function to get the python code to add the newly created object to the active Part object
-// if present
+QString getAutoGroupCommandStr(App::Part* activePart)
+// Helper function to get the python code to add the newly created object to the active Part
+// object if present.
 {
-    App::Part* activePart = Gui::Application::Instance->activeView()->getActiveObject<App::Part*>(
-        "part"
-    );
     if (activePart) {
         QString activePartName = QString::fromUtf8(activePart->getNameInDocument());
         return QStringLiteral(
-                   "App.ActiveDocument.getObject('%1\')."
+                   "App.ActiveDocument.getObject('%1')."
                    "addObject(App.ActiveDocument.ActiveObject)\n"
         )
             .arg(activePartName);
@@ -83,12 +81,13 @@ void CmdPartCylinder::activated(int iMsg)
     std::string name = qApp->translate("CmdPartCylinder", "Cylinder").toUtf8().toStdString();
     name = Base::Tools::escapeEncodeString(name);
     openCommand(name);
+    App::Part* targetPart = Gui::getOrCreateSolidTargetPart();
 
     runCommand(Doc, "App.ActiveDocument.addObject(\"Part::Cylinder\",\"Cylinder\")");
     QString cmd = QStringLiteral("App.ActiveDocument.ActiveObject.Label = \"%1\"")
                       .arg(QString::fromUtf8(name.c_str()));
     runCommand(Doc, cmd.toUtf8());
-    runCommand(Doc, getAutoGroupCommandStr().toUtf8());
+    runCommand(Doc, getAutoGroupCommandStr(targetPart).toUtf8());
     commitCommand();
     updateActive();
     runCommand(Gui, "Gui.ActiveDocument.ActiveView.sendMessage(\"ViewFit\")");
@@ -127,12 +126,13 @@ void CmdPartBox::activated(int iMsg)
     std::string name = qApp->translate("CmdPartBox", "Cube").toUtf8().toStdString();
     name = Base::Tools::escapeEncodeString(name);
     openCommand(name);
+    App::Part* targetPart = Gui::getOrCreateSolidTargetPart();
 
     runCommand(Doc, "App.ActiveDocument.addObject(\"Part::Box\",\"Box\")");
     QString cmd = QStringLiteral("App.ActiveDocument.ActiveObject.Label = \"%1\"")
                       .arg(QString::fromUtf8(name.c_str()));
     runCommand(Doc, cmd.toUtf8());
-    runCommand(Doc, getAutoGroupCommandStr().toUtf8());
+    runCommand(Doc, getAutoGroupCommandStr(targetPart).toUtf8());
     commitCommand();
     updateActive();
     runCommand(Gui, "Gui.ActiveDocument.ActiveView.sendMessage(\"ViewFit\")");
@@ -171,12 +171,13 @@ void CmdPartSphere::activated(int iMsg)
     std::string name = qApp->translate("CmdPartSphere", "Sphere").toUtf8().toStdString();
     name = Base::Tools::escapeEncodeString(name);
     openCommand(name);
+    App::Part* targetPart = Gui::getOrCreateSolidTargetPart();
 
     runCommand(Doc, "App.ActiveDocument.addObject(\"Part::Sphere\",\"Sphere\")");
     QString cmd = QStringLiteral("App.ActiveDocument.ActiveObject.Label = \"%1\"")
                       .arg(QString::fromUtf8(name.c_str()));
     runCommand(Doc, cmd.toUtf8());
-    runCommand(Doc, getAutoGroupCommandStr().toUtf8());
+    runCommand(Doc, getAutoGroupCommandStr(targetPart).toUtf8());
     commitCommand();
     updateActive();
     runCommand(Gui, "Gui.ActiveDocument.ActiveView.sendMessage(\"ViewFit\")");
@@ -215,12 +216,13 @@ void CmdPartCone::activated(int iMsg)
     std::string name = qApp->translate("CmdPartCone", "Cone").toUtf8().toStdString();
     name = Base::Tools::escapeEncodeString(name);
     openCommand(name);
+    App::Part* targetPart = Gui::getOrCreateSolidTargetPart();
 
     runCommand(Doc, "App.ActiveDocument.addObject(\"Part::Cone\",\"Cone\")");
     QString cmd = QStringLiteral("App.ActiveDocument.ActiveObject.Label = \"%1\"")
                       .arg(QString::fromUtf8(name.c_str()));
     runCommand(Doc, cmd.toUtf8());
-    runCommand(Doc, getAutoGroupCommandStr().toUtf8());
+    runCommand(Doc, getAutoGroupCommandStr(targetPart).toUtf8());
     commitCommand();
     updateActive();
     runCommand(Gui, "Gui.ActiveDocument.ActiveView.sendMessage(\"ViewFit\")");
@@ -259,12 +261,13 @@ void CmdPartTorus::activated(int iMsg)
     std::string name = qApp->translate("CmdPartTorus", "Torus").toUtf8().toStdString();
     name = Base::Tools::escapeEncodeString(name);
     openCommand(name);
+    App::Part* targetPart = Gui::getOrCreateSolidTargetPart();
 
     runCommand(Doc, "App.ActiveDocument.addObject(\"Part::Torus\",\"Torus\")");
     QString cmd = QStringLiteral("App.ActiveDocument.ActiveObject.Label = \"%1\"")
                       .arg(QString::fromUtf8(name.c_str()));
     runCommand(Doc, cmd.toUtf8());
-    runCommand(Doc, getAutoGroupCommandStr().toUtf8());
+    runCommand(Doc, getAutoGroupCommandStr(targetPart).toUtf8());
     commitCommand();
     updateActive();
     runCommand(Gui, "Gui.ActiveDocument.ActiveView.sendMessage(\"ViewFit\")");
