@@ -323,7 +323,7 @@ private:
 
     void tryAddNewBodyToActivePart()
     {
-        App::Part* activePart = PartDesignGui::getActivePart();
+        App::Part* activePart = PartDesignGui::getOrCreateSolidTargetPart();
         if (activePart) {
             activePart->addObject(activeBody);
         }
@@ -587,7 +587,7 @@ private:
 
     void tryAddNewBodyToActivePart()
     {
-        App::Part* activePart = PartDesignGui::getActivePart();
+        App::Part* activePart = PartDesignGui::getOrCreateSolidTargetPart();
         if (activePart) {
             activePart->addObject(activeBody);
         }

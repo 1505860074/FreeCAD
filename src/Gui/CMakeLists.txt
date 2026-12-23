@@ -1208,6 +1208,7 @@ SET(View_CPP_SRCS
     GraphvizView.cpp
     ImageView.cpp
     ActiveObjectList.cpp
+    ActiveObjectTarget.cpp
 )
 SET(View_HPP_SRCS
     MDIView.h
@@ -1217,6 +1218,7 @@ SET(View_HPP_SRCS
     GraphvizView.h
     ImageView.h
     ActiveObjectList.h
+    ActiveObjectTarget.h
 )
 SET(View_SRCS
     ${View_CPP_SRCS}

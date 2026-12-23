@@ -120,8 +120,6 @@ void CmdPartDesignBody::activated(int iMsg)
 {
     Q_UNUSED(iMsg);
 
-    App::Part* actPart = PartDesignGui::getActivePart();
-
     std::vector<App::DocumentObject*> features = getSelection().getObjectsOfType(
         App::DocumentObject::getClassTypeId()
     );
@@ -242,7 +240,7 @@ void CmdPartDesignBody::activated(int iMsg)
         bodyString,
         Gui::asString(allowCompound)
     );
-    if (actPart) {
+    if (App::Part* actPart = PartDesignGui::getOrCreateSolidTargetPart()) {
         // BaseFeature placement is computed in the body's local coordinate system.
         // Put the body in its final Part container before assigning the base.
         doCommand(

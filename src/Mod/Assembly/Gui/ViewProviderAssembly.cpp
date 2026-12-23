@@ -298,15 +298,20 @@ bool ViewProviderAssembly::setEdit(int mode)
         getDocument()->setEditRestore(true);
         autoCollapseOnDeactivation = false;
 
-        // Set the part as 'Activated' ie bold in the tree.
+        // Set the part as 'Activated' ie bold in the tree. Clear stale part/body keys so
+        // commands creating new parts or solids start from the active assembly.
         Gui::Command::doCommand(
             Gui::Command::Gui,
             "appDoc = App.getDocument('%s')\n"
             "Gui.getDocument(appDoc).ActiveView.setActiveObject('%s', "
-            "appDoc.getObject('%s'))",
+            "appDoc.getObject('%s'))\n"
+            "Gui.getDocument(appDoc).ActiveView.setActiveObject('%s', None)\n"
+            "Gui.getDocument(appDoc).ActiveView.setActiveObject('%s', None)",
             this->getObject()->getDocument()->getName(),
             ASSEMBLYKEY,
-            this->getObject()->getNameInDocument()
+            this->getObject()->getNameInDocument(),
+            PARTKEY,
+            PDBODYKEY
         );
 
         setDragger();

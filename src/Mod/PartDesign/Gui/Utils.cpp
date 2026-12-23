@@ -31,6 +31,7 @@
 #include <App/Origin.h>
 #include <App/Datums.h>
 #include <App/Part.h>
+#include <Gui/ActiveObjectTarget.h>
 #include <Gui/Application.h>
 #include <Gui/CommandT.h>
 #include <Gui/MainWindow.h>
@@ -231,6 +232,9 @@ PartDesign::Body* makeBody(App::Document* doc)
 
     auto body = dynamic_cast<PartDesign::Body*>(doc->getObject(bodyName.c_str()));
     if (body) {
+        if (App::Part* part = getOrCreateSolidTargetPart()) {
+            part->addObject(body);
+        }
         makeBodyActive(body, doc);
     }
     return body;
@@ -286,6 +290,11 @@ App::Part* getActivePart()
     else {
         return nullptr;
     }
+}
+
+App::Part* getOrCreateSolidTargetPart()
+{
+    return Gui::getOrCreateSolidTargetPart();
 }
 
 App::Part* getPartFor(const App::DocumentObject* obj, bool messageIfNot)

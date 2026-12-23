@@ -37,13 +37,13 @@
       "tools"
     ],
     "children_hash": "addf50a79764",
-    "file_count": 8814
+    "file_count": 8816
   },
   "dirs": [
     {
       "path": ".",
       "role": "",
-      "file_count": 8814,
+      "file_count": 8816,
       "summary": "",
       "files": [
         {
@@ -1449,7 +1449,7 @@
     {
       "path": "src",
       "role": "",
-      "file_count": 8153,
+      "file_count": 8155,
       "summary": "",
       "files": [
         {
@@ -2969,17 +2969,17 @@
     {
       "path": "src/Gui",
       "role": "",
-      "file_count": 1822,
+      "file_count": 1824,
       "summary": "",
       "files": [
         {
           "path": "src/Gui/CMakeLists.txt",
           "role": "",
           "core": true,
-          "lines": 1556
+          "lines": 1558
         }
       ],
-      "rest": "其余 473 个：217 个 cpp、209 个 h、25 个 pyi"
+      "rest": "其余 475 个：218 个 cpp、210 个 h、25 个 pyi"
     },
     {
       "path": "src/Gui/3Dconnexion",

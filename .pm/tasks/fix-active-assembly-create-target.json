@@ -1,0 +1,32 @@
+{
+  "title": "修复活动装配体下新建零件/实体落到根目录",
+  "status": "done",
+  "priority": "P1",
+  "branch": "fix/active-assembly-create-target",
+  "base": "main",
+  "opened": "2026-12-23T13:18:56+08:00",
+  "updated": "2026-12-23T13:24:28+08:00",
+  "desc": "修复活动装配体下新建零件/实体落到根目录",
+  "desc_chars": 20,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "src/Gui/ActiveObjectTarget.cpp",
+    "src/Gui/ActiveObjectTarget.h",
+    "src/Gui/CMakeLists.txt",
+    "src/Gui/CommandStructure.cpp",
+    "src/Gui/Tree.cpp",
+    "src/Mod/Assembly/Gui/ViewProviderAssembly.cpp",
+    "src/Mod/Part/Gui/CommandParametric.cpp",
+    "src/Mod/Part/Gui/DlgPrimitives.cpp",
+    "src/Mod/PartDesign/Gui/Command.cpp",
+    "src/Mod/PartDesign/Gui/CommandBody.cpp",
+    "src/Mod/PartDesign/Gui/SketchWorkflow.cpp",
+    "src/Mod/PartDesign/Gui/Utils.cpp",
+    "src/Mod/PartDesign/Gui/Utils.h",
+    "src/Mod/PartDesign/PartDesignTests/TestActiveObject.py"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

@@ -4648,15 +4648,26 @@ void TreeWidget::setActiveEntityForObject(DocumentItem* docItem, DocumentObjectI
     }
 
     // Call the view API directly (no command/undo transaction, no workbench switch) to avoid the
-    // cost and side effects of assureWorkbench().
+    // cost and side effects of assureWorkbench(). Clear stale finer-grained active keys so they
+    // cannot redirect creation commands into the previous container.
     if (assembly && !view->isActiveObject(assembly, ASSEMBLYKEY)) {
         view->setActiveObject(assembly, ASSEMBLYKEY);
     }
-    if (part && !view->isActiveObject(part, PARTKEY)) {
-        view->setActiveObject(part, PARTKEY);
+    if (part) {
+        if (!view->isActiveObject(part, PARTKEY)) {
+            view->setActiveObject(part, PARTKEY);
+        }
     }
-    if (body && !view->isActiveObject(body, PDBODYKEY)) {
-        view->setActiveObject(body, PDBODYKEY);
+    else if (assembly && view->hasActiveObject(PARTKEY)) {
+        view->setActiveObject(nullptr, PARTKEY);
+    }
+    if (body) {
+        if (!view->isActiveObject(body, PDBODYKEY)) {
+            view->setActiveObject(body, PDBODYKEY);
+        }
+    }
+    else if ((assembly || part) && view->hasActiveObject(PDBODYKEY)) {
+        view->setActiveObject(nullptr, PDBODYKEY);
     }
 }
 
