@@ -1,0 +1,21 @@
+{
+  "title": "把自动保存默认间隔改为 3 分钟",
+  "status": "done",
+  "priority": "P1",
+  "branch": "fix/autosave-default-3min",
+  "base": "main",
+  "opened": "2026-12-23T13:34:43+08:00",
+  "updated": "2026-12-23T13:35:00+08:00",
+  "desc": "把自动保存默认间隔改为 3 分钟",
+  "desc_chars": 16,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "src/Gui/AutoSaver.cpp",
+    "src/Gui/PreferencePages/DlgSettingsDocument.ui",
+    "src/Gui/StartupProcess.cpp"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

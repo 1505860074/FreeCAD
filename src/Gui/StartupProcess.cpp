@@ -250,7 +250,7 @@ void StartupPostProcess::setProcessMessages()
 void StartupPostProcess::setAutoSaving()
 {
     ParameterGrp::handle hDocGrp = WindowParameter::getDefaultParameter()->GetGroup("Document");
-    int timeout = int(hDocGrp->GetInt("AutoSaveTimeout", 15L));  // 15 min
+    int timeout = int(hDocGrp->GetInt("AutoSaveTimeout", 3L));  // 3 min
     if (!hDocGrp->GetBool("AutoSaveEnabled", true)) {
         timeout = 0;
     }

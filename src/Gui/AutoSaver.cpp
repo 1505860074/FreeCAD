@@ -64,7 +64,7 @@ bool isGuiDocumentStableForAutoSave(const App::Document* doc)
 }  // namespace
 
 AutoSaver* AutoSaver::self = nullptr;
-const int AutoSaveTimeout = 900000;
+const int AutoSaveTimeout = 180000;  // 3 min
 
 AutoSaver::AutoSaver(QObject* parent)
     : QObject(parent)
