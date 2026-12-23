@@ -14,9 +14,15 @@
 
 ## 提交与推送（强制）
 
-- 每次修改完成后都必须自动用 `~/.local/bin/git-finish ... --merge --push` 收尾：提交到当前工作树分支、合并回 `main`，并推送到远程 `origin/main`。
+- 每次修改完成后都必须自动用 `~/.local/bin/git-finish ... --merge --push` 收尾：提交到当前工作树分支、合并回 `main`，并推送到当前分支远端（本项目远程名为 `freecad-lite`，即 `freecad-lite/main`；`upstream` 指向 `FreeCAD/FreeCAD`，不推送）。
 - 不要只停留在工作树未提交状态，也不需要再询问用户是否合并/推送；推送失败时必须明确报告卡在哪一步。
 - 自动收尾只包含提交、合并和推送，不包含构建；构建/安装/打包必须先询问用户并等待同意。
+
+## 联动项目：3d 打印机项目（3d_printer_design）
+
+- 姊妹项目：`/home/pc/github_repos/3d_printer_design`（别名 3d 打印机 / 3d打印机 / 朱雀打印机 / 朱雀 V1.0；远端 `origin` = `git@github.com:1505860074/3d_printer_design.git`，基准分支 `main`）。
+- 两个项目配套使用：FreeCAD Lite 为 3d 打印机的参数化建模、脚本与模型提供运行环境，3d 打印机项目是 FreeCAD Lite 的主要使用方与模型/脚本示例。
+- **联动合并与推送（强制）**：每次在本项目完成修改并合并、推送后，必须同时检查 3d 打印机项目的 `main` 分支——有未提交改动或未推送提交时，一并提交、合并并推送到它的 `origin/main`；没有改动时也要 `git fetch origin` 确认 `main` 与 `origin/main` 一致。两个项目都完成后再报告推送结果；任一项目推送失败都要明确说明卡在哪一步，不得当作成功。
 
 ## 项目状态
 

@@ -1,0 +1,20 @@
+{
+  "title": "在两个项目提示词中互加联动合并推送规则",
+  "status": "done",
+  "priority": "P1",
+  "branch": "docs/cross-project-sync",
+  "base": "main",
+  "opened": "2026-12-23T21:28:29+08:00",
+  "updated": "2026-12-23T21:28:52+08:00",
+  "desc": "在两个项目提示词中互加联动合并推送规则",
+  "desc_chars": 19,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    ".claude/CLAUDE.md",
+    "AGENTS.md"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}
