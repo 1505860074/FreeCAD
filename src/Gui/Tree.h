@@ -254,6 +254,9 @@ private:
     void clearRevealSession();
     void recordRevealManualState(DocumentObjectItem* item);
     void setActiveEntityForObject(DocumentItem* docItem, DocumentObjectItem* target);
+    void setActiveEntityForSelectedSketch(
+        const std::vector<SelectionSingleton::SelObj>& sels
+    );
 
     // Helpers for the two-stage "Select All" feature
     void selectGroupItems(const QTreeWidgetItem* group, bool recursive);

@@ -1,0 +1,21 @@
+{
+  "title": "选择草图时自动将其所属零件/实体设为活动实体",
+  "status": "done",
+  "priority": "P1",
+  "branch": "feat/sketch-select-active-entity",
+  "base": "main",
+  "opened": "2026-12-23T13:20:39+08:00",
+  "updated": "2026-12-23T13:21:59+08:00",
+  "desc": "选择草图时自动将其所属零件/实体设为活动实体",
+  "desc_chars": 22,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "README.md",
+    "src/Gui/Tree.cpp",
+    "src/Gui/Tree.h"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

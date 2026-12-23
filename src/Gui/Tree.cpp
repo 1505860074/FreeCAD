@@ -4649,14 +4649,74 @@ void TreeWidget::setActiveEntityForObject(DocumentItem* docItem, DocumentObjectI
 
     // Call the view API directly (no command/undo transaction, no workbench switch) to avoid the
     // cost and side effects of assureWorkbench().
-    if (assembly) {
+    if (assembly && !view->isActiveObject(assembly, ASSEMBLYKEY)) {
         view->setActiveObject(assembly, ASSEMBLYKEY);
     }
-    if (part) {
+    if (part && !view->isActiveObject(part, PARTKEY)) {
         view->setActiveObject(part, PARTKEY);
     }
-    if (body) {
+    if (body && !view->isActiveObject(body, PDBODYKEY)) {
         view->setActiveObject(body, PDBODYKEY);
+    }
+}
+
+void TreeWidget::setActiveEntityForSelectedSketch(
+    const std::vector<SelectionSingleton::SelObj>& sels
+)
+{
+    static const Base::Type sketchType = Base::Type::fromName("Sketcher::SketchObject");
+    if (sketchType.isBad() || sels.empty()) {
+        return;
+    }
+
+    // Only handle a single sketch (or sub-elements of the same sketch).
+    App::DocumentObject* sketch = nullptr;
+    for (const auto& sel : sels) {
+        auto* obj = sel.pResolvedObject ? sel.pResolvedObject : sel.pObject;
+        if (!obj || !obj->isAttachedToDocument() || !obj->isDerivedFrom(sketchType)) {
+            return;
+        }
+        if (!sketch) {
+            sketch = obj;
+        }
+        else if (sketch != obj) {
+            return;
+        }
+    }
+    if (!sketch) {
+        return;
+    }
+
+    auto* appDoc = sketch->getDocument();
+    if (!appDoc || appDoc->testStatus(App::Document::Restoring)
+        || appDoc->testStatus(App::Document::Importing)) {
+        return;
+    }
+    Gui::Document* guiDoc = Application::Instance->getDocument(appDoc);
+    if (!guiDoc) {
+        return;
+    }
+    auto itDoc = DocumentMap.find(guiDoc);
+    if (itDoc == DocumentMap.end() || !itDoc->second) {
+        return;
+    }
+    DocumentItem* docItem = itDoc->second;
+    auto itObj = docItem->ObjectMap.find(sketch);
+    if (itObj == docItem->ObjectMap.end() || !itObj->second) {
+        return;
+    }
+    const auto& data = *itObj->second;
+    DocumentObjectItem* target = data.rootItem;
+    if (!target) {
+        for (auto* item : data.items) {
+            if (item) {
+                target = item;
+                break;
+            }
+        }
+    }
+    if (target) {
+        setActiveEntityForObject(docItem, target);
     }
 }
 
@@ -4668,13 +4728,13 @@ void TreeWidget::onSelectTimer()
     pendingRevealObject = App::SubObjectT();
 
     const bool autoReveal = TreeParams::getAutoRevealSelectedSubElement();
-    std::vector<SelectionSingleton::SelObj> sels;
+    std::vector<SelectionSingleton::SelObj> sels
+        = Selection().getSelection("*", ResolveMode::NoResolve);
     Gui::Document* revealDoc = nullptr;
     App::DocumentObject* revealObj = nullptr;
     std::string revealSub;
     bool revealCandidate = false;
     if (autoReveal) {
-        sels = Selection().getSelection("*", ResolveMode::NoResolve);
         if (pendingViewportPick && sels.size() == 1) {
             if (App::DocumentObject* hintObj = revealHint.getObject()) {
                 revealCandidate = resolveRevealObject(hintObj, revealDoc, revealObj);
@@ -4720,6 +4780,10 @@ void TreeWidget::onSelectTimer()
     }
     else {
         pendingViewportPick = false;
+    }
+
+    if (!updateBlocked) {
+        setActiveEntityForSelectedSketch(sels);
     }
 
     selectTimer->stop();

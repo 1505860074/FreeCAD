@@ -12670,7 +12670,7 @@
           "path": "tools/lite/windows/README.md",
           "role": "",
           "core": false,
-          "lines": 85
+          "lines": 90
         },
         {
           "path": "tools/lite/windows/apply_profile.py",
@@ -12682,7 +12682,7 @@
           "path": "tools/lite/windows/build_lite.ps1",
           "role": "",
           "core": false,
-          "lines": 85
+          "lines": 224
         },
         {
           "path": "tools/lite/windows/make_lite_install.py",
