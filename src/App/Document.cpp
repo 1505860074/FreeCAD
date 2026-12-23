@@ -3730,6 +3730,11 @@ void Document::_removeObject(DocumentObject* pcObject, RemoveObjectOptions optio
     d->objectNameManager.removeExactName(pos->first);
     unregisterLabel(pcObject->Label.getStrValue());
 
+    // Capture this before addObjectNew(): if the object was added in the current transaction,
+    // addObjectNew() drops the transaction record and deletes pcObject, so it must not be
+    // dereferenced afterwards.
+    const bool isLink = pcObject->isDerivedFrom<App::Link>();
+
     // do no transactions if we do a rollback!
     if (!d->rollback && d->activeUndoTransaction) {
         d->activeUndoTransaction->addObjectNew(pcObject);
@@ -3762,7 +3767,7 @@ void Document::_removeObject(DocumentObject* pcObject, RemoveObjectOptions optio
     // when it is still needed in Transaction::addObjectNew
     d->objectMap.erase(pos);
 
-    if (pcObject->isDerivedFrom<App::Link>()) {
+    if (isLink) {
         // Deleting a legacy shared definition's last Link releases the fixed-identity
         // placement lock on its plain part definition.
         Part::refreshPlacementStates(this, false);

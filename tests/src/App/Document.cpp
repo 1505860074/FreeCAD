@@ -134,4 +134,20 @@ TEST_F(DocumentTest, importObjectsRestoresSourceStringHasher)
     std::remove(savedPath.c_str());
 }
 
+TEST_F(DocumentTest, removeObjectAddedInSameTransaction)
+{
+    // Arrange
+    doc()->openTransaction("Add and remove object");
+    App::DocumentObject* object = doc()->addObject("App::VarSet", "Temp");
+    ASSERT_NE(object, nullptr);
+
+    // Act: removing an object created in the same transaction deletes it and drops its
+    // transaction record; this must not leave _removeObject() with a dangling pointer.
+    doc()->removeObject("Temp");
+
+    // Assert
+    EXPECT_EQ(doc()->getObject("Temp"), nullptr);
+    doc()->commitTransaction();
+}
+
 // NOLINTEND(readability-magic-numbers)
