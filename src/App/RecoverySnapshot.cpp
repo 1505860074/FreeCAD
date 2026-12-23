@@ -21,6 +21,7 @@
 
 #include <sstream>
 #include <utility>
+#include <vector>
 
 #include <Base/Exception.h>
 #include <Base/FileInfo.h>
@@ -124,21 +125,70 @@ void writeCompressedRecoverySnapshot(const App::Document& doc, bool saveBinaryBr
 {
     std::string fileName = doc.TransientDir.getValue();
     fileName += "/fc_recovery_file.fcstd";
+    const std::string tmpName = fileName + ".tmp";
 
-    Base::FileInfo fileInfo(fileName);
-    Base::ofstream file(fileInfo, std::ios::out | std::ios::binary);
-    if (!file.is_open()) {
-        throw Base::FileException("Failed to open auto-recovery archive", fileInfo);
+    struct TempFileGuard
+    {
+        std::string path;
+        bool keep {false};
+        ~TempFileGuard()
+        {
+            if (!keep && !path.empty()) {
+                try {
+                    Base::FileInfo(path).deleteFile();
+                }
+                catch (...) {
+                }
+            }
+        }
+    } tmpGuard {tmpName};
+
+    std::vector<Base::Writer::PostSaveCallback> postSaveCallbacks;
+    {
+        Base::FileInfo fileInfo(tmpName);
+        Base::ofstream file(fileInfo, std::ios::out | std::ios::binary);
+        if (!file.is_open()) {
+            throw Base::FileException("Failed to open auto-recovery archive", fileInfo);
+        }
+
+        {
+            Base::ZipWriter writer(file);
+            if (saveBinaryBrep) {
+                writer.setMode("BinaryBrep");
+            }
+
+            writer.setComment("AutoRecovery file");
+            writer.setLevel(1);  // Prefer lower latency over compression ratio for autosave.
+            // Keep the previous snapshot as the reuse source while writing the new one to a
+            // temporary file, so unchanged shapes can be copied verbatim and the old snapshot
+            // remains intact if writing fails.
+            writer.setReuseArchive(fileName);
+            writeRecoverySnapshotContents(doc, writer);
+            postSaveCallbacks = writer.takePostSaveCallbacks();
+        }
+
+        file.close();
+        if (file.fail()) {
+            throw Base::FileException("Failed to finish auto-recovery archive", fileInfo);
+        }
     }
 
-    Base::ZipWriter writer(file);
-    if (saveBinaryBrep) {
-        writer.setMode("BinaryBrep");
+    Base::FileInfo tmp(tmpName);
+    if (!tmp.renameFile(fileName.c_str())) {
+#ifdef FC_OS_WIN32
+        // Rename cannot replace an existing file on Windows; remove the old snapshot first.
+        Base::FileInfo(fileName).deleteFile();
+#endif
+        if (!tmp.renameFile(fileName.c_str())) {
+            throw Base::FileException("Failed to replace auto-recovery archive",
+                                      Base::FileInfo(fileName));
+        }
     }
+    tmpGuard.keep = true;
 
-    writer.setComment("AutoRecovery file");
-    writer.setLevel(1);  // Prefer lower latency over compression ratio for autosave.
-    writeRecoverySnapshotContents(doc, writer);
+    for (auto& callback : postSaveCallbacks) {
+        callback();
+    }
 }
 
 }  // namespace

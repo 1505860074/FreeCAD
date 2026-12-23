@@ -1,0 +1,20 @@
+{
+  "title": "自动恢复快照接入增量保存复用逻辑",
+  "status": "done",
+  "priority": "P1",
+  "branch": "fix/autosave-incremental-recovery",
+  "base": "main",
+  "opened": "2026-12-23T13:37:43+08:00",
+  "updated": "2026-12-23T13:38:10+08:00",
+  "desc": "自动恢复快照接入增量保存复用逻辑",
+  "desc_chars": 16,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "README.md",
+    "src/App/RecoverySnapshot.cpp"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

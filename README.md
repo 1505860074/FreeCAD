@@ -238,7 +238,7 @@ python tools/lite/windows/apply_profile.py
 **7. 大文档保存优化**
 
 - **Lite profile（`Document` 组）**：`CompressionLevel=3`（默认 7；226 MB 数据参考基准约 2.7 s → 1.8 s）、`SaveBinaryBrep=True`（用 OCCT 二进制 BRep 代替 ASCII `.brp`，仍是标准 FCStd 条目）、`SaveThumbnail=False`（跳过大装配体保存时的 4x MSAA 离屏缩略图渲染）。
-- **未修改几何增量复用（源码 `src/Mod/Part/App/PropertyTopoShape.cpp` + `src/Base/Writer.cpp` + `src/3rdParty/zipios++`）**：恢复文档后记录每个形状的 `PropertyPartShape` 文件条目与形状身份；保存到同一路径且形状格式未变（`.brp` 仍为 `.brp` 或 `.bin` 仍为 `.bin`）时，直接从旧 FCStd 复制已压缩的原始条目到新包，不再调用 OCC 重新序列化该形状。修改该形状、粘贴/变换、撤销重做或切换保存格式会自动回退为正常序列化。
+- **未修改几何增量复用（源码 `src/Mod/Part/App/PropertyTopoShape.cpp` + `src/Base/Writer.cpp` + `src/3rdParty/zipios++`）**：恢复文档后记录每个形状的 `PropertyPartShape` 文件条目与形状身份；保存到同一路径且形状格式未变（`.brp` 仍为 `.brp` 或 `.bin` 仍为 `.bin`）时，直接从旧 FCStd 复制已压缩的原始条目到新包，不再调用 OCC 重新序列化该形状。修改该形状、粘贴/变换、撤销重做或切换保存格式会自动回退为正常序列化。自动恢复快照（`src/App/RecoverySnapshot.cpp`）同样复用上一份恢复快照：先写临时文件再替换 `fc_recovery_file.fcstd`，写入失败时保留旧快照。
 - **默认外观小文件裁剪（源码 `src/App/PropertyStandard.cpp`）**：`ShapeAppearance` 只有一个材质且与当前默认外观一致时，不再为每个对象写一个约 76 字节的独立 zip 条目，由视图提供器构造时恢复默认外观；非默认/多面材质照常保存。
 - **保存进度与防重入（源码 `src/App/Document.cpp` + `src/Gui/Document.cpp` + `src/Gui/AutoSaver.cpp`）**：保存时显示模态进度对话框（阶段 + 已写文件数），期间屏蔽用户输入并阻止重入；自动保存遇到手动保存会延后 1 秒重试；写入失败会清理未完成的临时文件，写入完成后若备份/重命名失败则保留完整临时文件以便恢复。
 
