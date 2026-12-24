@@ -1,0 +1,21 @@
+{
+  "title": "草图的固定约束支持多选，并兼容框选附带顶点",
+  "status": "done",
+  "priority": "P1",
+  "branch": "feat/sketcher-block-multiselect",
+  "base": "main",
+  "opened": "2026-12-24T13:50:35+08:00",
+  "updated": "2026-12-24T13:51:12+08:00",
+  "desc": "草图的固定约束支持多选，并兼容框选附带顶点",
+  "desc_chars": 21,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "src/Mod/Sketcher/Gui/CommandConstraints.cpp",
+    "src/Mod/Sketcher/Gui/ViewProviderSketch.cpp",
+    "src/Mod/Sketcher/SketcherTests/TestConstraintCommandsGui.py"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

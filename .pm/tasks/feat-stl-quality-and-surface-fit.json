@@ -5,7 +5,7 @@
   "branch": "feat/stl-quality-and-surface-fit",
   "base": "main",
   "opened": "2026-12-22T18:09:08+08:00",
-  "updated": "2026-12-23T21:28:52+08:00",
+  "updated": "2026-12-24T13:51:12+08:00",
   "desc": "实现 STL 导出细分质量控制与导入球面/圆环面拟合",
   "desc_chars": 26,
   "summary": "",
@@ -34,6 +34,9 @@
     "src/Mod/PartDesign/Gui/Utils.cpp",
     "src/Mod/PartDesign/Gui/Utils.h",
     "src/Mod/PartDesign/PartDesignTests/TestActiveObject.py",
+    "src/Mod/Sketcher/Gui/CommandConstraints.cpp",
+    "src/Mod/Sketcher/Gui/ViewProviderSketch.cpp",
+    "src/Mod/Sketcher/SketcherTests/TestConstraintCommandsGui.py",
     "tests/src/App/Document.cpp"
   ],
   "commits": [],

@@ -5538,7 +5538,8 @@ void ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
             }
         }
         else if (selectedEdges == 1 && selectedPoints >= 1 && !onlyOrigin) {
-            menu << "Sketcher_Dimension";
+            menu << "Sketcher_Dimension"
+                 << "Sketcher_ConstrainBlock";
             if (selectedConics == 0 && selectedBsplines == 0) {
                 menu << "Sketcher_ConstrainCoincidentUnified"
                      << "Sketcher_ConstrainHorVer"
@@ -5580,7 +5581,8 @@ void ViewProviderSketch::generateContextMenu(const Gui::View3DInventorViewer* vi
             }
         }
         else if (selectedLines >= 1 && selectedPoints >= 1 && !onlyOrigin) {
-            menu << "Sketcher_Dimension";
+            menu << "Sketcher_Dimension"
+                 << "Sketcher_ConstrainBlock";
 
             if (selectedPoints == 1) {
                 menu << "Sketcher_ConstrainCoincidentUnified";

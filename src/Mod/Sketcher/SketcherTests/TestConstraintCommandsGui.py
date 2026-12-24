@@ -287,6 +287,29 @@ class TestConstraintCommandsGui(SketcherGuiTestCase):
         self.doc.redo()
         self.assertEqual(self.sketch.ConstraintCount, 2)
 
+    def test_multiple_block_constraints_ignore_vertices_from_box_selection(self):
+        self.sketch.addGeometry(
+            Part.LineSegment(App.Vector(20, 0, 0), App.Vector(30, 0, 0)), False
+        )
+        self.doc.recompute()
+        # Box selection selects the endpoints and the root point together with the edges.
+        self.select(
+            "Vertex1",
+            "Vertex2",
+            "Edge1",
+            "Vertex3",
+            "Vertex4",
+            "Edge2",
+            "RootPoint",
+        )
+        Gui.runCommand("Sketcher_ConstrainBlock")
+        self.assertEqual([c.Type for c in self.sketch.Constraints], ["Block", "Block"])
+        self.assertEqual([c.First for c in self.sketch.Constraints], [0, 1])
+        self.assertEqual(self.sketch.solve(), 0)
+        self.assertEqual(Gui.Selection.getSelectionEx(), [])
+        self.doc.undo()
+        self.assertEqual(self.sketch.ConstraintCount, 0)
+
     def test_multiple_block_constraints_skip_already_blocked_edges(self):
         notifications = App.ParamGet("User parameter:BaseApp/Preferences/NotificationArea")
         saved = notifications.GetBool("NonIntrusiveNotificationsEnabled", True)

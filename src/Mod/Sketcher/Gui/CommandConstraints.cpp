@@ -4989,6 +4989,7 @@ void CmdSketcherConstrainBlock::activated(int iMsg)
 
     std::vector<int> GeoId;
     const std::vector<Sketcher::Constraint*>& vals = Obj->Constraints.getValues();
+    bool hasUnsupportedSelection = false;
 
     for (auto& subname : SubNames) {
         int GeoIdt;
@@ -4996,12 +4997,10 @@ void CmdSketcherConstrainBlock::activated(int iMsg)
         getIdsFromName(subname, Obj, GeoIdt, PosIdt);
 
         if (isVertex(GeoIdt, PosIdt) || GeoIdt < 0) {
-            Gui::TranslatedUserWarning(Obj,
-                                       QObject::tr("Wrong selection"),
-                                       QObject::tr("Select one edge from the sketch."));
-            // clear the selection
-            getSelection().clearSelection();
-            return;
+            // Box selection also picks the vertices of the selected edges.
+            // Ignore them so that every selected edge can still be blocked.
+            hasUnsupportedSelection = true;
+            continue;
         }
 
         // ignore duplicate sub-elements in the same selection
@@ -5023,6 +5022,13 @@ void CmdSketcherConstrainBlock::activated(int iMsg)
     }
 
     if (GeoId.empty()) {
+        if (hasUnsupportedSelection) {
+            Gui::TranslatedUserWarning(Obj,
+                                       QObject::tr("Wrong selection"),
+                                       QObject::tr("Select one edge from the sketch."));
+            // clear the selection
+            getSelection().clearSelection();
+        }
         return;
     }
 
